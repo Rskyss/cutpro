@@ -91,6 +91,17 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
     override var acceptsFirstResponder: Bool { true }
 
+    /// 接入系统标准 Edit 菜单路由：未在编辑文字时，⌘Z 撤销上一步标注，⌘C 直接复制当前截图选区
+    @objc func undo(_ sender: Any?) {
+        guard activeTextField == nil else { return }
+        undoLastAnnotation()
+    }
+
+    @objc func copy(_ sender: Any?) {
+        guard activeTextField == nil, selectionRect != nil else { return }
+        finishWithCopy()
+    }
+
     /// 当前屏幕顶部菜单栏/刘海安全边距，防止提示条被刘海遮挡
     private var topSafeInset: CGFloat {
         let menuBarHeight = max(0, snapshot.screen.frame.maxY - snapshot.screen.visibleFrame.maxY)

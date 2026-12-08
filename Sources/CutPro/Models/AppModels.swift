@@ -539,26 +539,34 @@ final class AppState: ObservableObject {
             self.aiAPIKey = key
         }
         if let url = UserDefaults.standard.string(forKey: "cutpro.ai_base_url") {
-            // 清理早期占位默认值，避免覆盖本机 .env.local 注入或官方默认地址
-            if self.aiAPIKey.isEmpty && url == "https://api.deepseek.com/v1" {
-                self.aiBaseURL = ""
+            let trimmed = url.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty || (self.aiAPIKey.isEmpty && trimmed == "https://api.deepseek.com/v1") {
+                self.aiBaseURL = AIService.effectiveDefaultBaseURL
             } else {
-                self.aiBaseURL = url
+                self.aiBaseURL = trimmed
             }
+        } else {
+            self.aiBaseURL = AIService.effectiveDefaultBaseURL
         }
         if let tModel = UserDefaults.standard.string(forKey: "cutpro.translate_model") {
-            if self.aiAPIKey.isEmpty && tModel == "deepseek-chat" {
-                self.translateModel = ""
+            let trimmed = tModel.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty || (self.aiAPIKey.isEmpty && trimmed == "deepseek-chat") {
+                self.translateModel = AIService.effectiveDefaultTranslateModel
             } else {
-                self.translateModel = tModel
+                self.translateModel = trimmed
             }
+        } else {
+            self.translateModel = AIService.effectiveDefaultTranslateModel
         }
         if let vModel = UserDefaults.standard.string(forKey: "cutpro.vision_model") {
-            if self.aiAPIKey.isEmpty && vModel == "gemini-2.5-pro" {
-                self.visionModel = ""
+            let trimmed = vModel.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty || (self.aiAPIKey.isEmpty && trimmed == "gemini-2.5-pro") {
+                self.visionModel = AIService.effectiveDefaultVisionModel
             } else {
-                self.visionModel = vModel
+                self.visionModel = trimmed
             }
+        } else {
+            self.visionModel = AIService.effectiveDefaultVisionModel
         }
         if let savedFP = UserDefaults.standard.string(forKey: "cutpro.ai_verified_fp") {
             self.verifiedAIConfigFingerprint = savedFP

@@ -6,7 +6,7 @@
 
 免费开源的 macOS 原生 PixPin / Snipaste 替代方案 —— 纯 Swift 原生构建，告别 Electron 臃肿
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**直接下载 DMG (v0.1)**](https://github.com/Rskyss/cutpro/releases/download/v0.1/CutPro-v0.1-macOS.dmg) · [**更新记录**](CHANGELOG.md)
+[**English**](README.md) · [**简体中文**](README_CN.md) · [**直接下载 DMG (v0.1.1)**](https://github.com/Rskyss/cutpro/releases/download/v0.1.1/CutPro-v0.1.1-macOS.dmg) · [**更新记录**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-纯原生开发-6366F1?style=flat-square&logo=swift&logoColor=white)
@@ -35,7 +35,7 @@
 
 ### 方式一：直接下载安装（推荐 · Apple Silicon M 系列芯片）
 
-1. 点击下载 [**CutPro-v0.1-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.1/CutPro-v0.1-macOS.dmg)（仅 **2.2 MB**）。
+1. 点击下载 [**CutPro-v0.1.1-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.1.1/CutPro-v0.1.1-macOS.dmg)（仅 **2.2 MB**）。
 2. 双击打开后，将 **CutPro** 拖入右侧 **Applications（应用程序）** 文件夹。
 3. **首次打开提示**：由于开源项目未购买苹果公证证书，如果 macOS 提示“无法打开”或“已损坏”，在终端运行一次以下命令即可正常打开：
    ```bash
