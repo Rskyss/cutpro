@@ -1,0 +1,17 @@
+# 本地私有密钥配置（绝不提交）
+.env
+.env.local
+*.local.swift
+
+# Swift / Xcode 编译与打包产物
+.build/
+.swiftpm/
+dist/
+.tmp_iconbuild/
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+
+# macOS 系统文件
+.DS_Store
+._*
