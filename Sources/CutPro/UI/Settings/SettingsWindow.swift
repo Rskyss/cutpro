@@ -494,7 +494,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     Circle()
-                        .fill(theme.lightSurfacePrimaryColor)
+                        .fill(Color(nsColor: .systemRed))
                         .frame(width: 7, height: 7)
                     Text("发现新版本 \(release.version.rawLabel)")
                         .font(.system(size: 13, weight: .semibold))

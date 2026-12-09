@@ -54,8 +54,8 @@ struct MenuBarPopoverView: View {
                             .font(.system(size: 12))
                         if updateService.hasAvailableUpdate {
                             Circle()
-                                .fill(theme.primaryColor)
-                                .frame(width: 6, height: 6)
+                                .fill(Color(nsColor: .systemRed))
+                                .frame(width: 6.5, height: 6.5)
                         }
                     }
                     .foregroundColor(.white.opacity(0.84))
