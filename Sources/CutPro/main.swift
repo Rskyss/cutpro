@@ -32,10 +32,13 @@ final class CutProAppDelegate: NSObject, NSApplicationDelegate {
             }
         )
 
-        // 3. 启动后展示极简单页设置窗口
+        // 3. 启动后展示极简单页设置窗口，并在 2.5 秒后静默检查一次 GitHub 新版本
         AppState.shared.refreshPermissions()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
             SettingsWindowManager.shared.show()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            UpdateService.shared.checkForUpdates(silent: true)
         }
     }
 

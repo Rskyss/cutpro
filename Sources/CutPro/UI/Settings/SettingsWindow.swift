@@ -150,7 +150,7 @@ final class SettingsWindowManager {
         }
 
         let win = SettingsPanelWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 460, height: 634),
+            contentRect: NSRect(x: 0, y: 0, width: 460, height: 678),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -214,6 +214,7 @@ private struct SettingsGroupCard<Content: View>: View {
 /// 单页上下分区的极简设置视图（常规 + 翻译，一屏尽览）
 struct SettingsView: View {
     @ObservedObject var appState = AppState.shared
+    @ObservedObject var updateService = UpdateService.shared
     @State private var showAPIKey = false
 
     /// 仅在尚未获得屏幕录制权限时静默轮询检测
@@ -318,6 +319,11 @@ struct SettingsView: View {
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 44)
+
+                    Divider().padding(.leading, 16)
+
+                    // 软件版本与一键自动更新
+                    softwareUpdateSection(theme: theme)
                 }
 
                 // 第三区：AI 助手（支持任意 OpenAI 兼容接口；留空则自动使用本机内置配置）
@@ -419,13 +425,173 @@ struct SettingsView: View {
             .padding(.horizontal, 22)
             .padding(.vertical, 18)
         }
-        .frame(width: 460, height: 634)
+        .frame(width: 460, height: 678)
         .background(Color(nsColor: .windowBackgroundColor))
         .onReceive(permissionTimer) { _ in
             if !appState.hasScreenPermission {
                 appState.refreshPermissions()
             }
         }
+    }
+
+    @ViewBuilder
+    private func softwareUpdateSection(theme: BrandTheme) -> some View {
+        switch updateService.state {
+        case .idle:
+            HStack {
+                Text("软件版本")
+                    .font(.system(size: 13))
+                Spacer()
+                Text(updateService.currentVersionString)
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+                    .padding(.trailing, 4)
+                Button("检查更新") {
+                    updateService.checkForUpdates(silent: false)
+                }
+                .controlSize(.small)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+
+        case .checking:
+            HStack(spacing: 8) {
+                Text("软件版本")
+                    .font(.system(size: 13))
+                Spacer()
+                ProgressView()
+                    .controlSize(.mini)
+                Text("正在检查更新…")
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+
+        case .upToDate:
+            HStack {
+                Text("软件版本")
+                    .font(.system(size: 13))
+                Spacer()
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundColor(.green)
+                    Text("已是最新 \(updateService.currentVersionString)")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                }
+                .padding(.trailing, 4)
+                Button("检查更新") {
+                    updateService.checkForUpdates(silent: false)
+                }
+                .controlSize(.small)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+
+        case .available(let release):
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(theme.lightSurfacePrimaryColor)
+                        .frame(width: 7, height: 7)
+                    Text("发现新版本 \(release.version.rawLabel)")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text("当前 \(updateService.currentVersionString)")
+                        .font(.system(size: 11.5))
+                        .foregroundColor(.secondary)
+                    Spacer()
+                    Button("下载页") {
+                        NSWorkspace.shared.open(release.releasePageURL)
+                    }
+                    .controlSize(.small)
+                    Button("立即更新") {
+                        updateService.startDownloadAndInstall(release)
+                    }
+                    .controlSize(.small)
+                    .buttonStyle(.borderedProminent)
+                    .tint(theme.lightSurfacePrimaryColor)
+                }
+
+                if !release.summaryLines.isEmpty {
+                    VStack(alignment: .leading, spacing: 3) {
+                        ForEach(Array(release.summaryLines.enumerated()), id: \.offset) { _, line in
+                            Text("• \(line)")
+                                .font(.system(size: 11.5))
+                                .foregroundColor(.secondary)
+                                .lineLimit(2)
+                        }
+                    }
+                    .padding(.leading, 12)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+
+        case .downloading(let release, let progress, let downloaded, let total):
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text("正在下载 \(release.version.rawLabel)… \(Int((progress * 100).rounded()))%")
+                        .font(.system(size: 12.5, weight: .medium))
+                    Spacer()
+                    Text(formatByteProgress(downloaded: downloaded, total: total))
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(.secondary)
+                    Button("取消") {
+                        updateService.cancelDownload()
+                    }
+                    .controlSize(.small)
+                }
+                ProgressView(value: progress)
+                    .tint(theme.lightSurfacePrimaryColor)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+
+        case .installing(let release):
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.mini)
+                Text("正在安装 \(release.version.rawLabel) 并重启 CutPro…")
+                    .font(.system(size: 12.5, weight: .medium))
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+
+        case .failed(let message, let fallbackURL):
+            HStack(spacing: 8) {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 12.5))
+                    .foregroundColor(.orange)
+                Text(message)
+                    .font(.system(size: 12))
+                    .foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(message)
+                Spacer()
+                if let url = fallbackURL {
+                    Button("浏览器下载") {
+                        NSWorkspace.shared.open(url)
+                    }
+                    .controlSize(.small)
+                }
+                Button("重试") {
+                    updateService.checkForUpdates(silent: false)
+                }
+                .controlSize(.small)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+        }
+    }
+
+    private func formatByteProgress(downloaded: Int64, total: Int64) -> String {
+        let dlMB = Double(downloaded) / (1024 * 1024)
+        let totMB = max(0.1, Double(total) / (1024 * 1024))
+        return String(format: "%.1f / %.1f MB", dlMB, totMB)
     }
 
     @ViewBuilder

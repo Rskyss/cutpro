@@ -6,7 +6,7 @@
 
 An open-source native alternative to PixPin & Snipaste — built in pure Swift with zero Electron bloat.
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**Download DMG (v0.1.2)**](https://github.com/Rskyss/cutpro/releases/download/v0.1.2/CutPro-v0.1.2-macOS.dmg) · [**Changelog**](CHANGELOG.md)
+[**English**](README.md) · [**简体中文**](README_CN.md) · [**Download DMG (v0.2)**](https://github.com/Rskyss/cutpro/releases/download/v0.2/CutPro-v0.2-macOS.dmg) · [**Changelog**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-100%25%20Native-6366F1?style=flat-square&logo=swift&logoColor=white)
@@ -37,7 +37,7 @@ Most screenshot tools on macOS are either paid subscriptions, bloated Electron a
 
 ### Option 1: Direct Download (Recommended · Apple Silicon)
 
-1. Download [**CutPro-v0.1.2-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.1.2/CutPro-v0.1.2-macOS.dmg) (~2.2 MB).
+1. Download [**CutPro-v0.2-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2/CutPro-v0.2-macOS.dmg) (~2.2 MB).
 2. Open the DMG and drag **CutPro** into **Applications**.
 3. **First launch note (unsigned open-source app)**: If macOS says the app is from an unidentified developer or damaged, run once in Terminal:
    ```bash
@@ -89,7 +89,7 @@ When no API key is verified, the **Translate** and **Ask AI** icons stay dimmed 
 
 ## Design Principles
 
-- **Pure Native, Ultra-Light**: 100% Swift + AppKit + SwiftUI. ~2.2 MB package, instant launch, minimal memory footprint.
+- **Pure Native, Ultra-Light**: 100% Swift + AppKit + SwiftUI. ~2.2 MB package, instant launch, minimal memory footprint, and built-in one-click updates from Settings.
 - **WYSIWYG Capture**: Captures your desktop exactly as seen, auto-hides the toolbar while dragging selections, and stays out of your way.
 - **Thoughtful Details**: Unified monochrome icons, 5 accent themes, multi-monitor & notch support, and zero bloatware.
 - **Clear Privacy Boundary**: Core tools run completely offline. Images are only sent to your own configured API when you explicitly trigger Translate or Ask AI.

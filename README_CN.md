@@ -6,7 +6,7 @@
 
 免费开源的 macOS 原生 PixPin / Snipaste 替代方案 —— 纯 Swift 原生构建，告别 Electron 臃肿
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**直接下载 DMG (v0.1.2)**](https://github.com/Rskyss/cutpro/releases/download/v0.1.2/CutPro-v0.1.2-macOS.dmg) · [**更新记录**](CHANGELOG.md)
+[**English**](README.md) · [**简体中文**](README_CN.md) · [**直接下载 DMG (v0.2)**](https://github.com/Rskyss/cutpro/releases/download/v0.2/CutPro-v0.2-macOS.dmg) · [**更新记录**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-纯原生开发-6366F1?style=flat-square&logo=swift&logoColor=white)
@@ -35,7 +35,7 @@
 
 ### 方式一：直接下载安装（推荐 · Apple Silicon M 系列芯片）
 
-1. 点击下载 [**CutPro-v0.1.2-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.1.2/CutPro-v0.1.2-macOS.dmg)（仅 **2.2 MB**）。
+1. 点击下载 [**CutPro-v0.2-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2/CutPro-v0.2-macOS.dmg)（仅 **2.2 MB**）。
 2. 双击打开后，将 **CutPro** 拖入右侧 **Applications（应用程序）** 文件夹。
 3. **首次打开提示**：由于开源项目未购买苹果公证证书，如果 macOS 提示“无法打开”或“已损坏”，在终端运行一次以下命令即可正常打开：
    ```bash
@@ -95,7 +95,7 @@ cd cutpro
 
 ## 设计理念
 
-- **纯原生，轻快到底**：100% Swift + AppKit + SwiftUI 原生构建，无 Electron 臃肿体积，安装包仅 2.2 MB，常驻后台几乎零感知。
+- **纯原生，轻快到底**：100% Swift + AppKit + SwiftUI 原生构建，无 Electron 臃肿体积，安装包仅 2.2 MB，常驻后台几乎零感知，并内置应用内一键自动更新。
 - **所见即所得**：截图不隐藏桌面窗口，拖动选区时工具栏自动隐去、停稳后再浮现，把视野完整留给屏幕内容。
 - **克制且顺手**：统一单色线性图标、5 款强调色随心切换、原生适配多显示器与刘海屏，拒绝多余弹窗与干扰文案。
 - **隐私边界清晰**：高频核心功能全部本地离线完成；仅在你主动点击「翻译」或「问 AI」时，才会将当前截图发往你自己配置的接口。

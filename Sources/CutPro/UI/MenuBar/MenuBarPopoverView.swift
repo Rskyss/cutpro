@@ -3,6 +3,7 @@ import SwiftUI
 /// 顶部菜单栏小剪刀点击后弹出的极简 3 项竖排控制面板（截图 / 长截图 / 录屏 GIF）
 struct MenuBarPopoverView: View {
     @ObservedObject var appState = AppState.shared
+    @ObservedObject var updateService = UpdateService.shared
 
     let onCapture: () -> Void
     let onLongScreenshot: () -> Void
@@ -51,10 +52,16 @@ struct MenuBarPopoverView: View {
                             .font(.system(size: 11.5))
                         Text("设置")
                             .font(.system(size: 12))
+                        if updateService.hasAvailableUpdate {
+                            Circle()
+                                .fill(theme.primaryColor)
+                                .frame(width: 6, height: 6)
+                        }
                     }
                     .foregroundColor(.white.opacity(0.84))
                 }
                 .buttonStyle(.plain)
+                .help(updateService.availableVersionTag.map { "发现新版本 \($0)，点击查看更新" } ?? "打开设置")
 
                 Spacer()
 
