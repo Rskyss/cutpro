@@ -304,6 +304,7 @@ final class TranslateWindowManager {
         )
         p.isOpaque = false
         p.backgroundColor = .clear
+        p.appearance = NSAppearance(named: .darkAqua)
         p.level = .floating
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
@@ -544,13 +545,14 @@ private struct TranslateWindowView: View {
             }
         }
         .frame(minWidth: 440, minHeight: 320)
-        .background(DesignTokens.glassDarkBackground)
+        .background(DesignTokens.readingPanelBackground)
         .overlay(
             RoundedRectangle(cornerRadius: 14)
                 .stroke(DesignTokens.glassDarkBorder, lineWidth: 1)
         )
         .cornerRadius(14)
-        .shadow(color: .black.opacity(0.45), radius: 22, y: 8)
+        .shadow(color: .black.opacity(0.50), radius: 24, y: 8)
+        .preferredColorScheme(.dark)
     }
 
     private var compareContentView: some View {

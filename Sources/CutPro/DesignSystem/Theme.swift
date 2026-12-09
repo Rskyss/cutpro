@@ -82,6 +82,9 @@ enum BrandTheme: String, CaseIterable, Identifiable, Codable {
 /// 统一深色毛玻璃与字体间距规范
 enum DesignTokens {
     static let glassDarkBackground = Color(nsColor: NSColor(srgbRed: 0x18/255, green: 0x18/255, blue: 0x1C/255, alpha: 0.88))
+    /// 阅读类悬浮窗专用沉稳深色底（97% 不透明，彻底隔绝背后桌面文字透底干扰）
+    static let readingPanelBackground = Color(nsColor: NSColor(srgbRed: 0x16/255, green: 0x17/255, blue: 0x1B/255, alpha: 0.97))
+    static let readingCardSurface = Color.white.opacity(0.065)
     static let glassDarkBorder = Color.white.opacity(0.15)
     static let secondarySurface = Color.white.opacity(0.08)
     static let secondaryHoverSurface = Color.white.opacity(0.15)

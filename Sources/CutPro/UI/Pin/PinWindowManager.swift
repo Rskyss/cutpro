@@ -1,19 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// 单张贴图的原生置顶悬浮窗口（支持滚轮缩放、拖拽移动、双击折叠、ESC 关闭、右键完整菜单）
+/// 单张贴图的原生置顶悬浮窗口（尺寸严格紧贴图片、无隐形占位、系统原生阴影、滚轮缩放、⌥+滚轮调透明、双击即关）
 final class PinPanel: NSPanel {
     let itemState: PinItemState
     var onClosePanel: ((UUID) -> Void)?
-    var onToggleAllHide: (() -> Void)?
+    var onCloseAllPanels: (() -> Void)?
 
     private var hostingView: NSHostingView<PinWindowView>!
-    private var lastAnchorTopY: CGFloat = 0
 
     init(state: PinItemState, initialOrigin: CGPoint) {
         self.itemState = state
-        let initialWinSize = Self.panelSize(for: state)
-        let rect = NSRect(origin: initialOrigin, size: initialWinSize)
+        let initialSize = state.currentDisplaySize
+        let rect = NSRect(origin: initialOrigin, size: initialSize)
 
         super.init(
             contentRect: rect,
@@ -23,25 +22,27 @@ final class PinPanel: NSPanel {
         )
         self.isOpaque = false
         self.backgroundColor = .clear
+        self.appearance = NSAppearance(named: .darkAqua)
         self.level = .floating
         self.hidesOnDeactivate = false
         self.isReleasedWhenClosed = false
-        self.hasShadow = false
+        self.hasShadow = true
+        // 严禁开启 isMovableByWindowBackground（macOS 27 下与 NSHostingView 冲突会导致闪退）
         self.isMovableByWindowBackground = false
         self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        self.lastAnchorTopY = rect.maxY
 
         let view = PinWindowView(
             state: state,
-            onSizeChanged: { [weak self] in self?.syncWindowFramePreservingTopLeft() },
-            onTogglePassthrough: { [weak self] in self?.togglePassthrough() },
-            onToggleCollapse: { [weak self] in self?.toggleCollapse() },
-            onReannotate: { [weak self] in self?.reannotate() },
-            onSaveImage: { [weak self] in self?.saveContent() },
-            onCopyImage: { [weak self] in self?.copyContent() },
+            onRotate: { [weak self] in self?.rotateClockwise() },
+            onToggleOpacity: { [weak self] in self?.toggleHalfOpacity() },
+            onOpenOCR: { [weak self] in self?.openOCRWindow() },
+            onCopy: { [weak self] in self?.copyContent() },
             onClose: { [weak self] in
                 guard let self else { return }
                 self.onClosePanel?(self.itemState.id)
+            },
+            onRightClick: { [weak self] event, anchorView in
+                self?.showContextMenu(with: event, for: anchorView)
             }
         )
         let host = NSHostingView(rootView: view)
@@ -51,137 +52,118 @@ final class PinPanel: NSPanel {
         self.contentView = host
     }
 
-    override var canBecomeKey: Bool { !itemState.isPassthrough }
+    override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
-    private static func panelSize(for state: PinItemState) -> CGSize {
-        if state.isCollapsed {
-            return CGSize(width: 210, height: 40)
-        }
-        let s = state.currentDisplaySize
-        return CGSize(width: max(s.width, 390), height: s.height + 54)
-    }
-
-    func syncWindowFramePreservingTopLeft() {
-        let topLeft = CGPoint(x: frame.minX, y: frame.maxY)
-        let newSize = Self.panelSize(for: itemState)
-        let newOrigin = CGPoint(x: topLeft.x, y: topLeft.y - newSize.height)
+    /// 以窗口当前中心为锚点平滑更新尺寸，缩放/旋转时画面稳稳居中不乱飘
+    func syncWindowFramePreservingCenter() {
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        let newSize = itemState.currentDisplaySize
+        let newOrigin = CGPoint(
+            x: (center.x - newSize.width / 2).rounded(),
+            y: (center.y - newSize.height / 2).rounded()
+        )
         setFrame(NSRect(origin: newOrigin, size: newSize), display: true, animate: false)
-    }
-
-    func togglePassthrough() {
-        itemState.isPassthrough.toggle()
-        self.ignoresMouseEvents = itemState.isPassthrough
-        if itemState.isPassthrough {
-            let key = AppState.shared.passthroughShortcut.compactDisplayString
-            AppState.shared.showToast("已开启鼠标穿透，按 \(key) 可随时退出")
-        }
-    }
-
-    func setPassthrough(_ enabled: Bool) {
-        itemState.isPassthrough = enabled
-        self.ignoresMouseEvents = enabled
-    }
-
-    func toggleCollapse() {
-        itemState.isCollapsed.toggle()
-        syncWindowFramePreservingTopLeft()
+        invalidateShadow()
     }
 
     override func scrollWheel(with event: NSEvent) {
-        guard !itemState.isCollapsed, !itemState.isPassthrough else {
-            super.scrollWheel(with: event)
-            return
-        }
         let delta = event.scrollingDeltaY
         guard abs(delta) > 0.1 else { return }
-        let factor: CGFloat = delta > 0 ? 0.04 : -0.04
-        itemState.scale = max(0.5, min(2.4, itemState.scale + factor))
-        syncWindowFramePreservingTopLeft()
-    }
 
-    override func mouseDown(with event: NSEvent) {
-        if event.clickCount == 2 {
-            toggleCollapse()
+        // 按住 Option + 滚轮：丝滑无级调透明度
+        if event.modifierFlags.contains(.option) {
+            let step: Double = delta > 0 ? 0.05 : -0.05
+            itemState.opacity = max(0.25, min(1.0, itemState.opacity + step))
+            itemState.flashBadge("透明度 \(Int((itemState.opacity * 100).rounded()))%")
             return
         }
-        if !itemState.isPassthrough && !itemState.isOCRSelectionMode {
-            performDrag(with: event)
-            return
-        }
-        super.mouseDown(with: event)
+
+        // 默认直接滚轮：平滑无级缩放（25% ~ 300%）
+        let step: CGFloat = delta > 0 ? 0.06 : -0.06
+        itemState.scale = max(0.25, min(3.0, itemState.scale + step))
+        syncWindowFramePreservingCenter()
+        itemState.flashBadge("\(Int((itemState.scale * 100).rounded()))%")
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { // Escape
+        if event.keyCode == 53 { // Escape 关闭
             onClosePanel?(itemState.id)
-            return
-        }
-        if event.charactersIgnoringModifiers?.lowercased() == "e" {
-            if !itemState.ocrBlocks.isEmpty {
-                itemState.isOCRSelectionMode.toggle()
-            }
             return
         }
         super.keyDown(with: event)
     }
 
+    override func performClose(_ sender: Any?) {
+        onClosePanel?(itemState.id)
+    }
+
+    @objc func copy(_ sender: Any?) {
+        copyContent()
+    }
+
     override func rightMouseDown(with event: NSEvent) {
+        showContextMenu(with: event, for: hostingView)
+    }
+
+    private func showContextMenu(with event: NSEvent, for anchorView: NSView) {
         let menu = NSMenu()
-        menu.addItem(withTitle: "复制内容", action: #selector(menuCopy), keyEquivalent: "c").target = self
+        menu.addItem(withTitle: "复制图片", action: #selector(menuCopy), keyEquivalent: "").target = self
         if case .image = itemState.content {
-            menu.addItem(withTitle: "识别并复制全部文字 (OCR)", action: #selector(menuOCRAll), keyEquivalent: "").target = self
-            menu.addItem(withTitle: itemState.isOCRSelectionMode ? "退出图上选字" : "开启图上选字 (E)", action: #selector(menuToggleOCRSelect), keyEquivalent: "").target = self
-            menu.addItem(withTitle: "再标注", action: #selector(menuReannotate), keyEquivalent: "").target = self
-            menu.addItem(withTitle: "保存为 PNG...", action: #selector(menuSave), keyEquivalent: "s").target = self
+            menu.addItem(withTitle: "提取文字 (OCR)", action: #selector(menuOpenOCR), keyEquivalent: "").target = self
+            menu.addItem(withTitle: "保存为 PNG…", action: #selector(menuSave), keyEquivalent: "").target = self
         }
-        menu.addItem(NSMenuItem.separator())
-        menu.addItem(withTitle: itemState.isCollapsed ? "展开原尺寸" : "折叠成缩略胶囊", action: #selector(menuCollapse), keyEquivalent: "").target = self
-        menu.addItem(withTitle: itemState.opacity < 0.9 ? "恢复 100% 不透明" : "设为 60% 半透明对照", action: #selector(menuToggleOpacity), keyEquivalent: "").target = self
-        let passKey = AppState.shared.passthroughShortcut.compactDisplayString
-        menu.addItem(withTitle: "开启鼠标穿透 (\(passKey) 退出)", action: #selector(menuPassthrough), keyEquivalent: "").target = self
-        menu.addItem(NSMenuItem.separator())
-        menu.addItem(withTitle: "关闭此贴图 (ESC)", action: #selector(menuClose), keyEquivalent: "").target = self
-        NSMenu.popUpContextMenu(menu, with: event, for: hostingView)
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: itemState.opacity < 0.9 ? "恢复 100% 不透明" : "切换 60% 半透明对照",
+            action: #selector(menuToggleOpacity),
+            keyEquivalent: ""
+        ).target = self
+        if case .image = itemState.content {
+            menu.addItem(withTitle: "顺时针旋转 90°", action: #selector(menuRotate), keyEquivalent: "").target = self
+        }
+        if abs(itemState.scale - 1.0) > 0.02 || itemState.rotationDegrees != 0 {
+            menu.addItem(withTitle: "还原原始尺寸", action: #selector(menuResetTransform), keyEquivalent: "").target = self
+        }
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "关闭此贴图（双击 / ESC）", action: #selector(menuClose), keyEquivalent: "").target = self
+        if AppState.shared.activePinCount > 1 {
+            menu.addItem(withTitle: "关闭全部贴图", action: #selector(menuCloseAll), keyEquivalent: "").target = self
+        }
+        NSMenu.popUpContextMenu(menu, with: event, for: anchorView)
     }
 
-    @objc private func menuCopy() { copyContent() }
-    @objc private func menuSave() { saveContent() }
-    @objc private func menuReannotate() { reannotate() }
-    @objc private func menuCollapse() { toggleCollapse() }
-    @objc private func menuPassthrough() { togglePassthrough() }
-    @objc private func menuClose() { onClosePanel?(itemState.id) }
+    private func rotateClockwise() {
+        itemState.rotationDegrees = (itemState.rotationDegrees + 90) % 360
+        syncWindowFramePreservingCenter()
+    }
 
-    @objc private func menuToggleOpacity() {
+    private func toggleHalfOpacity() {
         itemState.opacity = itemState.opacity < 0.9 ? 1.0 : 0.60
+        itemState.flashBadge("透明度 \(Int((itemState.opacity * 100).rounded()))%")
     }
 
-    @objc private func menuToggleOCRSelect() {
-        itemState.isOCRSelectionMode.toggle()
-    }
-
-    @objc private func menuOCRAll() {
+    private func openOCRWindow() {
         guard case .image(let img) = itemState.content else { return }
-        Task { @MainActor in
-            let res = await OCRService.recognizeText(in: img)
-            if res.fullText.isEmpty {
-                AppState.shared.showToast("贴图内未识别到文字")
-            } else {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(res.fullText, forType: .string)
-                AppState.shared.showToast("已识别 \(res.blocks.count) 段文字并复制到剪贴板")
-            }
-        }
+        OCRWindowManager.shared.show(for: img, nearAppKitFrame: frame)
     }
 
     private func copyContent() {
-        NSPasteboard.general.clearContents()
+        let pb = NSPasteboard.general
+        pb.clearContents()
         switch itemState.content {
         case .image(let img):
-            NSPasteboard.general.writeObjects([img])
-            AppState.shared.showToast("贴图已复制到剪贴板")
+            if let tiff = img.tiffRepresentation,
+               let rep = NSBitmapImageRep(data: tiff),
+               let pngData = rep.representation(using: .png, properties: [:]) {
+                pb.setData(pngData, forType: .png)
+                pb.setData(tiff, forType: .tiff)
+            } else {
+                pb.writeObjects([img])
+            }
+            AppState.shared.showToast("贴图已无损复制到剪贴板")
         case .text(let str):
-            NSPasteboard.general.setString(str, forType: .string)
+            pb.setString(str, forType: .string)
             AppState.shared.showToast("文本已复制到剪贴板")
         }
     }
@@ -204,10 +186,19 @@ final class PinPanel: NSPanel {
         }
     }
 
-    private func reannotate() {
-        guard case .image(let img) = itemState.content else { return }
-        onClosePanel?(itemState.id)
-        CaptureSessionManager.shared.startReannotate(image: img)
+    @objc private func menuCopy() { copyContent() }
+    @objc private func menuOpenOCR() { openOCRWindow() }
+    @objc private func menuSave() { saveContent() }
+    @objc private func menuToggleOpacity() { toggleHalfOpacity() }
+    @objc private func menuRotate() { rotateClockwise() }
+    @objc private func menuClose() { onClosePanel?(itemState.id) }
+    @objc private func menuCloseAll() { onCloseAllPanels?() }
+
+    @objc private func menuResetTransform() {
+        itemState.scale = 1.0
+        itemState.rotationDegrees = 0
+        syncWindowFramePreservingCenter()
+        itemState.flashBadge("100%")
     }
 }
 
@@ -220,17 +211,18 @@ final class PinWindowManager {
 
     private init() {}
 
-    /// 从截图原位或中心位置贴出图片
+    /// 从截图原位或屏幕居中位置 1:1 严丝合缝贴出图片
     func pinImage(_ image: NSImage, atAppKitFrame sourceFrame: CGRect? = nil) {
-        let baseSize = clampDisplaySize(image.size)
-        let state = PinItemState(content: .image(image), baseSize: baseSize)
+        let baseSize: CGSize
         let origin: CGPoint
-        if let f = sourceFrame {
-            // 补偿底部悬停槽位高度 54pt，让贴图画面和刚截下的区域 1:1 严丝合缝重叠！
-            origin = CGPoint(x: f.origin.x, y: f.origin.y - 54)
+        if let f = sourceFrame, f.width >= 20, f.height >= 20 {
+            baseSize = CGSize(width: max(64, f.width.rounded()), height: max(48, f.height.rounded()))
+            origin = CGPoint(x: f.origin.x.rounded(), y: f.origin.y.rounded())
         } else {
-            origin = centeredOrigin(forContentSize: baseSize, extraBottom: 54)
+            baseSize = clampDisplaySize(image.size)
+            origin = centeredOrigin(forContentSize: baseSize)
         }
+        let state = PinItemState(content: .image(image), baseSize: baseSize)
         createAndShowPanel(state: state, origin: origin)
     }
 
@@ -240,50 +232,17 @@ final class PinWindowManager {
         guard !trimmed.isEmpty else { return }
         let cardSize = CGSize(width: 320, height: 180)
         let state = PinItemState(content: .text(trimmed), baseSize: cardSize)
-        let origin = centeredOrigin(forContentSize: cardSize, extraBottom: 54)
+        let origin = centeredOrigin(forContentSize: cardSize)
         createAndShowPanel(state: state, origin: origin)
     }
 
-    /// 读取系统剪贴板并直接贴图（⌥T 触发）
-    func pinFromClipboard() {
-        let pb = NSPasteboard.general
-        if let images = pb.readObjects(forClasses: [NSImage.self]) as? [NSImage], let firstImg = images.first {
-            pinImage(firstImg)
-            return
-        }
-        if let text = pb.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            pinText(text)
-            return
-        }
-        let pinKey = AppState.shared.pinShortcut.compactDisplayString
-        AppState.shared.showToast("剪贴板里还没有图片或文字，可先截一张图或复制文字后按 \(pinKey)")
-    }
-
-    func exitAllPassthrough() {
-        var exitedCount = 0
-        for panel in panels.values where panel.itemState.isPassthrough {
-            panel.setPassthrough(false)
-            exitedCount += 1
-        }
-        if exitedCount > 0 {
-            AppState.shared.showToast("已退出 \(exitedCount) 张贴图的鼠标穿透")
-        } else {
-            AppState.shared.showToast("当前没有处于穿透状态的贴图")
-        }
-    }
-
-    func toggleAllPinsVisibility() {
-        guard !panels.isEmpty else { return }
-        AppState.shared.arePinsHidden.toggle()
-        let hidden = AppState.shared.arePinsHidden
+    func closeAllPanels() {
         for panel in panels.values {
-            if hidden {
-                panel.orderOut(nil)
-            } else {
-                panel.orderFrontRegardless()
-            }
+            panel.orderOut(nil)
+            panel.close()
         }
-        AppState.shared.showToast(hidden ? "已隐藏全部桌面贴图" : "已恢复全部桌面贴图")
+        panels.removeAll()
+        AppState.shared.activePinCount = 0
     }
 
     private func createAndShowPanel(state: PinItemState, origin: CGPoint) {
@@ -291,9 +250,13 @@ final class PinWindowManager {
         panel.onClosePanel = { [weak self] id in
             self?.closePanel(id: id)
         }
+        panel.onCloseAllPanels = { [weak self] in
+            self?.closeAllPanels()
+        }
         panels[state.id] = panel
         AppState.shared.activePinCount = panels.count
         AppState.shared.arePinsHidden = false
+        SettingsWindowManager.shared.sendToBackIfVisible()
         panel.makeKeyAndOrderFront(nil)
     }
 
@@ -318,13 +281,12 @@ final class PinWindowManager {
         return CGSize(width: w.rounded(), height: h.rounded())
     }
 
-    private func centeredOrigin(forContentSize size: CGSize, extraBottom: CGFloat) -> CGPoint {
+    private func centeredOrigin(forContentSize size: CGSize) -> CGPoint {
         let screen = NSScreen.screens.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) ?? NSScreen.main
         guard let target = screen else { return CGPoint(x: 200, y: 200) }
         let offset = CGFloat(panels.count % 5) * 22
-        let w = max(size.width, 390)
-        let x = target.frame.midX - w / 2 + offset
-        let y = target.frame.midY - (size.height + extraBottom) / 2 - offset
-        return CGPoint(x: x, y: y)
+        let x = target.frame.midX - size.width / 2 + offset
+        let y = target.frame.midY - size.height / 2 - offset
+        return CGPoint(x: x.rounded(), y: y.rounded())
     }
 }

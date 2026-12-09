@@ -27,6 +27,8 @@ final class CaptureToolbarState: ObservableObject {
     let onCancel: () -> Void
     let onCopy: () -> Void
     var onLayoutNeeded: (() -> Void)?
+    var onDragBegan: (() -> Void)?
+    var onDragMoved: ((CGSize) -> Void)?
 
     func showBottomTip(_ message: String) {
         bottomTipClearWorkItem?.cancel()
@@ -85,6 +87,14 @@ struct CaptureToolbarView: View {
         VStack(alignment: .trailing, spacing: 6) {
             // 1. 主工具栏（全反白单色线性图标 + 唯一极光靛紫聚焦点）
             HStack(spacing: 2) {
+                // 左侧极简拖拽把手：按住可将整条工具栏自由拖到屏幕任意位置避让画面
+                ToolbarDragHandle(
+                    onDragBegan: { state.onDragBegan?() },
+                    onDragMoved: { delta in state.onDragMoved?(delta) }
+                )
+                .frame(width: 14, height: 28)
+                .help("按住拖动工具栏位置")
+
                 // 标注工具组
                 toolButton(.rect, icon: "rectangle", tip: "矩形 R")
                 toolButton(.circle, icon: "circle", tip: "圆形 O")
@@ -139,7 +149,7 @@ struct CaptureToolbarView: View {
                 toolbarDivider
 
                 // 终结输出区
-                iconButton(icon: "pin", tip: "贴图 \(appState.pinShortcut.compactDisplayString)", action: state.onPin)
+                iconButton(icon: "pin", tip: "贴图", action: state.onPin)
                 iconButton(icon: "square.and.arrow.down", tip: "保存 ⌘S", action: state.onSave)
                 iconButton(icon: "xmark", tip: "取消 ESC", action: state.onCancel)
 
@@ -407,6 +417,98 @@ private struct MosaicCheckerIcon: View {
             }
         }
         .frame(width: 15, height: 15)
+    }
+}
+
+/// 左侧极简 6 点拖拽把手（基于全局屏幕坐标增量驱动，120Hz 跟手零抖动，悬停显示抓手光标）
+private struct ToolbarDragHandle: NSViewRepresentable {
+    let onDragBegan: () -> Void
+    let onDragMoved: (CGSize) -> Void
+
+    func makeNSView(context: Context) -> DragHandleNSView {
+        let v = DragHandleNSView()
+        v.onDragBegan = onDragBegan
+        v.onDragMoved = onDragMoved
+        return v
+    }
+
+    func updateNSView(_ nsView: DragHandleNSView, context: Context) {
+        nsView.onDragBegan = onDragBegan
+        nsView.onDragMoved = onDragMoved
+    }
+
+    final class DragHandleNSView: NSView {
+        var onDragBegan: (() -> Void)?
+        var onDragMoved: ((CGSize) -> Void)?
+        private var startScreenMouse: CGPoint = .zero
+        private var isHovering = false
+        private var isDragging = false
+
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            trackingAreas.forEach { removeTrackingArea($0) }
+            addTrackingArea(NSTrackingArea(
+                rect: bounds,
+                options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                owner: self,
+                userInfo: nil
+            ))
+        }
+
+        override func draw(_ dirtyRect: NSRect) {
+            super.draw(dirtyRect)
+            let dotColor = NSColor.white.withAlphaComponent((isHovering || isDragging) ? 0.72 : 0.34)
+            dotColor.setFill()
+            let dotSize: CGFloat = 2.4
+            let cols: [CGFloat] = [bounds.midX - 2.6, bounds.midX + 2.6]
+            let rows: [CGFloat] = [bounds.midY - 5.2, bounds.midY, bounds.midY + 5.2]
+            for x in cols {
+                for y in rows {
+                    let r = NSRect(x: x - dotSize / 2, y: y - dotSize / 2, width: dotSize, height: dotSize)
+                    NSBezierPath(ovalIn: r).fill()
+                }
+            }
+        }
+
+        override func mouseEntered(with event: NSEvent) {
+            isHovering = true
+            NSCursor.openHand.set()
+            needsDisplay = true
+        }
+
+        override func mouseExited(with event: NSEvent) {
+            isHovering = false
+            if !isDragging {
+                NSCursor.arrow.set()
+            }
+            needsDisplay = true
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            isDragging = true
+            startScreenMouse = NSEvent.mouseLocation
+            NSCursor.closedHand.set()
+            onDragBegan?()
+            needsDisplay = true
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard isDragging else { return }
+            let now = NSEvent.mouseLocation
+            onDragMoved?(CGSize(width: now.x - startScreenMouse.x, height: now.y - startScreenMouse.y))
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            isDragging = false
+            if isHovering {
+                NSCursor.openHand.set()
+            } else {
+                NSCursor.arrow.set()
+            }
+            needsDisplay = true
+        }
     }
 }
 

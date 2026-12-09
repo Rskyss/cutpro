@@ -127,6 +127,7 @@ final class AskAIWindowManager {
         )
         p.isOpaque = false
         p.backgroundColor = .clear
+        p.appearance = NSAppearance(named: .darkAqua)
         p.level = .floating
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
@@ -322,9 +323,9 @@ private struct AskAIWindowView: View {
 
             Divider().overlay(Color.white.opacity(0.10))
 
-            // 底部输入框
+            // 底部输入框（强制暗色外观 + 清晰占位提示）
             HStack(spacing: 8) {
-                TextField("针对截图提问…", text: $state.inputText)
+                TextField("", text: $state.inputText, prompt: Text("针对截图提问…").foregroundColor(.white.opacity(0.45)))
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .foregroundColor(.white)
@@ -332,9 +333,10 @@ private struct AskAIWindowView: View {
                     .onSubmit {
                         state.sendPrompt(state.inputText)
                     }
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8.5)
                     .background(Color.white.opacity(0.08))
+                    .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.10), lineWidth: 0.8))
                     .cornerRadius(9)
 
                 Button {
@@ -361,13 +363,14 @@ private struct AskAIWindowView: View {
             .padding(12)
         }
         .frame(minWidth: 400, minHeight: 380)
-        .background(DesignTokens.glassDarkBackground)
+        .background(DesignTokens.readingPanelBackground)
         .overlay(
             RoundedRectangle(cornerRadius: 14)
                 .stroke(DesignTokens.glassDarkBorder, lineWidth: 1)
         )
         .cornerRadius(14)
-        .shadow(color: .black.opacity(0.45), radius: 22, y: 8)
+        .shadow(color: .black.opacity(0.50), radius: 24, y: 8)
+        .preferredColorScheme(.dark)
         .onAppear {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 isInputFocused = true
@@ -404,21 +407,17 @@ private struct AskAIWindowView: View {
                     .background(Color.white.opacity(0.08))
                     .cornerRadius(11)
                 } else {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(msg.content)
-                            .font(.system(size: 13))
-                            .foregroundColor(.white.opacity(0.94))
-                            .lineSpacing(4)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 10) {
+                        MarkdownContentView(markdown: msg.content, accentColor: theme.primaryColor)
 
                         if !msg.isStreaming {
                             HStack {
                                 Spacer()
                                 Button {
+                                    let clean = MarkdownTextCleaner.toCleanPlainText(msg.content)
                                     NSPasteboard.general.clearContents()
-                                    NSPasteboard.general.setString(msg.content, forType: .string)
-                                    AppState.shared.showToast("已复制 AI 回复")
+                                    NSPasteboard.general.setString(clean, forType: .string)
+                                    AppState.shared.showToast("已复制干净纯文本")
                                 } label: {
                                     HStack(spacing: 4) {
                                         Image(systemName: "doc.on.doc")
@@ -426,9 +425,9 @@ private struct AskAIWindowView: View {
                                         Text("复制")
                                             .font(.system(size: 11))
                                     }
-                                    .foregroundColor(.white.opacity(0.62))
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 3)
+                                    .foregroundColor(.white.opacity(0.68))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3.5)
                                     .background(Color.white.opacity(0.07))
                                     .cornerRadius(6)
                                 }
@@ -436,12 +435,12 @@ private struct AskAIWindowView: View {
                             }
                         }
                     }
-                    .padding(12)
-                    .background(Color.white.opacity(0.08))
+                    .padding(14)
+                    .background(DesignTokens.readingCardSurface)
+                    .overlay(RoundedRectangle(cornerRadius: 11).stroke(Color.white.opacity(0.08), lineWidth: 0.8))
                     .cornerRadius(11)
                 }
             }
-            .padding(.trailing, 24)
         }
     }
 }

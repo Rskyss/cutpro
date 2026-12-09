@@ -34,6 +34,18 @@ final class GlobalHotkeyService {
         reloadFromAppState()
     }
 
+    /// 进入快捷键录制模式：临时注销全部 Carbon 全局热键，防止按键被系统层提前吞掉
+    func pauseForRecording() {
+        isRecordingShortcut = true
+        unregisterCarbonHotKeys()
+    }
+
+    /// 退出快捷键录制模式：立即恢复注册全部全局热键
+    func resumeAfterRecording() {
+        isRecordingShortcut = false
+        reloadFromAppState()
+    }
+
     /// 根据 AppState 当前配置的快捷键重新注册，并回写每个热键的实时状态
     func reloadFromAppState() {
         unregisterCarbonHotKeys()

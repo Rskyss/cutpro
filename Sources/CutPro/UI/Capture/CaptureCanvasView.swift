@@ -61,6 +61,9 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     /// 工具栏与原位文本编辑器
     private var toolbarState: CaptureToolbarState!
     private var toolbarHostView: NSHostingView<CaptureToolbarView>?
+    /// 用户手动拖走工具栏后记住主条左上角位置（切换标注工具时保持不动，直到重新移动/缩放选区）
+    private var customToolbarTopLeft: CGPoint?
+    private var toolbarDragStartTopLeft: CGPoint = .zero
     private var activeTextContainer: NSView?
     private var activeTextField: NSTextField?
     private var activeTextPoint: CGPoint = .zero
@@ -174,6 +177,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     func clearSelectionWithoutClosing() {
         discardActiveTextEditor()
         selectionRect = nil
+        customToolbarTopLeft = nil
         annotations.removeAll()
         draftAnnotation = nil
         selectedAnnotationIndex = nil
@@ -263,6 +267,20 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         toolbarState.onLayoutNeeded = { [weak self] in
             self?.showOrUpdateToolbar()
         }
+        toolbarState.onDragBegan = { [weak self] in
+            guard let self, let host = self.toolbarHostView else { return }
+            // 以主工具栏实际顶部（扣除上方 30pt 悬停提示空间）为锚点，展开/收起二级条时位置绝对稳如泰山
+            self.toolbarDragStartTopLeft = CGPoint(x: host.frame.minX, y: host.frame.maxY - 30)
+        }
+        toolbarState.onDragMoved = { [weak self] delta in
+            guard let self else { return }
+            let newTopLeft = CGPoint(
+                x: self.toolbarDragStartTopLeft.x + delta.width,
+                y: self.toolbarDragStartTopLeft.y + delta.height
+            )
+            self.customToolbarTopLeft = newTopLeft
+            self.showOrUpdateToolbar()
+        }
     }
 
     private func showOrUpdateToolbar() {
@@ -285,25 +303,39 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
         let hasSecondaryBar = (toolbarState.activeTool != nil && toolbarState.activeTool != .select)
         let fitting = host.fittingSize
-        let width = max(fitting.width, 580)
+        let width = max(fitting.width, 596)
         let minHeight: CGFloat = hasSecondaryBar ? 160 : 118
         let height = max(fitting.height, minHeight)
-
-        var x = sel.maxX - width + 8
-        x = max(12, min(x, bounds.width - width - 12))
-
-        // 默认贴在选区正下方（保留 30pt 顶部空间用于 Tips 气泡与主体贴合）
-        let desiredBelowTopY = sel.origin.y - 8
         let visibleBandHeight: CGFloat = hasSecondaryBar ? 92 : 46
-        var y = desiredBelowTopY - (height - 30)
-        if desiredBelowTopY - visibleBandHeight < 8 {
-            // 底部空间不够时，尝试放到选区上方；若上方也不够则贴在选区内右下角
-            let aboveTopY = sel.maxY + 8 + visibleBandHeight
-            if aboveTopY <= bounds.height - 12 {
-                y = aboveTopY - (height - 30)
-            } else {
-                y = max(10, sel.origin.y + 8) - (height - 30 - visibleBandHeight)
+
+        let x: CGFloat
+        let y: CGFloat
+        if let customTopLeft = customToolbarTopLeft {
+            // 优先保持用户手动拖放的位置，仅做屏幕安全边界限制避免拖丢出屏幕外
+            let clampedX = max(8, min(customTopLeft.x, bounds.width - width - 8))
+            let minTopY = visibleBandHeight + 8
+            let maxTopY = bounds.height - topSafeInset
+            let clampedTopY = max(minTopY, min(customTopLeft.y, maxTopY))
+            x = clampedX
+            y = clampedTopY - (height - 30)
+        } else {
+            var autoX = sel.maxX - width + 8
+            autoX = max(12, min(autoX, bounds.width - width - 12))
+
+            // 默认贴在选区正下方（保留 30pt 顶部空间用于 Tips 气泡与主体贴合）
+            let desiredBelowTopY = sel.origin.y - 8
+            var autoY = desiredBelowTopY - (height - 30)
+            if desiredBelowTopY - visibleBandHeight < 8 {
+                // 底部空间不够时，尝试放到选区上方；若上方也不够则贴在选区内右下角
+                let aboveTopY = sel.maxY + 8 + visibleBandHeight
+                if aboveTopY <= bounds.height - 12 {
+                    autoY = aboveTopY - (height - 30)
+                } else {
+                    autoY = max(10, sel.origin.y + 8) - (height - 30 - visibleBandHeight)
+                }
             }
+            x = autoX
+            y = autoY
         }
         host.frame = CGRect(x: x, y: y, width: width, height: height)
     }
@@ -832,6 +864,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
                 toolbarState.annotationCount = 0
                 nextStepNumber = 1
                 selectionRect = nil
+                customToolbarTopLeft = nil
                 toolbarHostView?.isHidden = true
                 mode = .draggingNewSelection(anchor: anchor)
             }
@@ -855,12 +888,14 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             newRect.origin.x = max(0, min(newRect.origin.x, bounds.width - newRect.width))
             newRect.origin.y = max(0, min(newRect.origin.y, bounds.height - newRect.height))
             selectionRect = newRect.integral
+            customToolbarTopLeft = nil
             toolbarHostView?.isHidden = true
 
         case .resizingSelection(let handle, let startMouse, let initialRect):
             let dx = loc.x - startMouse.x
             let dy = loc.y - startMouse.y
             selectionRect = applyResize(handle: handle, delta: CGSize(width: dx, height: dy), to: initialRect).integral
+            customToolbarTopLeft = nil
             toolbarHostView?.isHidden = true
 
         case .drawingAnnotation(let tool, _):

@@ -2,11 +2,139 @@ import AppKit
 import Combine
 import SwiftUI
 
+/// 快捷键录制协调器（全页单行互斥、窗口源头截获按键、实时修饰键预览）
+@MainActor
+final class ShortcutRecorderCoordinator: ObservableObject {
+    static let shared = ShortcutRecorderCoordinator()
+
+    @Published var recordingAction: ShortcutAction? = nil
+    @Published var liveModifierPreview: String = ""
+
+    private var localMonitor: Any?
+
+    private init() {}
+
+    func beginRecording(_ action: ShortcutAction, in window: NSWindow?) {
+        // 1. 强制剥离「API 密钥」等任何输入框焦点，彻底解除 macOS SecureField 安全输入锁定
+        window?.makeFirstResponder(nil)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+
+        // 2. 临时注销全部 Carbon 全局热键，防止已绑定按键在系统层被吞掉
+        GlobalHotkeyService.shared.pauseForRecording()
+        recordingAction = action
+        liveModifierPreview = ""
+
+        // 3. 在 NSApplication 最前端（早于 mainMenu 快捷键匹配）安装本地监听，彻底截获 ⌘A/⌘C/⌘W/⌘Q 等所有组合键
+        installLocalMonitor()
+    }
+
+    func cancelRecording() {
+        removeLocalMonitor()
+        guard recordingAction != nil else { return }
+        recordingAction = nil
+        liveModifierPreview = ""
+        GlobalHotkeyService.shared.resumeAfterRecording()
+    }
+
+    private func installLocalMonitor() {
+        removeLocalMonitor()
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
+            guard let self, self.recordingAction != nil else { return event }
+            return self.handleWindowEvent(event) ? nil : event
+        }
+    }
+
+    private func removeLocalMonitor() {
+        if let monitor = localMonitor {
+            NSEvent.removeMonitor(monitor)
+            localMonitor = nil
+        }
+    }
+
+    /// 在最源头拦截按键：完全免疫系统菜单 ⌘W/⌘Q/⌘A 抢占、密码框安全输入与 Carbon 热键吞键
+    func handleWindowEvent(_ event: NSEvent) -> Bool {
+        guard let action = recordingAction else { return false }
+
+        if event.type == .flagsChanged {
+            let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            var parts: [String] = []
+            if flags.contains(.control) { parts.append("⌃") }
+            if flags.contains(.option)  { parts.append("⌥") }
+            if flags.contains(.shift)   { parts.append("⇧") }
+            if flags.contains(.command) { parts.append("⌘") }
+            liveModifierPreview = parts.isEmpty ? "" : parts.joined(separator: " ") + " …"
+            return true
+        }
+
+        if event.type == .keyDown {
+            // Escape 取消录制
+            if event.keyCode == 53 {
+                cancelRecording()
+                return true
+            }
+            if let newCombo = ShortcutCombo.from(recordingEvent: event) {
+                AppState.shared.setShortcut(newCombo, for: action)
+                removeLocalMonitor()
+                recordingAction = nil
+                liveModifierPreview = ""
+                GlobalHotkeyService.shared.resumeAfterRecording()
+                MenuBarManager.shared.refreshPopoverContent()
+            } else {
+                AppState.shared.showToast("请搭配 ⌘ / ⌃ / ⌥ 或使用 F1~F12")
+            }
+            return true
+        }
+
+        return false
+    }
+}
+
+/// 支持快捷键源头截获的设置专用窗口（录制期间拦截一切按键，绝不误触 ⌘W/⌘Q 或被密码框吞掉）
+private final class SettingsPanelWindow: NSWindow, NSWindowDelegate {
+    override func sendEvent(_ event: NSEvent) {
+        if MainActor.assumeIsolated({
+            ShortcutRecorderCoordinator.shared.recordingAction != nil
+        }) {
+            if event.type == .keyDown || event.type == .flagsChanged {
+                let handled = MainActor.assumeIsolated {
+                    ShortcutRecorderCoordinator.shared.handleWindowEvent(event)
+                }
+                if handled { return }
+            }
+        }
+        super.sendEvent(event)
+    }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if MainActor.assumeIsolated({
+            ShortcutRecorderCoordinator.shared.recordingAction != nil
+        }) {
+            return MainActor.assumeIsolated {
+                ShortcutRecorderCoordinator.shared.handleWindowEvent(event)
+            }
+        }
+        return super.performKeyEquivalent(with: event)
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            ShortcutRecorderCoordinator.shared.cancelRecording()
+        }
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            ShortcutRecorderCoordinator.shared.cancelRecording()
+        }
+    }
+}
+
 /// Mac 原生极简单页偏好设置窗口管理器
 @MainActor
 final class SettingsWindowManager {
     static let shared = SettingsWindowManager()
-    private var window: NSWindow?
+    private var window: SettingsPanelWindow?
 
     private init() {}
 
@@ -15,10 +143,13 @@ final class SettingsWindowManager {
         if let existing = window {
             existing.makeKeyAndOrderFront(nil)
             NSApplication.shared.activate(ignoringOtherApps: true)
+            DispatchQueue.main.async {
+                existing.makeFirstResponder(nil)
+            }
             return
         }
 
-        let win = NSWindow(
+        let win = SettingsPanelWindow(
             contentRect: NSRect(x: 0, y: 0, width: 460, height: 634),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
@@ -28,11 +159,20 @@ final class SettingsWindowManager {
         win.level = .normal
         win.collectionBehavior = [.managed, .participatesInCycle]
         win.isReleasedWhenClosed = false
+        win.delegate = win
         win.center()
         win.contentViewController = NSHostingController(rootView: SettingsView())
         win.makeKeyAndOrderFront(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
+        // 打开设置窗口时主动清空初始焦点，避免自动聚焦底部 API 密钥框触发安全输入保护
+        DispatchQueue.main.async {
+            win.makeFirstResponder(nil)
+        }
         self.window = win
+    }
+
+    func currentWindow() -> NSWindow? {
+        window
     }
 
     func hide() {
@@ -368,19 +508,28 @@ struct SettingsView: View {
     }
 }
 
-/// Mac 原生紧凑键帽录入行（正常零噪点，冲突才提醒）
+/// Mac 原生紧凑键帽录入行（单行互斥、实时修饰键预览、正常零噪点、冲突才提醒）
 private struct ShortcutRecorderRow: View {
     @ObservedObject var appState = AppState.shared
+    @ObservedObject var recorder = ShortcutRecorderCoordinator.shared
     let action: ShortcutAction
     let theme: BrandTheme
 
-    @State private var isRecording = false
     @State private var isHovered = false
-    @State private var localMonitor: Any?
+
+    private var isRecording: Bool {
+        recorder.recordingAction == action
+    }
 
     var body: some View {
         let combo = appState.shortcut(for: action)
         let status = appState.shortcutStatuses[action] ?? .active
+        let displayLabel: String = {
+            if isRecording {
+                return recorder.liveModifierPreview.isEmpty ? "按下组合键…" : recorder.liveModifierPreview
+            }
+            return combo.keycapDisplayString
+        }()
 
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
@@ -397,12 +546,12 @@ private struct ShortcutRecorderRow: View {
 
             Button {
                 if isRecording {
-                    stopRecording()
+                    recorder.cancelRecording()
                 } else {
-                    startRecording()
+                    recorder.beginRecording(action, in: SettingsWindowManager.shared.currentWindow() ?? NSApp.keyWindow)
                 }
             } label: {
-                Text(isRecording ? "按下组合键…" : combo.keycapDisplayString)
+                Text(displayLabel)
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .frame(minWidth: 76)
                     .padding(.horizontal, 10)
@@ -426,43 +575,14 @@ private struct ShortcutRecorderRow: View {
             }
             .buttonStyle(.plain)
             .onHover { isHovered = $0 }
-            .help(isRecording ? "按 Esc 取消" : "点击修改快捷键")
+            .help(isRecording ? "按下新快捷键，或按 Esc 取消" : "点击修改快捷键")
         }
         .padding(.horizontal, 16)
         .frame(height: 44)
         .onDisappear {
-            stopRecording()
-        }
-    }
-
-    private func startRecording() {
-        stopRecording()
-        isRecording = true
-        GlobalHotkeyService.shared.isRecordingShortcut = true
-
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            if event.keyCode == 53 {
-                stopRecording()
-                return nil
+            if isRecording {
+                recorder.cancelRecording()
             }
-            if let newCombo = ShortcutCombo.from(recordingEvent: event) {
-                appState.setShortcut(newCombo, for: action)
-                GlobalHotkeyService.shared.reloadFromAppState()
-                MenuBarManager.shared.refreshPopoverContent()
-                stopRecording()
-            } else {
-                AppState.shared.showToast("请搭配 ⌘ / ⌃ / ⌥ 或使用 F1~F12")
-            }
-            return nil
-        }
-    }
-
-    private func stopRecording() {
-        isRecording = false
-        GlobalHotkeyService.shared.isRecordingShortcut = false
-        if let monitor = localMonitor {
-            NSEvent.removeMonitor(monitor)
-            localMonitor = nil
         }
     }
 }

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// 单张桌面贴图的响应式状态控制器
+/// 单张桌面贴图的极简响应式状态控制器
 @MainActor
 final class PinItemState: ObservableObject {
     let id = UUID()
@@ -10,319 +10,233 @@ final class PinItemState: ObservableObject {
 
     @Published var scale: CGFloat = 1.0
     @Published var opacity: Double = 1.0
-    @Published var isGrayscale: Bool = false
     @Published var rotationDegrees: Int = 0
-    @Published var isPassthrough: Bool = false
-    @Published var isCollapsed: Bool = false
     @Published var isHovered: Bool = false
+    /// 滚轮缩放或调透明度时短暂展示的角落反馈标签（如 "120%" / "透明度 60%"）
+    @Published var transientBadge: String? = nil
 
-    /// 贴图内识别出的文字块（用于直接在图上选字）
-    @Published var ocrBlocks: [OCRTextBlock] = []
-    @Published var isOCRSelectionMode: Bool = false
-    @Published var selectedBlockIDs: Set<UUID> = []
+    private var badgeHideWorkItem: DispatchWorkItem?
 
     init(content: PinContent, baseSize: CGSize) {
         self.content = content
         self.baseSize = baseSize
-        if case .image(let img) = content {
-            Task { @MainActor in
-                let result = await OCRService.recognizeText(in: img)
-                self.ocrBlocks = result.blocks
-            }
-        }
     }
 
     var currentDisplaySize: CGSize {
-        if isCollapsed {
-            return CGSize(width: 210, height: 40)
-        }
         let rotated = (rotationDegrees % 180 != 0)
         let w = (rotated ? baseSize.height : baseSize.width) * scale
         let h = (rotated ? baseSize.width : baseSize.height) * scale
-        return CGSize(width: max(80, w), height: max(48, h))
+        return CGSize(width: max(64, w.rounded()), height: max(48, h.rounded()))
     }
 
-    var selectedCombinedText: String {
-        ocrBlocks
-            .filter { selectedBlockIDs.contains($0.id) }
-            .map(\.text)
-            .joined(separator: "\n")
+    func flashBadge(_ text: String) {
+        badgeHideWorkItem?.cancel()
+        transientBadge = text
+        let work = DispatchWorkItem { [weak self] in
+            withAnimation(.easeOut(duration: 0.18)) {
+                self?.transientBadge = nil
+            }
+        }
+        badgeHideWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: work)
     }
 }
 
-/// 贴图窗口内容视图（包含图片/文字本体、OCR 热区选字层与底部悬停控制条）
+/// 透明底层交互面板：仅接收空白/图片本体上的拖拽、双击关闭与右键菜单，绝不抢上层按钮的点击事件
+private struct PinSurfaceInteractionView: NSViewRepresentable {
+    let onDoubleClick: () -> Void
+    let onRightClick: (NSEvent, NSView) -> Void
+
+    func makeNSView(context: Context) -> InteractionNSView {
+        let v = InteractionNSView()
+        v.onDoubleClick = onDoubleClick
+        v.onRightClick = onRightClick
+        return v
+    }
+
+    func updateNSView(_ nsView: InteractionNSView, context: Context) {
+        nsView.onDoubleClick = onDoubleClick
+        nsView.onRightClick = onRightClick
+    }
+
+    final class InteractionNSView: NSView {
+        var onDoubleClick: (() -> Void)?
+        var onRightClick: ((NSEvent, NSView) -> Void)?
+
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2 {
+                onDoubleClick?()
+                return
+            }
+            window?.makeKeyAndOrderFront(nil)
+            window?.performDrag(with: event)
+        }
+
+        override func rightMouseDown(with event: NSEvent) {
+            onRightClick?(event, self)
+        }
+    }
+}
+
+/// 极简顺手的桌面贴图视图（窗口紧贴图片、零隐形遮挡、悬停右上角常驻关闭、底部仅留 4 个高频纯图标）
 struct PinWindowView: View {
     @ObservedObject var state: PinItemState
     @ObservedObject var appState = AppState.shared
 
-    let onSizeChanged: () -> Void
-    let onTogglePassthrough: () -> Void
-    let onToggleCollapse: () -> Void
-    let onReannotate: () -> Void
-    let onSaveImage: () -> Void
-    let onCopyImage: () -> Void
+    let onRotate: () -> Void
+    let onToggleOpacity: () -> Void
+    let onOpenOCR: () -> Void
+    let onCopy: () -> Void
     let onClose: () -> Void
+    let onRightClick: (NSEvent, NSView) -> Void
 
     var body: some View {
         let theme = appState.theme
-
-        Group {
-            if state.isCollapsed {
-                collapsedPill(theme: theme)
-            } else {
-                expandedPinView(theme: theme)
-            }
-        }
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.14)) {
-                state.isHovered = hovering
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func collapsedPill(theme: BrandTheme) -> some View {
-        Button(action: onToggleCollapse) {
-            HStack(spacing: 8) {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 11))
-                    .foregroundColor(theme.primaryColor)
-                Text(collapsedLabel)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.white)
-                    .lineLimit(1)
-                Spacer()
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.system(size: 10.5))
-                    .foregroundColor(.white.opacity(0.65))
-            }
-            .padding(.horizontal, 12)
-            .frame(width: 210, height: 40)
-            .background(DesignTokens.glassDarkBackground)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.primaryColor.opacity(0.7), lineWidth: 1.2))
-            .cornerRadius(12)
-            .shadow(color: .black.opacity(0.45), radius: 12, y: 4)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var collapsedLabel: String {
-        switch state.content {
-        case .image:
-            return "贴图 \(Int(state.baseSize.width))×\(Int(state.baseSize.height))"
-        case .text(let str):
-            return str.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-    }
-
-    @ViewBuilder
-    private func expandedPinView(theme: BrandTheme) -> some View {
         let size = state.currentDisplaySize
-        let controlBarHeight: CGFloat = 46
 
-        VStack(spacing: 8) {
-            // 贴图主体区域
-            ZStack(alignment: .topLeading) {
+        ZStack {
+            // 1. 贴图本体内容（紧贴窗口边缘 1:1 展示）
+            Group {
                 switch state.content {
                 case .image(let img):
-                    let rotated = (state.rotationDegrees % 180 != 0)
-                    let rawW = (rotated ? state.baseSize.height : state.baseSize.width) * state.scale
-                    let rawH = (rotated ? state.baseSize.width : state.baseSize.height) * state.scale
                     Image(nsImage: img)
                         .resizable()
                         .interpolation(.high)
                         .frame(width: state.baseSize.width * state.scale, height: state.baseSize.height * state.scale)
                         .rotationEffect(.degrees(Double(state.rotationDegrees)))
-                        .frame(width: rawW, height: rawH)
-                        .saturation(state.isGrayscale ? 0 : 1)
-
-                    // 贴图内直接划词/点选文字层
-                    if state.isOCRSelectionMode && state.rotationDegrees % 360 == 0 {
-                        ocrOverlayLayer(size: size, theme: theme)
-                    }
+                        .frame(width: size.width, height: size.height)
 
                 case .text(let text):
                     ScrollView {
                         Text(text)
-                            .font(.system(size: 13 * state.scale, design: .monospaced))
+                            .font(.system(size: max(11, 13 * state.scale), design: .monospaced))
                             .foregroundColor(.white.opacity(0.94))
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(14)
                     }
                     .frame(width: size.width, height: size.height)
-                    .background(DesignTokens.glassDarkBackground)
+                    .background(DesignTokens.readingPanelBackground)
                 }
+            }
+            .opacity(state.opacity)
+            .allowsHitTesting(false)
 
-                // 顶部极简状态微章（穿透提示 或 已选中文字条）
-                if state.isPassthrough {
-                    HStack(spacing: 6) {
-                        Image(systemName: "eye")
-                            .font(.system(size: 10.5))
-                        Text("鼠标穿透中（\(appState.passthroughShortcut.compactDisplayString) 退出）")
-                            .font(.system(size: 11, weight: .medium))
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(theme.primaryColor)
-                    .foregroundColor(theme.primaryForegroundColor)
-                    .cornerRadius(8)
-                    .padding(8)
-                } else if !state.selectedBlockIDs.isEmpty {
-                    HStack(spacing: 6) {
-                        Text("已选中 \(state.selectedBlockIDs.count) 行文字")
-                            .font(.system(size: 11, weight: .medium))
+            // 2. 底层手势层：按住拖动、双击关闭、右键菜单（纯图片时铺满，文字贴图交由上方选字与拖栏）
+            if case .image = state.content {
+                PinSurfaceInteractionView(
+                    onDoubleClick: onClose,
+                    onRightClick: onRightClick
+                )
+            }
+
+            // 3. 左上角瞬时反馈徽章（滚轮缩放 / Option+滚轮调透明度时短暂浮现）
+            if let badge = state.transientBadge {
+                VStack {
+                    HStack {
+                        Text(badge)
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
                             .foregroundColor(.white)
-                        Button("复制选中") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(state.selectedCombinedText, forType: .string)
-                            AppState.shared.showToast("已复制选中文字")
-                            state.selectedBlockIDs.removeAll()
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3.5)
+                            .background(Color.black.opacity(0.76))
+                            .cornerRadius(6)
+                            .padding(8)
+                        Spacer()
+                    }
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+            }
+
+            // 4. 悬停控制层（位于手势层之上，按钮点击 100% 独立响应，绝不触发拖拽或双击）
+            if state.isHovered {
+                // 右上角：醒目清晰的「✕」关闭按钮，任何尺寸贴图永远不被裁切
+                VStack {
+                    HStack {
+                        Spacer()
+                        Button(action: onClose) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 10.5, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(width: 24, height: 24)
+                                .background(Color.black.opacity(0.74))
+                                .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: 0.8))
+                                .clipShape(Circle())
                         }
                         .buttonStyle(.plain)
-                        .font(.system(size: 11, weight: .semibold))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(theme.primaryColor)
-                        .foregroundColor(theme.primaryForegroundColor)
-                        .cornerRadius(6)
+                        .help("关闭贴图（双击或 ESC）")
+                        .padding(7)
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(DesignTokens.glassDarkBackground)
-                    .cornerRadius(8)
-                    .padding(8)
+                    Spacer()
                 }
-            }
-            .frame(width: size.width, height: size.height)
-            .opacity(state.opacity)
-            .cornerRadius(10)
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(
-                        state.isPassthrough ? theme.primaryColor : (state.isHovered ? theme.primaryColor.opacity(0.7) : Color.white.opacity(0.22)),
-                        lineWidth: state.isPassthrough ? 2.2 : 1
-                    )
-            )
-            .shadow(color: .black.opacity(0.45), radius: 16, y: 6)
 
-            // 悬停时下方浮出极简纯反白控制条（固定占据透明槽位避免窗口跳动）
-            Group {
-                if state.isHovered && !state.isPassthrough {
-                    pinControlToolbar(theme: theme)
-                } else {
-                    Color.clear
-                }
-            }
-            .frame(height: controlBarHeight)
-        }
-        .frame(width: max(size.width, 390), height: size.height + controlBarHeight + 8, alignment: .top)
-    }
-
-    @ViewBuilder
-    private func ocrOverlayLayer(size: CGSize, theme: BrandTheme) -> some View {
-        ZStack(alignment: .topLeading) {
-            Color.black.opacity(0.10)
-            ForEach(state.ocrBlocks) { block in
-                let box = CGRect(
-                    x: block.normalizedTopLeftRect.origin.x * size.width,
-                    y: block.normalizedTopLeftRect.origin.y * size.height,
-                    width: max(block.normalizedTopLeftRect.width * size.width, 16),
-                    height: max(block.normalizedTopLeftRect.height * size.height, 14)
-                )
-                let selected = state.selectedBlockIDs.contains(block.id)
-                RoundedRectangle(cornerRadius: 3)
-                    .fill(selected ? theme.primaryColor.opacity(0.42) : Color.white.opacity(0.18))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 3)
-                            .stroke(selected ? theme.primaryColor : Color.white.opacity(0.45), lineWidth: 1)
-                    )
-                    .frame(width: box.width, height: box.height)
-                    .offset(x: box.origin.x, y: box.origin.y)
-                    .onTapGesture {
-                        if selected {
-                            state.selectedBlockIDs.remove(block.id)
-                        } else {
-                            state.selectedBlockIDs.insert(block.id)
+                // 底部居中：极简 4 图标胶囊（宽度仅 ~128pt，仅当贴图足够容纳时展示，超小图可通过右键使用）
+                if size.width >= 148 && size.height >= 76 {
+                    VStack {
+                        Spacer()
+                        HStack(spacing: 4) {
+                            pinMiniButton(
+                                icon: state.opacity < 0.9 ? "circle.fill" : "circle.lefthalf.filled",
+                                tip: state.opacity < 0.9 ? "恢复不透明（⌥+滚轮微调）" : "半透明对照（⌥+滚轮微调）",
+                                active: state.opacity < 0.9,
+                                theme: theme,
+                                action: onToggleOpacity
+                            )
+                            if case .image = state.content {
+                                pinMiniButton(
+                                    icon: "rotate.right",
+                                    tip: "顺时针旋转 90°",
+                                    active: false,
+                                    theme: theme,
+                                    action: onRotate
+                                )
+                                pinMiniButton(
+                                    icon: "text.viewfinder",
+                                    tip: "提取文字 OCR",
+                                    active: false,
+                                    theme: theme,
+                                    action: onOpenOCR
+                                )
+                            }
+                            pinMiniButton(
+                                icon: "doc.on.doc",
+                                tip: "复制无损图片",
+                                active: false,
+                                theme: theme,
+                                action: onCopy
+                            )
                         }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 4)
+                        .background(Color.black.opacity(0.78))
+                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.18), lineWidth: 0.8))
+                        .cornerRadius(9)
+                        .padding(.bottom, 8)
                     }
-                    .help(block.text)
+                }
             }
         }
         .frame(width: size.width, height: size.height)
-    }
-
-    @ViewBuilder
-    private func pinControlToolbar(theme: BrandTheme) -> some View {
-        HStack(spacing: 8) {
-            // 缩放与透明精调
-            HStack(spacing: 4) {
-                Text("\(Int(state.scale * 100))%")
-                    .font(.system(size: 10.5, design: .monospaced))
-                    .foregroundColor(.white.opacity(0.75))
-                    .frame(width: 34)
-                Slider(value: Binding(
-                    get: { state.scale },
-                    set: { newVal in
-                        state.scale = newVal
-                        onSizeChanged()
-                    }
-                ), in: 0.5...2.2)
-                .frame(width: 58)
-                .tint(theme.primaryColor)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(
+                    state.isHovered ? theme.primaryColor.opacity(0.85) : Color.white.opacity(0.20),
+                    lineWidth: state.isHovered ? 1.5 : 0.8
+                )
+        )
+        .preferredColorScheme(.dark)
+        .onHover { hovering in
+            withAnimation(.easeInOut(duration: 0.12)) {
+                state.isHovered = hovering
             }
-
-            HStack(spacing: 4) {
-                Image(systemName: "circle.lefthalf.filled")
-                    .font(.system(size: 10.5))
-                    .foregroundColor(.white.opacity(0.7))
-                Slider(value: $state.opacity, in: 0.28...1.0)
-                    .frame(width: 52)
-                    .tint(theme.primaryColor)
-            }
-
-            Rectangle().fill(Color.white.opacity(0.16)).frame(width: 1, height: 14)
-
-            if case .image = state.content {
-                pinBarButton(
-                    icon: "text.viewfinder",
-                    tip: state.ocrBlocks.isEmpty ? "复制文字" : (state.isOCRSelectionMode ? "退出选字" : "直接划词选字"),
-                    active: state.isOCRSelectionMode,
-                    theme: theme
-                ) {
-                    if state.ocrBlocks.isEmpty {
-                        AppState.shared.showToast("未检测到文字")
-                    } else {
-                        state.isOCRSelectionMode.toggle()
-                        if !state.isOCRSelectionMode {
-                            state.selectedBlockIDs.removeAll()
-                        }
-                    }
-                }
-                pinBarButton(icon: "circle.righthalf.filled", tip: "灰度对比", active: state.isGrayscale, theme: theme) {
-                    state.isGrayscale.toggle()
-                }
-                pinBarButton(icon: "rotate.right", tip: "顺时针旋转90°", active: false, theme: theme) {
-                    state.rotationDegrees = (state.rotationDegrees + 90) % 360
-                    onSizeChanged()
-                }
-                pinBarButton(icon: "pencil.and.outline", tip: "再标注", active: false, theme: theme, action: onReannotate)
-            }
-
-            pinBarButton(icon: "eye", tip: "鼠标穿透 (\(appState.passthroughShortcut.compactDisplayString) 退出)", active: state.isPassthrough, theme: theme, action: onTogglePassthrough)
-            pinBarButton(icon: "arrow.down.right.and.arrow.up.left", tip: "折叠缩略", active: false, theme: theme, action: onToggleCollapse)
-            pinBarButton(icon: "doc.on.doc", tip: "复制", active: false, theme: theme, action: onCopyImage)
-            pinBarButton(icon: "xmark", tip: "关闭 ESC", active: false, theme: theme, action: onClose)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(DesignTokens.glassDarkBackground)
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(DesignTokens.glassDarkBorder, lineWidth: 1))
-        .cornerRadius(10)
-        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
     }
 
-    private func pinBarButton(
+    private func pinMiniButton(
         icon: String,
         tip: String,
         active: Bool,
@@ -331,11 +245,12 @@ struct PinWindowView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(active ? theme.primaryForegroundColor : .white.opacity(0.9))
-                .frame(width: 24, height: 24)
-                .background(active ? theme.primaryColor : Color.white.opacity(0.08))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundColor(active ? theme.primaryForegroundColor : .white.opacity(0.92))
+                .frame(width: 26, height: 24)
+                .background(active ? theme.primaryColor : Color.clear)
                 .cornerRadius(6)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(tip)
