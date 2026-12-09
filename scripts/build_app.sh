@@ -10,15 +10,29 @@ MACOS_DIR="$CONTENTS_DIR/MacOS"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
 TMP_ICON_DIR="$ROOT_DIR/.tmp_iconbuild"
 
-echo "正在编译 $APP_NAME (Release)..."
-cd "$ROOT_DIR"
-swift build -c release
+UNIVERSAL_MODE=0
+for arg in "$@"; do
+  if [[ "$arg" == "--universal" ]]; then
+    UNIVERSAL_MODE=1
+  fi
+done
 
-BIN_PATH="$(swift build -c release --show-bin-path)/$APP_NAME"
+cd "$ROOT_DIR"
+if [[ "$UNIVERSAL_MODE" -eq 1 ]]; then
+  echo "正在编译 $APP_NAME (Release · Universal: arm64 + x86_64)..."
+  swift build -c release --arch arm64 --arch x86_64
+  BIN_PATH="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/$APP_NAME"
+else
+  echo "正在编译 $APP_NAME (Release)..."
+  swift build -c release
+  BIN_PATH="$(swift build -c release --show-bin-path)/$APP_NAME"
+fi
+
 if [[ ! -f "$BIN_PATH" ]]; then
   echo "未找到编译产物: $BIN_PATH"
   exit 1
 fi
+echo "产物架构信息: $(lipo -info "$BIN_PATH")"
 
 echo "正在组装 $APP_BUNDLE ..."
 rm -rf "$APP_BUNDLE" "$TMP_ICON_DIR"
@@ -123,7 +137,7 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.2.1</string>
+  <string>0.2.2</string>
   <key>CFBundleVersion</key>
   <string>1</string>
   <key>LSMinimumSystemVersion</key>
