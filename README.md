@@ -6,7 +6,7 @@
 
 An open-source native alternative to PixPin & Snipaste — built in pure Swift with zero Electron bloat.
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**Download DMG (v0.2.2)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.2/CutPro-v0.2.2-macOS.dmg) · [**Changelog**](CHANGELOG.md)
+[**English**](README.md) · [**简体中文**](README_CN.md) · [**Download DMG (v0.2.3)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.3/CutPro-v0.2.3-macOS.dmg) · [**Changelog**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-100%25%20Native-6366F1?style=flat-square&logo=swift&logoColor=white)
@@ -37,7 +37,7 @@ Most screenshot tools on macOS are either paid subscriptions, bloated Electron a
 
 ### Option 1: Direct Download (Recommended · Universal: Apple Silicon & Intel)
 
-1. Download [**CutPro-v0.2.2-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.2/CutPro-v0.2.2-macOS.dmg) (~3.2 MB Universal, Apple Silicon & Intel).
+1. Download [**CutPro-v0.2.3-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.3/CutPro-v0.2.3-macOS.dmg) (~3.2 MB Universal, Apple Silicon & Intel).
 2. Open the DMG and drag **CutPro** into **Applications**.
 3. **First launch note (unsigned open-source app)**: If macOS says the app is from an unidentified developer or damaged, run once in Terminal:
    ```bash

@@ -1,66 +1,212 @@
 import AppKit
 import SwiftUI
 
+/// 侧边预览窗口中的单段轻量缩略图条目
+struct PreviewSliceUIItem: Identifiable {
+    let id: UUID
+    let image: NSImage
+    let aspectRatio: CGFloat
+    let pixelHeight: Int
+}
+
 /// 滚动长截图会话状态
 @MainActor
 final class LongScreenshotState: ObservableObject {
     let screen: NSScreen
+    let displayID: CGDirectDisplayID?
+    let screenHeight: CGFloat
     let localSelectionRect: CGRect
     let backingScale: CGFloat
 
-    @Published var previewImage: NSImage?
+    @Published var previewSlices: [PreviewSliceUIItem] = []
     @Published var pixelWidth: Int = 0
     @Published var pixelHeight: Int = 0
     @Published var segmentCount: Int = 0
     @Published var isPaused: Bool = false
     @Published var isSampling: Bool = false
-    @Published var needsSlowDownHint: Bool = false
+    @Published var isDisconnectedWarning: Bool = false
+    @Published var isNearHeightLimit: Bool = false
+    @Published var isAtHeightLimit: Bool = false
+    @Published var isExporting: Bool = false
+    private(set) var isClosed: Bool = false
+
+    var onBorderStateChanged: ((NSColor) -> Void)?
 
     private let stitcher = LongImageStitcher()
+    private let captureSession = RegionCaptureSession()
+    private var sliceCache: [UUID: PreviewSliceUIItem] = [:]
+    private var pendingInitialCG: CGImage?
     private var loopTask: Task<Void, Never>?
-    /// 监听全局滚轮/触控板/翻页/拖拽滚动条活动：只有用户真实在操作滚动时才触发拼接，彻底杜绝原地 GIF 动画自动无限生图！
+    private var lastAppliedBorderIsAlert: Bool?
+    private var sessionGeneration: UInt64 = 0
+    private var pendingForceContinue: Bool = false
+    private var pendingRestartSample: Bool = false
+    /// 监听全局滚轮/触控板/翻页/拖拽滚动条活动：只有用户真实在操作滚动时才触发拼接，彻底杜绝原地 GIF 动画自动无限生图
     private var scrollActivityMonitor: Any?
     private var lastScrollActivityAt: Date = .distantPast
     private var lastScrollDirectionDown: Bool = true
 
     init(screen: NSScreen, localSelectionRect: CGRect, initialImage: NSImage?) {
         self.screen = screen
+        self.displayID = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map {
+            CGDirectDisplayID($0.uint32Value)
+        }
+        self.screenHeight = screen.frame.height
         self.localSelectionRect = localSelectionRect
         self.backingScale = screen.backingScaleFactor
-        if let cg = initialImage?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
-            if let stitched = stitcher.appendFrame(cg) {
-                applyStitched(stitched)
-            }
-        }
+        self.pendingInitialCG = initialImage?.cgImage(forProposedRect: nil, context: nil, hints: nil)
     }
 
     func startLoop() {
-        stopLoop()
+        cancelLoopResources()
+        guard !isClosed else { return }
         isPaused = false
         installScrollActivityMonitor()
 
         loopTask = Task { @MainActor [weak self] in
-            while let self, !Task.isCancelled {
-                if !self.isPaused {
-                    // 仅在最近 0.9 秒内检测到用户真实滚动/翻页/拖滚动条操作，且非明显向上回滚时才采样拼接
+            guard let self else { return }
+            await self.feedInitialFrameIfNeeded()
+            while !Task.isCancelled && !self.isClosed {
+                if !self.isPaused && !self.isAtHeightLimit && !self.isExporting {
                     let elapsedSinceActivity = Date().timeIntervalSince(self.lastScrollActivityAt)
                     if elapsedSinceActivity <= 0.9 && self.lastScrollDirectionDown {
                         await self.sampleOnce()
                     }
                 }
-                // 高频 140ms 采样，既跟得上快速滚动，又在静止时 0 CPU / 0 误拼
-                try? await Task.sleep(nanoseconds: 140_000_000)
+                // 高频 95ms 采样，既跟得上正常快速浏览滚动，又在静止时 0 CPU / 0 误拼
+                try? await Task.sleep(nanoseconds: 95_000_000)
             }
         }
     }
 
     func stopLoop() {
+        isClosed = true
+        sessionGeneration &+= 1
+        pendingForceContinue = false
+        pendingRestartSample = false
+        cancelLoopResources()
+    }
+
+    private func cancelLoopResources() {
         loopTask?.cancel()
         loopTask = nil
         if let monitor = scrollActivityMonitor {
             NSEvent.removeMonitor(monitor)
             scrollActivityMonitor = nil
         }
+    }
+
+    func togglePauseOrNotifyLimit() {
+        if isAtHeightLimit {
+            isPaused = true
+            AppState.shared.showToast("已达单张长图极限长度，请先完成保存")
+            return
+        }
+        isPaused.toggle()
+    }
+
+    func continueFromCurrentPosition() {
+        guard !isClosed, !isExporting, !isAtHeightLimit else { return }
+        isPaused = false
+        pendingForceContinue = true
+        if !isSampling {
+            Task { @MainActor [weak self] in
+                await self?.sampleOnce()
+            }
+        }
+    }
+
+    func undoLast() {
+        guard !isClosed, !isExporting else { return }
+        sessionGeneration &+= 1
+        let targetGen = sessionGeneration
+        pendingForceContinue = false
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let snapshot = await self.stitcher.undoLastSegment()
+            guard !self.isClosed, self.sessionGeneration == targetGen else { return }
+            self.applySnapshot(snapshot, reachedLimitOverride: false)
+        }
+    }
+
+    func restartCapture() {
+        guard !isClosed, !isExporting else { return }
+        sessionGeneration &+= 1
+        let targetGen = sessionGeneration
+        pendingForceContinue = false
+        pendingRestartSample = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.stitcher.reset()
+            await self.captureSession.invalidate()
+            guard !self.isClosed, self.sessionGeneration == targetGen else { return }
+            self.sliceCache.removeAll()
+            self.previewSlices = []
+            self.pixelWidth = 0
+            self.pixelHeight = 0
+            self.segmentCount = 0
+            self.isPaused = false
+            self.isDisconnectedWarning = false
+            self.isNearHeightLimit = false
+            self.isAtHeightLimit = false
+            self.syncBorderColorIfNeeded()
+            if !self.isSampling {
+                await self.sampleOnce()
+            }
+        }
+    }
+
+    /// 导出时在后台线程一次性完成 1:1 高清长图合成与无损 PNG 编码，避免阻塞界面
+    func exportFinalArtifacts() async -> (nsImage: NSImage, pngData: Data)? {
+        guard !isExporting else { return nil }
+        isExporting = true
+        defer { isExporting = false }
+
+        guard let finalCG = await stitcher.composeFinalImage() else { return nil }
+        let encodedPNG: Data? = await Task.detached(priority: .userInitiated) {
+            LosslessPNGEncoder.encode(finalCG)
+        }.value
+
+        guard let pngData = encodedPNG else { return nil }
+        let scale = max(backingScale, 1)
+        let ptSize = NSSize(
+            width: CGFloat(finalCG.width) / scale,
+            height: CGFloat(finalCG.height) / scale
+        )
+        let nsImage = NSImage(cgImage: finalCG, size: ptSize)
+        return (nsImage, pngData)
+    }
+
+    private func feedInitialFrameIfNeeded() async {
+        let fallbackCG = pendingInitialCG
+        pendingInitialCG = nil
+
+        // 优先实时抓取排除了 CutPro 自身窗口（设置窗、贴图等）的纯净首帧，与后续所有帧口径完全一致
+        if let displayID {
+            do {
+                let cleanFirstCG = try await captureSession.captureRegion(
+                    displayID: displayID,
+                    screenHeight: screenHeight,
+                    backingScale: backingScale,
+                    localSelectionBottomLeft: localSelectionRect
+                )
+                guard !Task.isCancelled, !isClosed else { return }
+                _ = await stitcher.appendFrame(cleanFirstCG)
+                let snapshot = await stitcher.snapshotState()
+                applySnapshot(snapshot, reachedLimitOverride: nil)
+                return
+            } catch {
+                // 若瞬时抓屏异常再回退使用冻结首帧
+            }
+        }
+
+        guard let initialCG = fallbackCG else {
+            await sampleOnce()
+            return
+        }
+        _ = await stitcher.appendFrame(initialCG)
+        let snapshot = await stitcher.snapshotState()
+        applySnapshot(snapshot, reachedLimitOverride: nil)
     }
 
     private func installScrollActivityMonitor() {
@@ -71,18 +217,11 @@ final class LongScreenshotState: ObservableObject {
                 guard let self else { return }
                 switch event.type {
                 case .scrollWheel:
-                    // macOS 自然滚动下：向下浏览新内容时 scrollingDeltaY < 0（非自然滚动时 > 0），这里忽略极微手抖
                     if abs(event.scrollingDeltaY) > 0.2 {
-                        let isNatural = event.isDirectionInvertedFromDevice
-                        let scrollingDown = isNatural ? (event.scrollingDeltaY < 0) : (event.scrollingDeltaY < 0)
-                        // 注：AppKit 的 scrollingDeltaY 在用户手势“向下看更多内容”时，无论自然与否，页面内容上移方向统一以 deltaY 判定，
-                        // 但不同鼠标驱动符号可能相反，因此只要有真实滚轮动作就放行采样，交给图像匹配引擎精确判定向下位移！
-                        _ = scrollingDown
                         self.lastScrollDirectionDown = true
                         self.lastScrollActivityAt = Date()
                     }
                 case .leftMouseDragged:
-                    // 支持用户用鼠标拖动右侧滚动条
                     self.lastScrollDirectionDown = true
                     self.lastScrollActivityAt = Date()
                 case .keyDown:
@@ -98,80 +237,122 @@ final class LongScreenshotState: ObservableObject {
         }
     }
 
-    func undoLast() {
-        if let prev = stitcher.undoLastSegment() {
-            applyStitched(prev)
-        }
-    }
-
-    func restartCapture() {
-        stitcher.reset()
-        previewImage = nil
-        pixelWidth = 0
-        pixelHeight = 0
-        segmentCount = 0
-        Task { @MainActor [weak self] in
-            await self?.sampleOnce()
-        }
-    }
-
-    func exportFinalCGImage() -> CGImage? {
-        stitcher.currentImage
-    }
-
-    func exportFinalNSImage() -> NSImage? {
-        guard let cg = stitcher.currentImage else { return previewImage }
-        let rep = NSBitmapImageRep(cgImage: cg)
-        let ptSize = NSSize(
-            width: CGFloat(cg.width) / max(backingScale, 1),
-            height: CGFloat(cg.height) / max(backingScale, 1)
-        )
-        rep.size = ptSize
-        let img = NSImage(size: ptSize)
-        img.addRepresentation(rep)
-        return img
-    }
-
-    func exportLosslessPNGData() -> Data? {
-        guard let cg = stitcher.currentImage else { return nil }
-        let rep = NSBitmapImageRep(cgImage: cg)
-        return rep.representation(using: .png, properties: [:])
-    }
-
     private func sampleOnce() async {
-        guard !isSampling else { return }
+        guard !isClosed, !isSampling, !isExporting, let displayID else { return }
         isSampling = true
         defer { isSampling = false }
-        do {
-            let frameCG = try await RegionFrameCaptureService.captureRegion(
-                screen: screen,
-                localSelectionBottomLeft: localSelectionRect
-            )
-            guard !Task.isCancelled else { return }
-            if let stitched = stitcher.appendFrame(frameCG) {
-                applyStitched(stitched)
-                needsSlowDownHint = false
-            } else {
-                needsSlowDownHint = stitcher.consecutiveMissCount >= 3
+
+        while !Task.isCancelled && !isClosed && !isExporting {
+            let myGen = sessionGeneration
+            let shouldForce = pendingForceContinue
+            pendingForceContinue = false
+            pendingRestartSample = false
+
+            do {
+                if shouldForce {
+                    await stitcher.requestForceContinue()
+                }
+                let frameCG = try await captureSession.captureRegion(
+                    displayID: displayID,
+                    screenHeight: screenHeight,
+                    backingScale: backingScale,
+                    localSelectionBottomLeft: localSelectionRect
+                )
+                guard !Task.isCancelled, !isClosed, !isExporting else { break }
+                if sessionGeneration != myGen {
+                    if pendingRestartSample || pendingForceContinue {
+                        continue
+                    }
+                    break
+                }
+
+                let outcome = await stitcher.appendFrame(frameCG)
+                guard !Task.isCancelled, !isClosed else { break }
+                if sessionGeneration != myGen {
+                    if pendingRestartSample || pendingForceContinue {
+                        continue
+                    }
+                    break
+                }
+
+                switch outcome {
+                case .appended(_, _, _, let reachedLimit):
+                    let snapshot = await stitcher.snapshotState()
+                    guard !isClosed, sessionGeneration == myGen else { break }
+                    applySnapshot(snapshot, reachedLimitOverride: reachedLimit)
+                case .stationary:
+                    break
+                case .missedOverlap(let consecutiveMisses):
+                    isDisconnectedWarning = consecutiveMisses >= 3
+                    syncBorderColorIfNeeded()
+                case .reachedMaxHeight:
+                    let snapshot = await stitcher.snapshotState()
+                    guard !isClosed, sessionGeneration == myGen else { break }
+                    applySnapshot(snapshot, reachedLimitOverride: true)
+                }
+            } catch {
+                // 忽略偶发单帧抓屏异常，等待下个采样周期
             }
-        } catch {
-            // 忽略偶发单帧失败，等待下个采样周期
+
+            if !pendingForceContinue && !pendingRestartSample {
+                break
+            }
         }
     }
 
-    private func applyStitched(_ cg: CGImage) {
-        let rep = NSBitmapImageRep(cgImage: cg)
-        let ptSize = NSSize(
-            width: CGFloat(cg.width) / max(backingScale, 1),
-            height: CGFloat(cg.height) / max(backingScale, 1)
-        )
-        rep.size = ptSize
-        let img = NSImage(size: ptSize)
-        img.addRepresentation(rep)
-        self.previewImage = img
-        self.pixelWidth = cg.width
-        self.pixelHeight = cg.height
-        self.segmentCount = stitcher.segmentCount
+    private func applySnapshot(_ snapshot: StitcherSnapshot, reachedLimitOverride: Bool?) {
+        var newItems: [PreviewSliceUIItem] = []
+        newItems.reserveCapacity(snapshot.previewSlices.count)
+        var validIDs = Set<UUID>()
+        validIDs.reserveCapacity(snapshot.previewSlices.count)
+
+        for payload in snapshot.previewSlices {
+            validIDs.insert(payload.id)
+            if let cached = sliceCache[payload.id], cached.pixelHeight == payload.pixelHeight {
+                newItems.append(cached)
+            } else {
+                let ptSize = NSSize(width: CGFloat(payload.pixelWidth), height: CGFloat(payload.pixelHeight))
+                let img = NSImage(cgImage: payload.cgImage, size: ptSize)
+                let ratio = CGFloat(payload.pixelWidth) / max(1, CGFloat(payload.pixelHeight))
+                let item = PreviewSliceUIItem(
+                    id: payload.id,
+                    image: img,
+                    aspectRatio: ratio,
+                    pixelHeight: payload.pixelHeight
+                )
+                sliceCache[payload.id] = item
+                newItems.append(item)
+            }
+        }
+        // 清理已撤销或失效的切片缓存
+        if sliceCache.count > validIDs.count {
+            sliceCache = sliceCache.filter { validIDs.contains($0.key) }
+        }
+
+        self.previewSlices = newItems
+        self.pixelWidth = snapshot.totalWidth
+        self.pixelHeight = snapshot.totalHeight
+        self.segmentCount = snapshot.segmentCount
+        self.isDisconnectedWarning = snapshot.consecutiveMissCount >= 3
+
+        let reachedLimit = reachedLimitOverride ?? (snapshot.totalHeight >= LongImageStitcher.maxPixelHeight)
+        self.isAtHeightLimit = reachedLimit
+        if reachedLimit {
+            self.isPaused = true
+            self.isNearHeightLimit = false
+            self.isDisconnectedWarning = false
+        } else {
+            self.isNearHeightLimit = snapshot.totalHeight >= LongImageStitcher.warningPixelHeight
+        }
+        syncBorderColorIfNeeded()
+    }
+
+    private func syncBorderColorIfNeeded() {
+        let shouldAlert = isDisconnectedWarning || isAtHeightLimit
+        guard lastAppliedBorderIsAlert != shouldAlert else { return }
+        lastAppliedBorderIsAlert = shouldAlert
+        let color = shouldAlert ? NSColor.systemOrange : AppState.shared.theme.primaryNSColor
+        onBorderStateChanged?(color)
     }
 }
 
@@ -275,7 +456,11 @@ final class LongScreenshotManager {
         border.orderFrontRegardless()
         self.borderWindow = border
 
-        let panelSize = CGSize(width: 268, height: 420)
+        sessionState.onBorderStateChanged = { [weak border] color in
+            border?.updateBorderColor(color)
+        }
+
+        let panelSize = CGSize(width: 276, height: 428)
         let origin = preferredSideOrigin(for: panelSize, beside: appKitFrame, on: screen)
 
         let panel = LongScreenshotPanel(
@@ -323,64 +508,74 @@ final class LongScreenshotManager {
     }
 
     private func finishWithCopy() {
-        guard let image = state?.exportFinalNSImage() else {
-            stopAndClose()
-            return
-        }
-        // 直接写入原像素无损 PNG 到剪贴板（微信/飞书/文档粘贴保持 100% Retina 原图清晰度，绝不被压缩变糊）
-        let pb = NSPasteboard.general
-        pb.clearContents()
-        if let pngData = state?.exportLosslessPNGData() {
-            pb.setData(pngData, forType: .png)
-            if let tiff = image.tiffRepresentation {
-                pb.setData(tiff, forType: .tiff)
+        guard let session = state, !session.isClosed, !session.isExporting else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let artifacts = await session.exportFinalArtifacts() else {
+                if self.state === session { self.stopAndClose() }
+                return
             }
-        } else {
-            pb.writeObjects([image])
+            guard self.state === session, !session.isClosed else { return }
+            // 仅写入单份无损高清 PNG 到剪贴板（兼顾微信/飞书/文档 100% 锐利与秒级复制）
+            let pb = NSPasteboard.general
+            pb.clearContents()
+            pb.setData(artifacts.pngData, forType: .png)
+            AppState.shared.addHistory(image: artifacts.nsImage, summaryText: "滚动长截图")
+            self.stopAndClose()
+            AppState.shared.showToast("高清长截图已复制到剪贴板")
         }
-        AppState.shared.addHistory(image: image, summaryText: "滚动长截图")
-        stopAndClose()
-        AppState.shared.showToast("高清长截图已复制到剪贴板")
     }
 
     private func finishWithPin() {
-        guard let image = state?.exportFinalNSImage() else {
-            stopAndClose()
-            return
+        guard let session = state, !session.isClosed, !session.isExporting else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let artifacts = await session.exportFinalArtifacts() else {
+                if self.state === session { self.stopAndClose() }
+                return
+            }
+            guard self.state === session, !session.isClosed else { return }
+            AppState.shared.addHistory(image: artifacts.nsImage, summaryText: "滚动长截图")
+            self.stopAndClose()
+            PinWindowManager.shared.pinImage(artifacts.nsImage)
         }
-        AppState.shared.addHistory(image: image, summaryText: "滚动长截图")
-        stopAndClose()
-        PinWindowManager.shared.pinImage(image)
     }
 
     private func finishWithSave() {
-        state?.isPaused = true
-        guard let image = state?.exportFinalNSImage(),
-              let pngData = state?.exportLosslessPNGData() else {
-            stopAndClose()
-            return
-        }
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyyMMdd_HHmmss"
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.png]
-        panel.nameFieldStringValue = "CutPro_Long_\(formatter.string(from: Date())).png"
-        panel.directoryURL = URL(fileURLWithPath: AppState.shared.saveDirectoryPath)
-        panel.level = .floating + 2
+        guard let session = state, !session.isClosed, !session.isExporting else { return }
+        let wasPausedBeforeSave = session.isPaused
+        session.isPaused = true
 
-        if panel.runModal() == .OK, let url = panel.url {
-            try? pngData.write(to: url)
-            AppState.shared.addHistory(image: image, summaryText: "滚动长截图")
-            stopAndClose()
-            AppState.shared.showToast("高清长截图已保存：\(url.lastPathComponent)")
-        } else {
-            state?.isPaused = false
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            guard let artifacts = await session.exportFinalArtifacts() else {
+                if self.state === session { self.stopAndClose() }
+                return
+            }
+            guard self.state === session, !session.isClosed else { return }
+
+            let formatter = DateFormatter()
+            formatter.dateFormat = "yyyyMMdd_HHmmss"
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = [.png]
+            panel.nameFieldStringValue = "CutPro_Long_\(formatter.string(from: Date())).png"
+            panel.directoryURL = URL(fileURLWithPath: AppState.shared.saveDirectoryPath)
+            panel.level = .floating + 2
+
+            if panel.runModal() == .OK, let url = panel.url {
+                guard self.state === session, !session.isClosed else { return }
+                try? artifacts.pngData.write(to: url)
+                AppState.shared.addHistory(image: artifacts.nsImage, summaryText: "滚动长截图")
+                self.stopAndClose()
+                AppState.shared.showToast("高清长截图已保存：\(url.lastPathComponent)")
+            } else if self.state === session, !session.isClosed, !session.isAtHeightLimit {
+                session.isPaused = wasPausedBeforeSave
+            }
         }
     }
 
     private func preferredSideOrigin(for size: CGSize, beside anchor: CGRect, on screen: NSScreen) -> CGPoint {
         let vis = screen.visibleFrame
-        // 优先放右侧，右侧放不下则放左侧，避免挡住滚动内容区
         var x = anchor.maxX + 14
         if x + size.width > vis.maxX - 10 {
             x = anchor.minX - size.width - 14
@@ -411,7 +606,7 @@ private struct LongScreenshotPreviewView: View {
             // 顶部状态头
             HStack(spacing: 8) {
                 Circle()
-                    .fill(state.isPaused ? Color.orange : theme.primaryColor)
+                    .fill((state.isDisconnectedWarning || state.isAtHeightLimit || state.isPaused) ? Color.orange : theme.primaryColor)
                     .frame(width: 7, height: 7)
                 Text("滚动长截图")
                     .font(.system(size: 13, weight: .semibold))
@@ -420,7 +615,7 @@ private struct LongScreenshotPreviewView: View {
                 if state.pixelHeight > 0 {
                     Text("\(state.pixelWidth)×\(state.pixelHeight)")
                         .font(.system(size: 10.5, design: .monospaced))
-                        .foregroundColor(.white.opacity(0.55))
+                        .foregroundColor(state.isAtHeightLimit ? .orange : .white.opacity(0.55))
                 }
             }
             .padding(.horizontal, 12)
@@ -428,16 +623,20 @@ private struct LongScreenshotPreviewView: View {
 
             Divider().overlay(Color.white.opacity(0.10))
 
-            // 实时拼接长图滚动预览区
+            // 实时拼接长图分段缩略流预览区（单段体积小，永不触发显卡 16,384px 高度上限崩溃）
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 0) {
-                        if let img = state.previewImage {
-                            Image(nsImage: img)
-                                .resizable()
-                                .aspectRatio(contentMode: .fit)
-                                .cornerRadius(6)
-                                .padding(10)
+                        if !state.previewSlices.isEmpty {
+                            VStack(spacing: 0) {
+                                ForEach(state.previewSlices) { slice in
+                                    Image(nsImage: slice.image)
+                                        .resizable()
+                                        .aspectRatio(slice.aspectRatio, contentMode: .fit)
+                                }
+                            }
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .padding(10)
                             Color.clear.frame(height: 1).id("bottomAnchor")
                         } else {
                             VStack(spacing: 8) {
@@ -452,62 +651,62 @@ private struct LongScreenshotPreviewView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .onChange(of: state.pixelHeight) { _, _ in
-                    withAnimation(.easeOut(duration: 0.15)) {
-                        proxy.scrollTo("bottomAnchor", anchor: .bottom)
-                    }
+                    proxy.scrollTo("bottomAnchor", anchor: .bottom)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            // 极简滚动状态提示
-            HStack(spacing: 6) {
-                Image(systemName: state.isPaused ? "pause.circle" : (state.needsSlowDownHint ? "exclamationmark.circle" : "arrow.down.circle"))
-                    .font(.system(size: 11))
-                    .foregroundColor((state.isPaused || state.needsSlowDownHint) ? .orange : theme.softTextColor)
-                Text(state.isPaused ? "已暂停拼接" : (state.needsSlowDownHint ? "滚得稍快，请略微慢滚或回滚一点衔接" : "在框内向下滚动页面自动拼接"))
-                    .font(.system(size: 11))
-                    .foregroundColor(state.needsSlowDownHint ? .orange : .white.opacity(0.68))
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Color.white.opacity(0.04))
+            // 分级滚动状态与极限护栏提示条
+            statusBanner(theme: theme)
 
             Divider().overlay(Color.white.opacity(0.10))
 
             // 底部单色线性操作条
             HStack(spacing: 5) {
-                barBtn(icon: state.isPaused ? "play" : "pause", tip: state.isPaused ? "继续拼接" : "暂停拼接") {
-                    state.isPaused.toggle()
+                barBtn(
+                    icon: state.isPaused ? "play" : "pause",
+                    tip: state.isAtHeightLimit ? "已达单张长图极限" : (state.isPaused ? "继续拼接" : "暂停拼接"),
+                    disabled: state.isExporting
+                ) {
+                    state.togglePauseOrNotifyLimit()
                 }
-                barBtn(icon: "arrow.uturn.backward", tip: "撤销上一段", disabled: state.segmentCount <= 1) {
+                barBtn(
+                    icon: "arrow.uturn.backward",
+                    tip: "撤销上一段",
+                    disabled: state.isExporting || state.segmentCount <= 1
+                ) {
                     state.undoLast()
                 }
-                barBtn(icon: "arrow.clockwise", tip: "重新开始") {
+                barBtn(
+                    icon: "arrow.clockwise",
+                    tip: "重新开始",
+                    disabled: state.isExporting
+                ) {
                     state.restartCapture()
                 }
 
                 Spacer()
 
-                barBtn(icon: "pin", tip: "贴到桌面", action: onPin)
-                barBtn(icon: "square.and.arrow.down", tip: "保存 PNG", action: onSave)
-                barBtn(icon: "xmark", tip: "取消 ESC", action: onCancel)
+                barBtn(icon: "pin", tip: "贴到桌面", disabled: state.isExporting, action: onPin)
+                barBtn(icon: "square.and.arrow.down", tip: "保存 PNG", disabled: state.isExporting, action: onSave)
+                barBtn(icon: "xmark", tip: "取消 ESC", disabled: state.isExporting, action: onCancel)
 
                 Button(action: onCopy) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 12.5, weight: .bold))
                         .foregroundColor(theme.primaryForegroundColor)
                         .frame(width: 30, height: 26)
-                        .background(theme.primaryColor)
+                        .background(state.isExporting ? theme.primaryColor.opacity(0.45) : theme.primaryColor)
                         .cornerRadius(7)
                 }
                 .buttonStyle(.plain)
+                .disabled(state.isExporting)
                 .help("完成并复制长图")
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 9)
         }
-        .frame(width: 268, height: 420)
+        .frame(width: 276, height: 428)
         .background(DesignTokens.glassDarkBackground)
         .overlay(
             RoundedRectangle(cornerRadius: 13)
@@ -515,6 +714,98 @@ private struct LongScreenshotPreviewView: View {
         )
         .cornerRadius(13)
         .shadow(color: .black.opacity(0.45), radius: 18, y: 6)
+    }
+
+    @ViewBuilder
+    private func statusBanner(theme: BrandTheme) -> some View {
+        if state.isExporting {
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini).tint(.white)
+                Text("正在合成无损高清长图…")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.white.opacity(0.88))
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.white.opacity(0.06))
+        } else if state.isAtHeightLimit {
+            HStack(spacing: 6) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange)
+                Text("已达单张长图极限，请先完成保存")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.orange)
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.orange.opacity(0.14))
+        } else if state.isDisconnectedWarning {
+            HStack(spacing: 6) {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange)
+                Text("滚太快断开，请回滚一点")
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundColor(.orange)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Button("直接续接") {
+                    state.continueFromCurrentPosition()
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(.white)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(Color.orange)
+                .cornerRadius(9)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.orange.opacity(0.14))
+        } else if state.isPaused {
+            HStack(spacing: 6) {
+                Image(systemName: "pause.circle")
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange)
+                Text("已暂停拼接")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.75))
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.white.opacity(0.04))
+        } else if state.isNearHeightLimit {
+            HStack(spacing: 6) {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange.opacity(0.92))
+                Text("即将达到长图上限，建议适时完成")
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange.opacity(0.92))
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.orange.opacity(0.08))
+        } else {
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.down.circle")
+                    .font(.system(size: 11))
+                    .foregroundColor(theme.softTextColor)
+                Text("在框内向下滚动页面自动拼接")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.68))
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.white.opacity(0.04))
+        }
     }
 
     private func barBtn(icon: String, tip: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {

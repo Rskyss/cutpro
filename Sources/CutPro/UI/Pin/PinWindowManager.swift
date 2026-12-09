@@ -79,9 +79,24 @@ final class PinPanel: NSPanel {
             return
         }
 
-        // 默认直接滚轮：平滑无级缩放（25% ~ 300%）
-        let step: CGFloat = delta > 0 ? 0.06 : -0.06
-        itemState.scale = max(0.25, min(3.0, itemState.scale + step))
+        if itemState.isScrollableLongPin {
+            // 超长卷轴贴图：⌘+滚轮调整阅读视口大小，直接滚轮留给内部滚动容器上下看全图
+            if event.modifierFlags.contains(.command) {
+                let factor: CGFloat = delta > 0 ? 1.06 : (1.0 / 1.06)
+                let heightCapScale = 1_100.0 / max(itemState.baseSize.height, 1)
+                let effectiveMax = min(itemState.maxScale, heightCapScale)
+                itemState.scale = max(0.5, min(effectiveMax, itemState.scale * factor))
+                syncWindowFramePreservingCenter()
+                itemState.flashBadge("\(Int((itemState.scale * 100).rounded()))%")
+            } else {
+                super.scrollWheel(with: event)
+            }
+            return
+        }
+
+        // 普通贴图默认直接滚轮：按比例平滑缩放（最高不超过安全纹理上限）
+        let factor: CGFloat = delta > 0 ? 1.08 : (1.0 / 1.08)
+        itemState.scale = max(0.25, min(itemState.maxScale, itemState.scale * factor))
         syncWindowFramePreservingCenter()
         itemState.flashBadge("\(Int((itemState.scale * 100).rounded()))%")
     }
@@ -119,7 +134,7 @@ final class PinPanel: NSPanel {
             action: #selector(menuToggleOpacity),
             keyEquivalent: ""
         ).target = self
-        if case .image = itemState.content {
+        if case .image = itemState.content, !itemState.isScrollableLongPin {
             menu.addItem(withTitle: "顺时针旋转 90°", action: #selector(menuRotate), keyEquivalent: "").target = self
         }
         if abs(itemState.scale - 1.0) > 0.02 || itemState.rotationDegrees != 0 {
@@ -153,11 +168,9 @@ final class PinPanel: NSPanel {
         pb.clearContents()
         switch itemState.content {
         case .image(let img):
-            if let tiff = img.tiffRepresentation,
-               let rep = NSBitmapImageRep(data: tiff),
-               let pngData = rep.representation(using: .png, properties: [:]) {
+            if let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil),
+               let pngData = LosslessPNGEncoder.encode(cg) {
                 pb.setData(pngData, forType: .png)
-                pb.setData(tiff, forType: .tiff)
             } else {
                 pb.writeObjects([img])
             }
@@ -178,9 +191,8 @@ final class PinPanel: NSPanel {
         panel.directoryURL = URL(fileURLWithPath: AppState.shared.saveDirectoryPath)
         panel.level = .floating + 2
         if panel.runModal() == .OK, let url = panel.url,
-           let tiff = img.tiffRepresentation,
-           let rep = NSBitmapImageRep(data: tiff),
-           let png = rep.representation(using: .png, properties: [:]) {
+           let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil),
+           let png = LosslessPNGEncoder.encode(cg) {
             try? png.write(to: url)
             AppState.shared.showToast("贴图已保存：\(url.lastPathComponent)")
         }
@@ -211,18 +223,25 @@ final class PinWindowManager {
 
     private init() {}
 
-    /// 从截图原位或屏幕居中位置 1:1 严丝合缝贴出图片
+    /// 从截图原位或屏幕居中位置 1:1 严丝合缝贴出图片（超长卷轴自动开启舒适滚动阅读视口）
     func pinImage(_ image: NSImage, atAppKitFrame sourceFrame: CGRect? = nil) {
+        let raw = image.size
+        let isLongScroll = PinItemState.shouldUseScrollableLongPin(for: raw)
         let baseSize: CGSize
         let origin: CGPoint
-        if let f = sourceFrame, f.width >= 20, f.height >= 20 {
-            baseSize = CGSize(width: max(64, f.width.rounded()), height: max(48, f.height.rounded()))
+        if isLongScroll {
+            let w = min(max(raw.width, 240), 500).rounded()
+            let h = min(raw.height, 660).rounded()
+            baseSize = CGSize(width: w, height: h)
+            origin = centeredOrigin(forContentSize: baseSize)
+        } else if let f = sourceFrame, f.width >= 20, f.height >= 20 {
+            baseSize = CGSize(width: max(24, f.width.rounded()), height: max(24, f.height.rounded()))
             origin = CGPoint(x: f.origin.x.rounded(), y: f.origin.y.rounded())
         } else {
-            baseSize = clampDisplaySize(image.size)
+            baseSize = clampDisplaySize(raw)
             origin = centeredOrigin(forContentSize: baseSize)
         }
-        let state = PinItemState(content: .image(image), baseSize: baseSize)
+        let state = PinItemState(content: .image(image), baseSize: baseSize, isScrollableLongPin: isLongScroll)
         createAndShowPanel(state: state, origin: origin)
     }
 
@@ -271,14 +290,14 @@ final class PinWindowManager {
     private func clampDisplaySize(_ raw: CGSize) -> CGSize {
         let maxW: CGFloat = 900
         let maxH: CGFloat = 680
-        var w = max(raw.width, 80)
-        var h = max(raw.height, 48)
+        var w = max(raw.width, 1)
+        var h = max(raw.height, 1)
         if w > maxW || h > maxH {
             let ratio = min(maxW / w, maxH / h)
             w *= ratio
             h *= ratio
         }
-        return CGSize(width: w.rounded(), height: h.rounded())
+        return CGSize(width: max(1, w.rounded()), height: max(1, h.rounded()))
     }
 
     private func centeredOrigin(forContentSize size: CGSize) -> CGPoint {

@@ -685,14 +685,28 @@ final class AppState: ObservableObject {
 
     func addHistory(image: NSImage, summaryText: String = "桌面截图") {
         let rep = image.representations.first
-        let w = rep?.pixelsWide ?? Int(image.size.width)
-        let h = rep?.pixelsHigh ?? Int(image.size.height)
+        let rawW = max(rep?.pixelsWide ?? 0, Int(image.size.width))
+        let rawH = max(rep?.pixelsHigh ?? 0, Int(image.size.height))
+
+        // 超长图入历史库时仅保留最长边 <= 4,096px 的轻量副本，避免数百 MB 巨图常驻内存
+        var storedImage = image
+        if let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+           max(cg.width, cg.height) > 4_096 {
+            let downscaled = LosslessPNGEncoder.downscale(cg, maxPixelDimension: 4_096)
+            let exactScale = 4_096.0 / CGFloat(max(cg.width, cg.height))
+            let ptSize = NSSize(
+                width: max(1, image.size.width * exactScale),
+                height: max(1, image.size.height * exactScale)
+            )
+            storedImage = NSImage(cgImage: downscaled, size: ptSize)
+        }
+
         let item = CaptureHistoryItem(
             id: UUID(),
-            image: image,
+            image: storedImage,
             createdAt: Date(),
-            pixelWidth: max(w, Int(image.size.width)),
-            pixelHeight: max(h, Int(image.size.height)),
+            pixelWidth: rawW,
+            pixelHeight: rawH,
             summaryText: summaryText
         )
         historyItems.insert(item, at: 0)
