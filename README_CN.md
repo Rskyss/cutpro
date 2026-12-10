@@ -2,6 +2,8 @@
 
 # CutPro
 
+[Windows x64 预览版 · 构建与使用说明](windows/README.md)
+
 **为 macOS 精心打造的原生截图与视觉效率工具（双芯片通用安装包仅 3.2 MB）**
 
 免费开源的 macOS 原生 PixPin / Snipaste 替代方案 —— 纯 Swift 原生构建，告别 Electron 臃肿

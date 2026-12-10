@@ -2,6 +2,8 @@
 
 # CutPro
 
+[Windows x64 preview · Build and usage guide (中文)](windows/README.md)
+
 **A lightweight, native macOS screenshot & visual productivity tool (~3.2 MB Universal)**
 
 An open-source native alternative to PixPin & Snipaste — built in pure Swift with zero Electron bloat.
