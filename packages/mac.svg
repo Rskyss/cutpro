@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="58" viewBox="0 0 256 58">
+  <rect x="1" y="1" width="254" height="56" rx="12" fill="#292B36" stroke="#ffffff" stroke-opacity=".24"/>
+  <g transform="translate(19 17)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="2" width="23" height="16" rx="2.8"/><path d="M12.5 18v4m-5 0h10"/></g>
+  <text x="55" y="36" font-size="18" font-family="Segoe UI,Arial,sans-serif" font-weight="600" fill="#fff">macOS  ·  DMG</text>
+  <path d="M222 20v13m-5-5 5 5 5-5m-13 6v4h16v-4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>

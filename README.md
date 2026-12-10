@@ -1,103 +1,39 @@
 <div align="center">
 
-# CutPro
+# CutPro 下载中心
 
-[Windows x64 preview · Build and usage guide (中文)](windows/README.md)
+截图 · 标注 · 贴图 · 离线文字识别 · 长截图 · 区域录屏
 
-**A lightweight, native macOS screenshot & visual productivity tool (~3.2 MB Universal)**
+**选择你的电脑系统，点击下方按钮下载。**
 
-An open-source native alternative to PixPin & Snipaste — built in pure Swift with zero Electron bloat.
-
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**Download DMG (v0.2.3)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.3/CutPro-v0.2.3-macOS.dmg) · [**Changelog**](CHANGELOG.md)
-
-![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
-![Swift](https://img.shields.io/badge/Swift-100%25%20Native-6366F1?style=flat-square&logo=swift&logoColor=white)
-![Size](https://img.shields.io/badge/DMG%20Size-3.2%20MB%20Universal-0EA5E9?style=flat-square)
-![Offline](https://img.shields.io/badge/Core%20Features-100%25%20Offline-10B981?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)
+<a href="https://github.com/Rskyss/cutpro/releases/download/v0.2.3/CutPro-v0.2.3-macOS.dmg"><img alt="下载 macOS 正式版 DMG" width="256" src="./packages/mac.svg"></a>&nbsp;&nbsp;<a href="https://github.com/Rskyss/cutpro/raw/refs/heads/downloads/packages/CutPro-v0.2.3-Windows-x64-preview.zip"><img alt="下载 Windows x64 绿色预览版 ZIP" width="256" src="./packages/windows.svg"></a>
 
 </div>
 
----
+| 系统 | 下载文件 | 安装与启动 |
+| --- | --- | --- |
+| **macOS 14 及以上** · Apple 芯片与 Intel | [**v0.2.3 正式版 · DMG**](https://github.com/Rskyss/cutpro/releases/download/v0.2.3/CutPro-v0.2.3-macOS.dmg) | 打开 DMG，将 CutPro 拖到「应用程序」，首次使用时允许屏幕录制。 |
+| **Windows 10（2004 及以上）或 11** · x64 | [**v0.2.3 绿色预览版 · ZIP**](https://github.com/Rskyss/cutpro/raw/refs/heads/downloads/packages/CutPro-v0.2.3-Windows-x64-preview.zip) | 解压到本地文件夹，双击 `CutPro.exe`。无需安装，需 .NET Framework 4.8。 |
 
-## Why CutPro?
+Windows 预览版尚未进行数字签名。下载时请选上表中的 ZIP，GitHub 的 **Code → Download ZIP** 提供的是仓库源码。
 
-Most screenshot tools on macOS are either paid subscriptions, bloated Electron apps, or missing scrolling capture / GIF recording / AI vision. **CutPro** packs everything into a **3.2 MB universal native Swift app** (Apple Silicon & Intel) that starts instantly and stays quietly in your menu bar.
+### 第一次截图
 
-| Feature | What It Does | Highlights |
-| :--- | :--- | :--- |
-| **Smart Screenshot & Annotations** | Capture & explain in seconds | Auto window snapping, pixel-level color magnifier, and 7 editable tools (Rectangle, Circle, Arrow, Pen, Brush Mosaic, Text, Step Number). **Select, move, resize, recolor, or double-click text to edit anytime.** |
-| **Floating Pin Windows** | Keep reference info on top | Pin screenshots above all windows. Scroll to zoom smoothly, adjust opacity, and never alt-tab back and forth. |
-| **Offline OCR** | Extract text without internet | Powered by Apple Vision locally — **100% offline, zero uploads**. Edit recognized text directly, merge line breaks in one click, or copy all. |
-| **Retina Scrolling Screenshot** | Capture long chats & web pages | Select a region and scroll naturally. Lossless Retina stitching up to **64,000 px**, live side preview, undo last segment, and anti-duplication guard for animated GIFs/stickers. |
-| **Region Recorder (MP4 / GIF)** | Record demos & bug reports | Capture any screen area to crisp H.264 MP4 or looping GIF with pause/resume and cursor toggle. |
-| **AI Translate & Ask AI** *(Optional)* | Read foreign UIs & debug faster | **In-place Overlay Translation** (auto background-color sampling) + side-by-side mode, plus streaming multi-turn **Ask AI** that focuses on your drawn arrows/boxes. Works with any OpenAI-compatible API. |
+| 功能 | macOS | Windows |
+| --- | --- | --- |
+| 截图 | `Control + Option + A` | `Ctrl + Alt + A` |
+| 滚动长截图 | `Control + Option + L` | `Ctrl + Alt + L` |
+| 区域录屏 | `Control + Option + R` | `Ctrl + Alt + R` |
 
----
+启动后，点击 Mac 顶部菜单栏或 Windows 右下角系统托盘中的剪刀图标即可打开设置。截图后按 Enter 复制，按 Esc 取消。
 
-## Install (No Coding Required)
+[macOS 使用说明](https://github.com/Rskyss/cutpro/blob/main/README_CN.md) · [Windows 使用说明](https://github.com/Rskyss/cutpro/blob/win/windows/README.md) · [macOS 发布记录](https://github.com/Rskyss/cutpro/releases)
 
-### Option 1: Direct Download (Recommended · Universal: Apple Silicon & Intel)
+<details>
+<summary>校验 Windows 下载文件（SHA-256）</summary>
 
-1. Download [**CutPro-v0.2.3-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.3/CutPro-v0.2.3-macOS.dmg) (~3.2 MB Universal, Apple Silicon & Intel).
-2. Open the DMG and drag **CutPro** into **Applications**.
-3. **First launch note (unsigned open-source app)**: If macOS says the app is from an unidentified developer or damaged, run once in Terminal:
-   ```bash
-   xattr -cr /Applications/CutPro.app
-   ```
-   Then launch **CutPro** and grant **Screen Recording** permission in *System Settings → Privacy & Security → Screen Recording*.
+`87a7fa71dd61965a37690e45f88a677541f1b1c042a12ecfe5f634b633c73bbe`
 
-### Option 2: Build from Source (Apple Silicon & Intel)
+[查看对应的 Windows 源码](https://github.com/Rskyss/cutpro/tree/87026120c0da7e8cd35fae1ccefb4d53033242d7/windows)
 
-Requires **macOS 14.0+** and Xcode Command Line Tools (`xcode-select --install`):
-
-```bash
-git clone https://github.com/Rskyss/cutpro.git
-cd cutpro
-./scripts/build_app.sh --universal && open dist/CutPro.app
-```
-
----
-
-## Shortcuts & Quick Tips
-
-CutPro lives quietly in your menu bar (scissors icon). All global shortcuts can be customized in **Menu Bar → Settings → Shortcuts**.
-
-| Action | Default Shortcut |
-| :--- | :---: |
-| **Screenshot** | `⌃ ⌥ A` |
-| **Scrolling Screenshot** | `⌃ ⌥ L` |
-| **Screen / GIF Recorder** | `⌃ ⌥ R` |
-
-**Inside the capture canvas:**
-- **Copy lossless PNG**: Double-click selection or press `Return`
-- **Cancel**: `Esc` or right-click
-- **Delete**: Click trash icon or press `Delete` (deletes selected annotation, or removes last step one by one; `⌘ Z` also works)
-- **Tool shortcuts**: `R` Rect · `O` Circle · `A` Arrow · `P` Pen · `M` Mosaic · `T` Text · `N` Step
-
----
-
-## Optional AI Setup (BYOK)
-
-> **Screenshots, annotations, mosaic, pin, offline OCR, scrolling capture, and MP4/GIF recording are 100% local and free forever — no API key needed.**
-
-When no API key is verified, the **Translate** and **Ask AI** icons stay dimmed in the toolbar so they never get in your way. To enable them:
-
-1. Open **Menu Bar → Settings → AI Assistant**.
-2. Enter your **API Key** (supports OpenAI, Alibaba Cloud DashScope / Qwen, DeepSeek, or any OpenAI-compatible endpoint) and adjust the Base URL / models if needed.
-3. Click **Test Connection** — once verified, both AI icons light up immediately.
-
----
-
-## Design Principles
-
-- **Pure Native, Ultra-Light**: 100% Swift + AppKit + SwiftUI. ~3.2 MB universal package (Apple Silicon & Intel), instant launch, minimal memory footprint, and built-in one-click updates from Settings.
-- **WYSIWYG Capture**: Captures your desktop exactly as seen, auto-hides the toolbar while dragging selections, and stays out of your way.
-- **Thoughtful Details**: Unified monochrome icons, 5 accent themes, multi-monitor & notch support, and zero bloatware.
-- **Clear Privacy Boundary**: Core tools run completely offline. Images are only sent to your own configured API when you explicitly trigger Translate or Ask AI.
-
----
-
-## License
-
-Released under the [MIT License](LICENSE). If CutPro saves you time, a ⭐️ Star helps others discover it!
+</details>

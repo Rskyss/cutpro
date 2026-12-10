@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="58" viewBox="0 0 256 58">
+  <rect x="1" y="1" width="254" height="56" rx="12" fill="#5154D9" stroke="#ffffff" stroke-opacity=".24"/>
+  <g transform="translate(19 17)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h9v9H2zm12 0h9v9h-9zM2 15h9v8H2zm12 0h9v8h-9z" fill="white" stroke="none"/></g>
+  <text x="55" y="36" font-size="18" font-family="Segoe UI,Arial,sans-serif" font-weight="600" fill="#fff">Windows  ·  ZIP</text>
+  <path d="M222 20v13m-5-5 5 5 5-5m-13 6v4h16v-4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
