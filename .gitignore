@@ -15,3 +15,12 @@ DerivedData/
 # macOS 系统文件
 .DS_Store
 ._*
+
+# 签名证书与私钥（绝不入库）
+*.p12
+*.pem
+*.key
+*.cer
+
+# 本地测试与临时工具目录
+.playwright-mcp/

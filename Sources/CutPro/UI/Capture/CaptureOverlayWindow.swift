@@ -62,12 +62,14 @@ final class CaptureSessionManager {
                     AppState.shared.showToast("未检测到可捕获的显示器")
                     return
                 }
+                AppState.shared.markScreenPermissionVerified()
                 presentOverlays(for: snapshots)
             } catch {
                 guard self.captureAttemptID == currentAttempt else { return }
                 AppState.shared.refreshPermissions()
-                if !AppState.shared.hasScreenPermission {
-                    AppState.shared.showToast("请先开启屏幕录制权限")
+                if !AppState.shared.hasScreenPermission || PermissionService.isPermissionDeniedError(error) {
+                    AppState.shared.markScreenPermissionDenied()
+                    AppState.shared.showToast("录屏权限尚未生效，请在设置页重启或点「已开无效？」")
                     SettingsWindowManager.shared.show()
                 } else {
                     AppState.shared.showToast("屏幕捕获遇到系统波动，请再点一次重试")

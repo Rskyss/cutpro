@@ -443,7 +443,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         case .standard:
             bannerTitle = "拖拽框选或单击窗口  ·  C 取色  ·  ESC 退出"
         case .longScreenshot:
-            bannerTitle = "拖拽框选或单击需要滚动长截图的区域  ·  ESC 退出"
+            bannerTitle = "单击窗口自动框选整个窗口（推荐）  ·  或拖拽框选  ·  ESC 退出"
         case .screenRecord:
             bannerTitle = "拖拽框选或单击需要录屏 / GIF 的区域  ·  ESC 退出"
         }

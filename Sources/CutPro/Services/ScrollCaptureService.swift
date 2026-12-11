@@ -69,9 +69,25 @@ struct PreviewSlicePayload {
     let pixelHeight: Int
 }
 
+/// 控速滚动时 CutPro 自己知道推了多少：把预计位移告诉拼接器，避免同模板卡片在大步长下被错认成更小的位移
+struct StitchShiftHint {
+    let expectedPx: Int
+    let tolerancePx: Int
+    let allowBehind: Bool
+
+    init(expectedPx: Int, tolerancePx: Int, allowBehind: Bool = false) {
+        self.expectedPx = expectedPx
+        self.tolerancePx = tolerancePx
+        self.allowBehind = allowBehind
+    }
+}
+
 /// 单帧拼接结果状态
 enum StitchAppendOutcome: Equatable {
-    case appended(totalWidth: Int, totalHeight: Int, segmentCount: Int, reachedLimit: Bool)
+    /// shiftPx：本次拼接对应的页面真实位移（像素），供控速滚动校准步长
+    case appended(totalWidth: Int, totalHeight: Int, segmentCount: Int, reachedLimit: Bool, shiftPx: Int)
+    /// 页面在已拼末尾上方 px 像素（漏截后用户往回滚过了头）：不拼接，继续往下推
+    case behind(px: Int)
     case stationary
     case missedOverlap(consecutiveMisses: Int)
     case reachedMaxHeight(limitPx: Int)
@@ -80,7 +96,10 @@ enum StitchAppendOutcome: Equatable {
 /// 滚动长截图发动机快照（供 UI 安全同步）
 struct StitcherSnapshot {
     let totalWidth: Int
+    /// 含顶部固定栏在内的成品高度（仅用于显示）
     let totalHeight: Int
+    /// 参与拼接的滚动区域在选区内的位置（像素，左上原点）；整块滚动时为整个选区
+    let scrollRectInFrame: CGRect
     let segmentCount: Int
     let consecutiveMissCount: Int
     let previewSlices: [PreviewSlicePayload]
@@ -109,28 +128,57 @@ actor LongImageStitcher {
     private var baseFrameHeight: Int = 0
     private var lastReferenceFrame: CGImage?
     private var consecutiveMissCount: Int = 0
-    private var forceAppendNextFrame: Bool = false
     private(set) var totalPixelHeight: Int = 0
     private(set) var totalPixelWidth: Int = 0
 
+    // MARK: 选区固定栏（顶栏 / 底栏 / 侧栏）处理
+    /// 会话首帧（完整选区，未裁剪），用于和第一次滚动后的画面对比找出不动的部分
+    private var firstFullFrame: CGImage?
+    /// 已确认的滚动区域（选区内像素坐标）；nil 表示整块选区都参与拼接
+    private var scrollCrop: CGRect?
+    /// 是否已经确定"有没有固定栏"
+    private var fixedRegionResolved = false
+    /// 成品顶部保留一次的固定顶栏（只取滚动区域对应的那几列；底栏和侧栏不保留）
+    private var fixedHeader: (id: UUID, image: CGImage, preview: CGImage)?
+
     func snapshotState() -> StitcherSnapshot {
-        StitcherSnapshot(
+        var slices: [PreviewSlicePayload] = []
+        if let header = fixedHeader {
+            slices.append(PreviewSlicePayload(
+                id: header.id,
+                cgImage: header.preview,
+                pixelWidth: header.preview.width,
+                pixelHeight: header.preview.height
+            ))
+        }
+        slices += segments.map {
+            PreviewSlicePayload(
+                id: $0.id,
+                cgImage: $0.previewCGImage,
+                pixelWidth: $0.previewCGImage.width,
+                pixelHeight: $0.previewCGImage.height
+            )
+        }
+        let fullFrameRect = CGRect(x: 0, y: 0, width: baseFrameWidth, height: baseFrameHeight)
+        return StitcherSnapshot(
             totalWidth: totalPixelWidth,
-            totalHeight: totalPixelHeight,
+            totalHeight: totalPixelHeight + (fixedHeader?.image.height ?? 0),
+            scrollRectInFrame: scrollCrop ?? fullFrameRect,
             segmentCount: segments.count,
             consecutiveMissCount: consecutiveMissCount,
-            previewSlices: segments.map {
-                PreviewSlicePayload(
-                    id: $0.id,
-                    cgImage: $0.previewCGImage,
-                    pixelWidth: $0.previewCGImage.width,
-                    pixelHeight: $0.previewCGImage.height
-                )
-            }
+            previewSlices: slices
         )
     }
 
     func reset() {
+        resetCore()
+        firstFullFrame = nil
+        scrollCrop = nil
+        fixedRegionResolved = false
+        fixedHeader = nil
+    }
+
+    private func resetCore() {
         segments.removeAll()
         lastRawGray = nil
         sampleWidth = 0
@@ -139,13 +187,8 @@ actor LongImageStitcher {
         baseFrameHeight = 0
         lastReferenceFrame = nil
         consecutiveMissCount = 0
-        forceAppendNextFrame = false
         totalPixelHeight = 0
         totalPixelWidth = 0
-    }
-
-    func requestForceContinue() {
-        forceAppendNextFrame = true
     }
 
     /// 撤销最后一次拼接分段（恢复前一段被裁掉的尾部，并自下而上重建标准一屏参考帧）
@@ -169,7 +212,6 @@ actor LongImageStitcher {
 
         totalPixelHeight = segments.reduce(0) { $0 + $1.sliceImage.height }
         consecutiveMissCount = 0
-        forceAppendNextFrame = false
 
         if let rebuiltRef = rebuildBottomReferenceFrame() {
             lastReferenceFrame = rebuiltRef
@@ -181,8 +223,103 @@ actor LongImageStitcher {
         return snapshotState()
     }
 
-    /// 喂入一帧新抓到的选区高清图像；采集期间仅做轻量级匹配与切片裁剪，绝不重绘整幅长图
-    func appendFrame(_ frame: CGImage) -> StitchAppendOutcome {
+    /// 喂入一帧新抓到的完整选区图像。
+    /// 第一次出现滚动时，先识别选区里不动的部分（浏览器顶栏、微信标题栏 / 输入框 / 会话列表）：
+    /// 若识别出固定栏，就用裁掉固定栏后的首帧重新起头，并以本帧能否接上来确认识别结果；接不上则退回整块选区拼接。
+    /// motionSamples：同一页面位置稍后再截的几张图，用来排除动图 / 动画表情（仅控速推动时对不上后的重试使用）
+    func appendFrame(_ frame: CGImage, hint: StitchShiftHint? = nil, motionSamples: [CGImage] = []) -> StitchAppendOutcome {
+        if segments.isEmpty {
+            firstFullFrame = frame
+            return appendCoreFrame(frame)
+        }
+        if fixedRegionResolved {
+            guard let crop = scrollCrop else { return appendCoreFrame(frame, hint: hint, motionSamples: motionSamples) }
+            guard let cropped = frame.cropping(to: crop) else { return .stationary }
+            return appendCoreFrame(cropped, hint: hint, motionSamples: motionSamples.compactMap { $0.cropping(to: crop) })
+        }
+        guard let first = firstFullFrame, segments.count == 1 else {
+            fixedRegionResolved = true
+            firstFullFrame = nil
+            return appendCoreFrame(frame, hint: hint, motionSamples: motionSamples)
+        }
+
+        switch StaticRegionDetector.detect(before: first, after: frame) {
+        case .noMovement:
+            return appendCoreFrame(frame, hint: hint, motionSamples: motionSamples)
+        case .fullFrame:
+            let outcome = appendCoreFrame(frame, hint: hint, motionSamples: motionSamples)
+            if case .appended = outcome {
+                fixedRegionResolved = true
+                firstFullFrame = nil
+            }
+            return outcome
+        case .crop(let rect):
+            guard let croppedFirst = first.cropping(to: rect), let croppedFrame = frame.cropping(to: rect) else {
+                return appendCoreFrame(frame, hint: hint, motionSamples: motionSamples)
+            }
+            let savedMisses = consecutiveMissCount
+            resetCore()
+            _ = appendCoreFrame(croppedFirst)
+            let outcome = appendCoreFrame(croppedFrame, hint: hint, motionSamples: motionSamples.compactMap { $0.cropping(to: rect) })
+            if case .appended = outcome {
+                scrollCrop = rect
+                fixedRegionResolved = true
+                firstFullFrame = nil
+                if rect.minY >= 1,
+                   let header = first.cropping(to: CGRect(x: rect.minX, y: 0, width: rect.width, height: rect.minY)) {
+                    fixedHeader = (UUID(), header, Self.makePreviewCGImage(from: header))
+                }
+                return outcome
+            }
+            // 识别结果没被拼接确认（可能误判或这一步滚得太多）：退回整块选区，下一帧再试
+            resetCore()
+            _ = appendCoreFrame(first)
+            consecutiveMissCount = savedMisses
+            return appendCoreFrame(frame, hint: hint, motionSamples: motionSamples)
+        }
+    }
+
+    /// 控速推动时挑选位移（原图像素）：粗略比较找到的位置只用来凑候选，挑选与"有没有动"都交给 AlignmentGrid
+    private func selectShiftWithHint(
+        hint: StitchShiftHint,
+        grid: AlignmentGrid,
+        errorsByShift: [(shift: Int, err: Double, hasValidTexture: Bool)],
+        maxMatchedError: Double,
+        scaleY: Double
+    ) -> AlignmentGrid.Choice {
+        var minima: [(px: Int, err: Double)] = []
+        for i in 0..<errorsByShift.count {
+            let item = errorsByShift[i]
+            guard item.hasValidTexture, item.err < maxMatchedError else { continue }
+            let prevErr = i > 0 ? errorsByShift[i - 1].err : Double.greatestFiniteMagnitude
+            let nextErr = i + 1 < errorsByShift.count ? errorsByShift[i + 1].err : Double.greatestFiniteMagnitude
+            guard item.err <= prevErr && item.err <= nextErr else { continue }
+            minima.append((Int((Double(item.shift) * scaleY).rounded()), item.err))
+        }
+        let coarse = minima.sorted { $0.err < $1.err }.map(\.px)
+        // 预计值不可信时（撤销 / 暂停 / 抓屏失败后，容差被放到两屏）：不用精确推动量，也不按推动距离盲接空白段
+        let estimateReliable = hint.tolerancePx < grid.height
+        // 排除了动图（对不上后的重试）：在预计附近逐像素比较，最多 ±0.4 屏
+        let denseRadius = grid.dynamicBlockCount > 0 ? min(hint.tolerancePx, grid.height * 2 / 5) : 0
+        let candidates = grid.gatherCandidates(
+            expectedPx: hint.expectedPx,
+            includeExact: estimateReliable,
+            coarseShiftsPx: coarse,
+            coarseRadius: Int(scaleY.rounded(.up)),
+            denseRadius: denseRadius,
+            allowBehind: hint.allowBehind
+        )
+        // 排除过动图时禁止按推动距离盲接：被排除的块对任何位移都"不出错"，会让剩下内容很少的画面看起来像空白
+        return grid.choose(
+            candidates: candidates,
+            expectedPx: hint.expectedPx,
+            allowBlankFallback: estimateReliable && grid.dynamicBlockCount == 0,
+            allowBehind: hint.allowBehind
+        )
+    }
+
+    /// 喂入一帧（已按滚动区域裁好）；采集期间仅做轻量级匹配与切片裁剪，绝不重绘整幅长图
+    private func appendCoreFrame(_ frame: CGImage, hint: StitchShiftHint? = nil, motionSamples: [CGImage] = []) -> StitchAppendOutcome {
         // 已达单张长图极限长度时直接反馈封顶状态，绝不递增断档计数误报"滚太快"
         if totalPixelHeight >= Self.maxPixelHeight {
             return .reachedMaxHeight(limitPx: Self.maxPixelHeight)
@@ -208,12 +345,12 @@ actor LongImageStitcher {
             sampleWidth = sw
             sampleHeight = sh
             consecutiveMissCount = 0
-            forceAppendNextFrame = false
             return .appended(
                 totalWidth: totalPixelWidth,
                 totalHeight: totalPixelHeight,
                 segmentCount: segments.count,
-                reachedLimit: totalPixelHeight >= Self.maxPixelHeight
+                reachedLimit: totalPixelHeight >= Self.maxPixelHeight,
+                shiftPx: 0
             )
         }
 
@@ -234,31 +371,6 @@ actor LongImageStitcher {
             return .stationary
         }
 
-        // 用户主动触发"直接续接"：在未达高度上限时将当前画面直接接续到长图底部
-        if forceAppendNextFrame {
-            forceAppendNextFrame = false
-            let remaining = Self.maxPixelHeight - totalPixelHeight
-            guard remaining >= 16 else {
-                return .reachedMaxHeight(limitPx: Self.maxPixelHeight)
-            }
-            let appendH = min(frame.height, remaining)
-            let forcedSlice = appendH < frame.height
-                ? (frame.cropping(to: CGRect(x: 0, y: 0, width: frame.width, height: appendH)) ?? frame)
-                : frame
-            let previewCG = Self.makePreviewCGImage(from: forcedSlice)
-            segments.append(StitchSegment(id: UUID(), sliceImage: forcedSlice, previewCGImage: previewCG, overwrittenPrevTail: nil))
-            totalPixelHeight += forcedSlice.height
-            lastReferenceFrame = frame
-            lastRawGray = gray
-            consecutiveMissCount = 0
-            return .appended(
-                totalWidth: totalPixelWidth,
-                totalHeight: totalPixelHeight,
-                segmentCount: segments.count,
-                reachedLimit: totalPixelHeight >= Self.maxPixelHeight
-            )
-        }
-
         // 1. 原地不动误差判定：彻底防御 GIF 动态表情 / 光标闪烁 / 视频原地微动导致的"伪滚动"
         let safeTop = max(1, Int(Double(sh) * 0.02))
         let safeBottom = max(2, Int(Double(sh) * 0.04))
@@ -268,7 +380,16 @@ actor LongImageStitcher {
             curr: gray, currY: safeTop,
             width: sw, bandHeight: zeroOverlapH
         )
-        if zeroShiftError < 1.8 {
+        // 控速推动时改用原图清晰度逐块比较（AlignmentGrid）：
+        // 同模板卡片恰好推了整张卡片高度时，缩小后的粗略画面几乎一样，会被误判成没动
+        var alignGrid: AlignmentGrid?
+        if hint != nil {
+            // "有没有动"不在这里用固定门槛判断：位移 0 也作为候选，交给 AlignmentGrid.choose 统一比较
+            guard let prevRef = lastReferenceFrame else { return .stationary }
+            var grid = AlignmentGrid(prev: prevRef, curr: frame)
+            if !motionSamples.isEmpty { grid.markDynamic(comparingWith: motionSamples) }
+            alignGrid = grid
+        } else if zeroShiftError < 1.8 {
             return .stationary
         }
 
@@ -280,7 +401,7 @@ actor LongImageStitcher {
         let currEdgePrefix = Self.verticalEdgePrefixSum(gray, width: sw, height: sh)
 
         // 微动防误报：若向下移动不到 minShift（不足 1.2% 屏高），且活跃文字行高度吻合，静待累积位移而不误报断档
-        for smallShift in 1..<minShift {
+        for smallShift in 1..<minShift where hint == nil {
             let overlapH = sh - safeTop - safeBottom - smallShift
             guard overlapH >= 12 else { continue }
             let microEdge = Self.queryVerticalEdgeEnergy(prefix: prevEdgePrefix, startY: safeTop + smallShift, bandHeight: overlapH, width: sw)
@@ -351,116 +472,149 @@ actor LongImageStitcher {
             }
         }
 
-        guard minValidErr < maxMatchedError else {
-            // 若在向下位移区未命中，检查是否为手指轻微向上回滚（画面仍在已拼末尾附近），避免误报“滚太快断开”
-            if Self.isSmallUpwardScroll(prev: prevGray, curr: gray, safeTop: safeTop, safeBottom: safeBottom, width: sw, height: sh, edgePrefix: prevEdgePrefix) {
+        let chosenRefinedDeltaPx: Int
+        let chosenAnchorYInPrev: Int
+        let scaleYForSeam = Double(frame.height) / Double(sh)
+        if let hint, let grid = alignGrid {
+            // 控速推动：用原图清晰度逐块比较挑位置（见 AlignmentGrid）
+            let selection = selectShiftWithHint(
+                hint: hint, grid: grid, errorsByShift: errorsByShift,
+                maxMatchedError: maxMatchedError, scaleY: scaleYForSeam
+            )
+            let shift: Int
+            switch selection {
+            case .shift(let s):
+                shift = s
+            case .behind(let px):
+                consecutiveMissCount = 0
+                return .behind(px: px)
+            case .stationary:
                 return .stationary
+            case .none:
+                consecutiveMissCount += 1
+                return .missedOverlap(consecutiveMisses: consecutiveMissCount)
             }
-            consecutiveMissCount += 1
-            return .missedOverlap(consecutiveMisses: consecutiveMissCount)
-        }
-
-        // 铁闸 A（抗动态 GIF 表情原地闪动）：
-        guard minValidErr < zeroShiftError * 0.72 && (zeroShiftError - minValidErr) > 1.6 else {
-            return .stationary
-        }
-
-        // 铁闸 B（抗同模板/重复元素周期错位）：
-        // 从最小位移开始按顺序收集所有有效局部波谷（包含稳健好匹配 err <= 8.5 以及近最优谷），
-        // 绝不让大位移处“结构相似但内容不同”的伪波谷把真实的小位移波谷挤出候选！
-        let nearBestThreshold = max(minValidErr + max(1.5, minValidErr * 0.25), 8.5)
-        var candidateShifts: [Int] = []
-        for i in 0..<errorsByShift.count {
-            let item = errorsByShift[i]
-            guard item.hasValidTexture, item.err <= nearBestThreshold, item.err < maxMatchedError else { continue }
-            let prevErr = i > 0 ? errorsByShift[i - 1].err : Double.greatestFiniteMagnitude
-            let nextErr = i + 1 < errorsByShift.count ? errorsByShift[i + 1].err : Double.greatestFiniteMagnitude
-            if item.err <= prevErr && item.err <= nextErr {
-                candidateShifts.append(item.shift)
-                if candidateShifts.count >= 5 { break }
-            }
-        }
-        if candidateShifts.isEmpty,
-           let best = errorsByShift.filter(\.hasValidTexture).min(by: { $0.err < $1.err }),
-           best.err < maxMatchedError {
-            candidateShifts.append(best.shift)
-        }
-
-        guard !candidateShifts.isEmpty else {
-            consecutiveMissCount += 1
-            return .missedOverlap(consecutiveMisses: consecutiveMissCount)
-        }
-
-        let scaleY = Double(frame.height) / Double(sh)
-        var selectedRoughDeltaPx = 0
-        var selectedRefinedDeltaPx = 0
-        var selectedAnchorYInPrev = 0
-        var foundVerifiedMatch = false
-
-        // 3. 按位移从小到大逐一用原始高清帧精调 + 铁闸 E 逐块文字核验，命中第一个真实重合即锁定
-        for candShift in candidateShifts {
-            let roughDeltaPx = Int((Double(candShift) * scaleY).rounded())
-            guard roughDeltaPx >= 16, roughDeltaPx < frame.height else { continue }
-
-            let overlapSafeTopInPrev = Int((Double(safeTop + candShift) * scaleY).rounded())
-            let overlapSafeBottomInPrev = Int((Double(sh - safeBottom) * scaleY).rounded())
-            let anchorYInPrev = max(
+            let overlapSafeTopInPrev = Int((Double(safeTop) * scaleYForSeam).rounded()) + shift
+            let overlapSafeBottomInPrev = Int((Double(sh - safeBottom) * scaleYForSeam).rounded())
+            chosenRefinedDeltaPx = shift
+            chosenAnchorYInPrev = max(
                 overlapSafeTopInPrev + 20,
                 min(overlapSafeBottomInPrev - 20, (overlapSafeTopInPrev + overlapSafeBottomInPrev) / 2)
             )
-
-            let refinedDeltaPx: Int
-            if let prevRef = lastReferenceFrame,
-               prevRef.height >= anchorYInPrev + 12 {
-                refinedDeltaPx = Self.refineVerticalShift(
-                    prev: prevRef,
-                    curr: frame,
-                    overlapTopInPrev: overlapSafeTopInPrev,
-                    overlapBottomInPrev: overlapSafeBottomInPrev,
-                    anchorYInPrev: anchorYInPrev,
-                    roughShift: roughDeltaPx
-                )
-            } else {
-                refinedDeltaPx = roughDeltaPx
-            }
-
-            // 铁闸 E（高清逐块文字核验）：专治“公众号同模板卡片 / 聊天气泡 / 表格”轮廓相似但文字数字不同的跨屏错接
-            if let prevRef = lastReferenceFrame {
-                let overlapH_px = frame.height - refinedDeltaPx
-                if overlapH_px >= 48 && refinedDeltaPx < prevRef.height - 48 {
-                    let highResOk = Self.verifyHighResOverlap(
-                        prev: prevRef,
-                        curr: frame,
-                        prevOverlapTop: refinedDeltaPx,
-                        currOverlapTop: 0,
-                        overlapHeight: overlapH_px,
-                        strictMode: isDisconnectedMode
-                    )
-                    if !highResOk {
-                        continue
-                    }
+        } else {
+            guard minValidErr < maxMatchedError else {
+                // 若在向下位移区未命中，检查是否为手指轻微向上回滚（画面仍在已拼末尾附近），避免误报断开
+                if Self.isSmallUpwardScroll(prev: prevGray, curr: gray, safeTop: safeTop, safeBottom: safeBottom, width: sw, height: sh, edgePrefix: prevEdgePrefix) {
+                    return .stationary
                 }
+                consecutiveMissCount += 1
+                return .missedOverlap(consecutiveMisses: consecutiveMissCount)
             }
 
-            selectedRoughDeltaPx = roughDeltaPx
-            selectedRefinedDeltaPx = refinedDeltaPx
-            selectedAnchorYInPrev = anchorYInPrev
-            foundVerifiedMatch = true
-            break
-        }
-
-        guard foundVerifiedMatch else {
-            // 若全为微小移位被 roughDeltaPx < 16 过滤，不递增 miss
-            if candidateShifts.allSatisfy({ Int((Double($0) * scaleY).rounded()) < 16 }) {
+            // 铁闸 A（抗动态 GIF 表情原地闪动）：
+            guard minValidErr < zeroShiftError * 0.72 && (zeroShiftError - minValidErr) > 1.6 else {
                 return .stationary
             }
-            consecutiveMissCount += 1
-            return .missedOverlap(consecutiveMisses: consecutiveMissCount)
-        }
 
-        let refinedDeltaPx = selectedRefinedDeltaPx
-        let anchorYInPrev = selectedAnchorYInPrev
-        _ = selectedRoughDeltaPx
+            // 铁闸 B（抗同模板/重复元素周期错位）：
+            // 从最小位移开始按顺序收集所有有效局部波谷（包含稳健好匹配 err <= 8.5 以及近最优谷），
+            // 绝不让大位移处“结构相似但内容不同”的伪波谷把真实的小位移波谷挤出候选！
+            let nearBestThreshold = max(minValidErr + max(1.5, minValidErr * 0.25), 8.5)
+            var candidateShifts: [Int] = []
+            for i in 0..<errorsByShift.count {
+                let item = errorsByShift[i]
+                guard item.hasValidTexture, item.err <= nearBestThreshold, item.err < maxMatchedError else { continue }
+                let prevErr = i > 0 ? errorsByShift[i - 1].err : Double.greatestFiniteMagnitude
+                let nextErr = i + 1 < errorsByShift.count ? errorsByShift[i + 1].err : Double.greatestFiniteMagnitude
+                if item.err <= prevErr && item.err <= nextErr {
+                    candidateShifts.append(item.shift)
+                    if candidateShifts.count >= 5 { break }
+                }
+            }
+            if candidateShifts.isEmpty,
+               let best = errorsByShift.filter(\.hasValidTexture).min(by: { $0.err < $1.err }),
+               best.err < maxMatchedError {
+                candidateShifts.append(best.shift)
+            }
+
+            guard !candidateShifts.isEmpty else {
+                consecutiveMissCount += 1
+                return .missedOverlap(consecutiveMisses: consecutiveMissCount)
+            }
+
+            let scaleY = Double(frame.height) / Double(sh)
+            var selectedRoughDeltaPx = 0
+            var selectedRefinedDeltaPx = 0
+            var selectedAnchorYInPrev = 0
+            var foundVerifiedMatch = false
+
+            // 3. 按位移从小到大逐一用原始高清帧精调 + 铁闸 E 逐块文字核验，命中第一个真实重合即锁定
+            for candShift in candidateShifts {
+                let roughDeltaPx = Int((Double(candShift) * scaleY).rounded())
+                guard roughDeltaPx >= 16, roughDeltaPx < frame.height else { continue }
+
+                let overlapSafeTopInPrev = Int((Double(safeTop + candShift) * scaleY).rounded())
+                let overlapSafeBottomInPrev = Int((Double(sh - safeBottom) * scaleY).rounded())
+                let anchorYInPrev = max(
+                    overlapSafeTopInPrev + 20,
+                    min(overlapSafeBottomInPrev - 20, (overlapSafeTopInPrev + overlapSafeBottomInPrev) / 2)
+                )
+
+                let refinedDeltaPx: Int
+                if let prevRef = lastReferenceFrame,
+                   prevRef.height >= anchorYInPrev + 12 {
+                    refinedDeltaPx = Self.refineVerticalShift(
+                        prev: prevRef,
+                        curr: frame,
+                        overlapTopInPrev: overlapSafeTopInPrev,
+                        overlapBottomInPrev: overlapSafeBottomInPrev,
+                        anchorYInPrev: anchorYInPrev,
+                        roughShift: roughDeltaPx
+                    )
+                } else {
+                    refinedDeltaPx = roughDeltaPx
+                }
+
+                // 铁闸 E（高清逐块文字核验）：专治“公众号同模板卡片 / 聊天气泡 / 表格”轮廓相似但文字数字不同的跨屏错接
+                if let prevRef = lastReferenceFrame {
+                    let overlapH_px = frame.height - refinedDeltaPx
+                    if overlapH_px >= 48 && refinedDeltaPx < prevRef.height - 48 {
+                        let highResOk = nil != Self.verifyHighResOverlap(
+                            prev: prevRef,
+                            curr: frame,
+                            prevOverlapTop: refinedDeltaPx,
+                            currOverlapTop: 0,
+                            overlapHeight: overlapH_px,
+                            strictMode: isDisconnectedMode
+                        )
+                        if !highResOk {
+                            continue
+                        }
+                    }
+                }
+
+                selectedRoughDeltaPx = roughDeltaPx
+                selectedRefinedDeltaPx = refinedDeltaPx
+                selectedAnchorYInPrev = anchorYInPrev
+                foundVerifiedMatch = true
+                break
+            }
+
+            guard foundVerifiedMatch else {
+                // 若全为微小移位被 roughDeltaPx < 16 过滤，不递增 miss
+                if candidateShifts.allSatisfy({ Int((Double($0) * scaleY).rounded()) < 16 }) {
+                    return .stationary
+                }
+                consecutiveMissCount += 1
+                return .missedOverlap(consecutiveMisses: consecutiveMissCount)
+            }
+
+            chosenRefinedDeltaPx = selectedRefinedDeltaPx
+            chosenAnchorYInPrev = selectedAnchorYInPrev
+            _ = selectedRoughDeltaPx
+        }
+        let refinedDeltaPx = chosenRefinedDeltaPx
+        let anchorYInPrev = chosenAnchorYInPrev
 
         // 严格守恒的无缝切缝公式
         let desiredTrim = max(0, frame.height - anchorYInPrev)
@@ -528,18 +682,22 @@ actor LongImageStitcher {
             totalWidth: totalPixelWidth,
             totalHeight: totalPixelHeight,
             segmentCount: segments.count,
-            reachedLimit: reachedLimitNow
+            reachedLimit: reachedLimitNow,
+            shiftPx: refinedDeltaPx
         )
     }
 
     /// 仅在导出（完成复制 / 保存 / 贴图）时一次性 1:1 无损合成完整高清长图
+    /// 顶部固定栏（若有）与正文在同一张画布上一次合成；正文高度受 64,000px 上限约束，顶栏另计
     func composeFinalImage() -> CGImage? {
         guard let first = segments.first else { return nil }
-        if segments.count == 1 { return first.sliceImage }
+        let header = fixedHeader?.image
+        if segments.count == 1 && header == nil { return first.sliceImage }
 
         let totalW = first.sliceImage.width
-        let totalH = segments.reduce(0) { $0 + $1.sliceImage.height }
-        guard totalW > 0, totalH > 0, totalH <= Self.maxPixelHeight else { return nil }
+        let bodyH = segments.reduce(0) { $0 + $1.sliceImage.height }
+        guard totalW > 0, bodyH > 0, bodyH <= Self.maxPixelHeight else { return nil }
+        let totalH = bodyH + (header?.height ?? 0)
 
         let colorSpace = first.sliceImage.colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB)!
         guard let ctx = CGContext(
@@ -556,6 +714,10 @@ actor LongImageStitcher {
         ctx.interpolationQuality = .none
 
         var cursorY = totalH
+        if let header {
+            cursorY -= header.height
+            ctx.draw(header, in: CGRect(x: 0, y: cursorY, width: totalW, height: header.height))
+        }
         for seg in segments {
             let h = seg.sliceImage.height
             cursorY -= h
@@ -979,7 +1141,8 @@ actor LongImageStitcher {
         return false
     }
 
-    /// 高清原图分辨率局部方块核验：识别“同模板框架相同、但局部文字内容不同”的跨段落伪重叠
+    /// 高清原图分辨率局部方块核验：识别“同模板框架相同、但局部文字内容不同”的跨段落伪重叠。
+    /// 通过时返回整体差异分（越小越像），不通过返回 nil
     private static func verifyHighResOverlap(
         prev: CGImage,
         curr: CGImage,
@@ -987,23 +1150,23 @@ actor LongImageStitcher {
         currOverlapTop: Int,
         overlapHeight: Int,
         strictMode: Bool
-    ) -> Bool {
+    ) -> Double? {
         // 避开最顶/最底 5% 边缘（防止浏览器吸顶栏或固定滚动条干扰）
         let marginTop = max(4, Int(Double(overlapHeight) * 0.05))
         let marginBottom = max(4, Int(Double(overlapHeight) * 0.05))
         let safeH = overlapHeight - marginTop - marginBottom
-        guard safeH >= 32 else { return false }
+        guard safeH >= 32 else { return nil }
 
         let pTop = prevOverlapTop + marginTop
         let cTop = currOverlapTop + marginTop
         guard pTop >= 0, pTop + safeH <= prev.height,
-              cTop >= 0, cTop + safeH <= curr.height else { return false }
+              cTop >= 0, cTop + safeH <= curr.height else { return nil }
 
         let cropX = Int(Double(prev.width) * 0.06)
         let cropW = max(32, Int(Double(prev.width) * 0.88))
         guard let prevCrop = prev.cropping(to: CGRect(x: cropX, y: pTop, width: cropW, height: safeH)),
               let currCrop = curr.cropping(to: CGRect(x: cropX, y: cTop, width: cropW, height: safeH)) else {
-            return true
+            return Double.greatestFiniteMagnitude / 2
         }
 
         let sampleW = min(280, cropW)
@@ -1015,7 +1178,7 @@ actor LongImageStitcher {
         let blockSize = 16
         let cols = sampleW / blockSize
         let rows = (sampleH - 2) / blockSize
-        guard cols >= 2, rows >= 1 else { return false }
+        guard cols >= 2, rows >= 1 else { return nil }
 
         var activeBlocks = 0
         var badBlocks = 0
@@ -1077,14 +1240,14 @@ actor LongImageStitcher {
             }
         }
 
-        guard activeBlocks >= 1, totalActivePixels > 0 else { return false }
+        guard activeBlocks >= 1, totalActivePixels > 0 else { return nil }
         // 同模板不同编号卡片通常有 >=2 处标题/序号严重不对齐，直接拒绝
-        guard severeBadBlocks <= 1 else { return false }
+        guard severeBadBlocks <= 1 else { return nil }
         let badRatio = Double(badBlocks) / Double(activeBlocks)
         let overallMAD = Double(totalActiveDiff) / Double(totalActivePixels)
         let normalOk = activeBlocks >= 3 && badRatio <= maxBadRatio && overallMAD <= maxOverallMAD
         let sparsePerfectOk = badBlocks == 0 && overallMAD <= 9.0
-        return normalOk || sparsePerfectOk
+        return (normalOk || sparsePerfectOk) ? overallMAD : nil
     }
 }
 

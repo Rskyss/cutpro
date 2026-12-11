@@ -11,11 +11,36 @@ RESOURCES_DIR="$CONTENTS_DIR/Resources"
 TMP_ICON_DIR="$ROOT_DIR/.tmp_iconbuild"
 
 UNIVERSAL_MODE=0
+RELEASE_SIGN_MODE=0
+RELEASE_SIGN_IDENTITY="${CUTPRO_SIGN_IDENTITY:-CutPro Release Signing}"
+RELEASE_CERT_SHA1=""
+
 for arg in "$@"; do
-  if [[ "$arg" == "--universal" ]]; then
-    UNIVERSAL_MODE=1
-  fi
+  case "$arg" in
+    --universal)
+      UNIVERSAL_MODE=1
+      ;;
+    --release-sign)
+      RELEASE_SIGN_MODE=1
+      ;;
+    *)
+      echo "未知参数: $arg（支持: --universal, --release-sign）"
+      exit 1
+      ;;
+  esac
 done
+
+if [[ "$RELEASE_SIGN_MODE" -eq 1 ]]; then
+  RELEASE_CERT_SHA1="$(
+    security find-certificate -c "$RELEASE_SIGN_IDENTITY" -Z "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null \
+      | awk '/SHA-1 hash:/ {print $3; exit}' || true
+  )"
+  if [[ -z "$RELEASE_CERT_SHA1" ]]; then
+    echo "错误：未在登录钥匙串中找到公开版固定签名证书「$RELEASE_SIGN_IDENTITY」，已中止打包（禁止降级为临时签名）。"
+    exit 1
+  fi
+  echo "已锁定公开版固定签名证书: $RELEASE_SIGN_IDENTITY ($RELEASE_CERT_SHA1)"
+fi
 
 cd "$ROOT_DIR"
 if [[ "$UNIVERSAL_MODE" -eq 1 ]]; then
@@ -137,7 +162,7 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.2.3</string>
+  <string>0.2.4</string>
   <key>CFBundleVersion</key>
   <string>1</string>
   <key>LSMinimumSystemVersion</key>
@@ -152,9 +177,11 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
 </plist>
 EOF
 
-# 可选：若本机存在 .env.local（已被 .gitignore 忽略），将其中的默认 AI 配置注入当前打包产物
+# 可选：若本机存在 .env.local（已被 .gitignore 忽略），仅在非公开签名模式下注入默认 AI 配置
 ENV_LOCAL_FILE="$ROOT_DIR/.env.local"
-if [[ -f "$ENV_LOCAL_FILE" ]]; then
+if [[ "$RELEASE_SIGN_MODE" -eq 1 ]]; then
+  echo "公开签名模式：已跳过本机 .env.local 私有密钥注入"
+elif [[ -f "$ENV_LOCAL_FILE" ]]; then
   echo "检测到本机 .env.local，正在注入默认 AI 配置..."
   inject_plist_string() {
     local key="$1"
@@ -179,14 +206,39 @@ if [[ -f "$ENV_LOCAL_FILE" ]]; then
   done < "$ENV_LOCAL_FILE"
 fi
 
-# 优先使用本机固定 Apple Development 证书签名（避免每次更新代码后系统重置隐私权限）
-SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | grep 'Apple Development' | head -n 1 | awk -F '"' '{print $2}' || true)"
-if [[ -n "$SIGN_IDENTITY" ]]; then
-  echo "使用固定开发证书签名: $SIGN_IDENTITY"
-  codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
+if [[ "$RELEASE_SIGN_MODE" -eq 1 ]]; then
+  echo "使用公开版固定证书签名: $RELEASE_SIGN_IDENTITY"
+  codesign --force --deep --sign "$RELEASE_CERT_SHA1" "$APP_BUNDLE"
+  codesign --verify --deep --strict "$APP_BUNDLE"
+  echo "Designated Requirement:"
+  codesign -d -r- "$APP_BUNDLE" 2>&1
+
+  # 公开包自动安全审计：确保无私有密钥、无个人邮箱、无公司名
+  if /usr/libexec/PlistBuddy -c "Print :CutProAIAPIKey" "$CONTENTS_DIR/Info.plist" >/dev/null 2>&1; then
+    echo "安全审计失败：公开包 Info.plist 含 CutProAIAPIKey！"
+    exit 1
+  fi
+  SIGN_DETAILS="$(codesign -dv --verbose=4 "$APP_BUNDLE" 2>&1)"
+  if echo "$SIGN_DETAILS" | grep -Eqi '@|Developer ID|Apple Development'; then
+    echo "安全审计失败：签名信息中检测到邮箱或非公开自建证书标识！"
+    echo "$SIGN_DETAILS"
+    exit 1
+  fi
+  if ! echo "$SIGN_DETAILS" | grep -q "Authority=$RELEASE_SIGN_IDENTITY"; then
+    echo "安全审计失败：签名 Authority 与公开版固定证书「$RELEASE_SIGN_IDENTITY」不一致！"
+    exit 1
+  fi
+  echo "安全审计通过：0 私有密钥、0 个人邮箱、0 第三方证书信息"
 else
-  echo "未检测到 Apple Development 证书，使用本地临时签名"
-  codesign --force --deep --sign - "$APP_BUNDLE"
+  # 本地开发模式：优先使用本机固定 Apple Development 证书签名（避免每次更新代码后系统重置隐私权限）
+  SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null | grep 'Apple Development' | head -n 1 | awk -F '"' '{print $2}' || true)"
+  if [[ -n "$SIGN_IDENTITY" ]]; then
+    echo "使用固定开发证书签名: $SIGN_IDENTITY"
+    codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
+  else
+    echo "未检测到 Apple Development 证书，使用本地临时签名"
+    codesign --force --deep --sign - "$APP_BUNDLE"
+  fi
 fi
 
 echo "打包完成: $APP_BUNDLE"

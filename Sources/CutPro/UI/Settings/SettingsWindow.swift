@@ -216,6 +216,7 @@ struct SettingsView: View {
     @ObservedObject var appState = AppState.shared
     @ObservedObject var updateService = UpdateService.shared
     @State private var showAPIKey = false
+    @State private var dismissedInstallerBanner = false
 
     /// 仅在尚未获得屏幕录制权限时静默轮询检测
     private let permissionTimer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
@@ -225,6 +226,10 @@ struct SettingsView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                if appState.isRunningFromInstaller && !dismissedInstallerBanner {
+                    installerLocationBanner
+                }
+
                 // 第一区：全局快捷键（截图 / 滚动长截图 / 区域录屏 GIF 全部可一键改键）
                 SettingsGroupCard(title: "快捷键") {
                     ForEach(Array(ShortcutAction.allCases.enumerated()), id: \.element.id) { index, action in
@@ -295,30 +300,7 @@ struct SettingsView: View {
 
                     Divider().padding(.leading, 16)
 
-                    HStack {
-                        Text("屏幕录制权限")
-                            .font(.system(size: 13))
-                        Spacer()
-                        if appState.hasScreenPermission {
-                            HStack(spacing: 5) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.system(size: 12.5))
-                                    .foregroundColor(.green)
-                                Text("已开启")
-                                    .font(.system(size: 12.5))
-                                    .foregroundColor(.secondary)
-                            }
-                        } else {
-                            Button("前往开启") {
-                                PermissionService.requestScreenRecordingPermission()
-                            }
-                            .controlSize(.small)
-                            .buttonStyle(.borderedProminent)
-                            .tint(theme.lightSurfacePrimaryColor)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .frame(height: 44)
+                    screenPermissionSection(theme: theme)
 
                     Divider().padding(.leading, 16)
 
@@ -431,6 +413,125 @@ struct SettingsView: View {
             if !appState.hasScreenPermission {
                 appState.refreshPermissions()
             }
+        }
+    }
+
+    /// 仅在从挂载安装包或系统隔离目录直接运行时展示的单行防呆提示条
+    private var installerLocationBanner: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.system(size: 13))
+                .foregroundColor(.orange)
+            Text("请先拖入「应用程序」再打开")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(.primary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 6)
+            Button("打开文件夹") {
+                PermissionService.openApplicationsFolder()
+            }
+            .controlSize(.small)
+            Button {
+                dismissedInstallerBanner = true
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(.secondary)
+                    .frame(width: 20, height: 20)
+            }
+            .buttonStyle(.plain)
+            .help("暂时收起提示")
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 38)
+        .background(Color.orange.opacity(0.11))
+        .overlay(
+            RoundedRectangle(cornerRadius: 9)
+                .stroke(Color.orange.opacity(0.32), lineWidth: 0.6)
+        )
+        .cornerRadius(9)
+    }
+
+    /// 屏幕录制权限单行原地切换区（已开启 / 未授权初始态 / 等待重启态，卡片高度不撑开）
+    @ViewBuilder
+    private func screenPermissionSection(theme: BrandTheme) -> some View {
+        if appState.hasScreenPermission {
+            HStack {
+                Text("屏幕录制权限")
+                    .font(.system(size: 13))
+                Spacer()
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(.green)
+                    Text("已开启")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(.secondary)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+        } else {
+            let awaitingRestart = appState.screenPermissionGuideStage == .awaitingRestart
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("屏幕录制权限")
+                        .font(.system(size: 13))
+                    Text(awaitingRestart ? "开启开关后点重启" : "开启后需重启")
+                        .font(.system(size: 11.5))
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+                if awaitingRestart {
+                    Button("系统设置") {
+                        PermissionService.openScreenRecordingSettings()
+                    }
+                    .controlSize(.small)
+                    Button("重启生效") {
+                        PermissionService.relaunchApp()
+                    }
+                    .controlSize(.small)
+                    .buttonStyle(.borderedProminent)
+                    .tint(theme.lightSurfacePrimaryColor)
+                } else {
+                    Button(appState.isResettingScreenPermission ? "清理中…" : "已开无效？") {
+                        guard !appState.isResettingScreenPermission else { return }
+                        appState.isResettingScreenPermission = true
+                        PermissionService.resetStalePermissionAndPrompt { succeeded in
+                            appState.isResettingScreenPermission = false
+                            appState.refreshPermissions()
+                            if !appState.hasScreenPermission {
+                                appState.screenPermissionGuideStage = .awaitingRestart
+                                appState.showToast(
+                                    succeeded
+                                    ? "已清理旧记录，请重新开启开关后重启"
+                                    : "已打开系统设置，请先删除旧项并重开开关"
+                                )
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(theme.lightSurfacePrimaryColor)
+                    .disabled(appState.isResettingScreenPermission)
+                    .help("清除旧记录并重新开启")
+
+                    Button("前往开启") {
+                        PermissionService.requestScreenRecordingPermission()
+                        appState.refreshPermissions()
+                        if !appState.hasScreenPermission {
+                            appState.screenPermissionGuideStage = .awaitingRestart
+                            appState.showToast("开启开关后，点「重启生效」即可截图")
+                        }
+                    }
+                    .controlSize(.small)
+                    .buttonStyle(.borderedProminent)
+                    .tint(theme.lightSurfacePrimaryColor)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 54)
         }
     }
 

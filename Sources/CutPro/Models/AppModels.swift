@@ -434,6 +434,12 @@ enum PinContent {
     case text(String)
 }
 
+/// 设置页屏幕录制权限单行引导阶段（未授权初始态 / 等待用户重启生效态）
+enum ScreenPermissionGuideStage: Equatable {
+    case initial
+    case awaitingRestart
+}
+
 /// AI 接口连通性检测状态
 enum AIConnectionStatus: Equatable {
     case unconfigured
@@ -505,6 +511,12 @@ final class AppState: ObservableObject {
 
     @Published var hasScreenPermission: Bool = false
     @Published var hasAccessibilityPermission: Bool = false
+    @Published var isRunningFromInstaller: Bool = PermissionService.isRunningFromInstaller
+    @Published var screenPermissionGuideStage: ScreenPermissionGuideStage = .initial
+    @Published var isResettingScreenPermission: Bool = false
+    /// 当实际抓屏被系统拒绝时锁存，防止 CGPreflightScreenCaptureAccess 假阳性把状态刷回已开启
+    private var isScreenPermissionDeniedConfirmed: Bool = false
+    private var activeObserver: NSObjectProtocol?
 
     @Published var captureShortcut: ShortcutCombo = .defaultCapture {
         didSet { saveShortcut(captureShortcut, forKey: "cutpro.shortcut.capture") }
@@ -595,6 +607,16 @@ final class AppState: ObservableObject {
             verifyAIConnection()
         }
         refreshPermissions()
+        // 应用切回前台时自动静默核对权限与安装路径状态（不触发系统弹窗）
+        activeObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshPermissions()
+            }
+        }
     }
 
     func syncAIConnectionStatusWithFingerprint() {
@@ -679,8 +701,31 @@ final class AppState: ObservableObject {
     }
 
     func refreshPermissions() {
-        hasScreenPermission = PermissionService.hasScreenRecordingPermission()
+        if isScreenPermissionDeniedConfirmed {
+            hasScreenPermission = false
+        } else {
+            hasScreenPermission = PermissionService.hasScreenRecordingPermission()
+            if hasScreenPermission && !isResettingScreenPermission {
+                screenPermissionGuideStage = .initial
+            }
+        }
         hasAccessibilityPermission = PermissionService.hasAccessibilityPermission()
+        isRunningFromInstaller = PermissionService.isRunningFromInstaller
+    }
+
+    /// 当实际抓屏被系统拒绝时，锁存未生效状态以便在设置页展示引导与修复入口
+    func markScreenPermissionDenied() {
+        isScreenPermissionDeniedConfirmed = true
+        hasScreenPermission = false
+    }
+
+    /// 当真实抓屏成功时解除拒绝锁存并同步为已开启
+    func markScreenPermissionVerified() {
+        isScreenPermissionDeniedConfirmed = false
+        hasScreenPermission = true
+        if !isResettingScreenPermission {
+            screenPermissionGuideStage = .initial
+        }
     }
 
     func addHistory(image: NSImage, summaryText: String = "桌面截图") {
