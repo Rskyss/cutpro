@@ -2,15 +2,15 @@
 
 # CutPro
 
-**A lightweight, native macOS screenshot & visual productivity tool (~3.4 MB Universal)**
+**A lightweight, native macOS screenshot & visual productivity tool (~3.9 MB Universal)**
 
 An open-source native alternative to PixPin & Snipaste — built in pure Swift with zero Electron bloat.
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**Download DMG (v0.2.5)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.5/CutPro-v0.2.5-macOS.dmg) · [**Changelog**](CHANGELOG.md)
+[**English**](README.md) · [**简体中文**](README_CN.md) · [**Download DMG (v0.2.6)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.6/CutPro-v0.2.6-macOS.dmg) · [**Changelog**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-100%25%20Native-6366F1?style=flat-square&logo=swift&logoColor=white)
-![Size](https://img.shields.io/badge/DMG%20Size-3.4%20MB%20Universal-0EA5E9?style=flat-square)
+![Size](https://img.shields.io/badge/DMG%20Size-3.9%20MB%20Universal-0EA5E9?style=flat-square)
 ![Offline](https://img.shields.io/badge/Core%20Features-100%25%20Offline-10B981?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)
 
@@ -20,7 +20,7 @@ An open-source native alternative to PixPin & Snipaste — built in pure Swift w
 
 ## Why CutPro?
 
-Most screenshot tools on macOS are either paid subscriptions, bloated Electron apps, or missing scrolling capture / GIF recording / AI vision. **CutPro** packs everything into a **3.4 MB universal native Swift app** (Apple Silicon & Intel) that starts instantly and stays quietly in your menu bar.
+Most screenshot tools on macOS are either paid subscriptions, bloated Electron apps, or missing scrolling capture / GIF recording / AI vision. **CutPro** packs everything into a **3.9 MB universal native Swift app** (Apple Silicon & Intel) that starts instantly and stays quietly in your menu bar.
 
 | Feature | What It Does | Highlights |
 | :--- | :--- | :--- |
@@ -37,7 +37,7 @@ Most screenshot tools on macOS are either paid subscriptions, bloated Electron a
 
 ### Option 1: Direct Download (Recommended · Universal: Apple Silicon & Intel)
 
-1. Download [**CutPro-v0.2.5-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.5/CutPro-v0.2.5-macOS.dmg) (~3.4 MB Universal, Apple Silicon & Intel).
+1. Download [**CutPro-v0.2.6-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.6/CutPro-v0.2.6-macOS.dmg) (~3.9 MB Universal, Apple Silicon & Intel).
 2. Open the DMG and **drag CutPro into Applications before launching** (running directly from the disk image shows a reminder and prevents permission persistence).
 3. **First launch note (open-source app without notarization)**: If macOS says the app is from an unidentified developer or damaged, run once in Terminal:
    ```bash
@@ -89,7 +89,7 @@ When no API key is verified, the **Translate** and **Ask AI** icons stay dimmed 
 
 ## Design Principles
 
-- **Pure Native, Ultra-Light**: 100% Swift + AppKit + SwiftUI. ~3.5 MB universal package (Apple Silicon & Intel), instant launch, minimal memory footprint, and built-in one-click updates from Settings.
+- **Pure Native, Ultra-Light**: 100% Swift + AppKit + SwiftUI. ~3.9 MB universal package (Apple Silicon & Intel), instant launch, minimal memory footprint, and built-in one-click updates from Settings.
 - **WYSIWYG Capture**: Captures your desktop exactly as seen, auto-hides the toolbar while dragging selections, and stays out of your way.
 - **Thoughtful Details**: Unified monochrome icons, 5 accent themes, multi-monitor & notch support, and zero bloatware.
 - **Clear Privacy Boundary**: Core tools run completely offline. Images are only sent to your own configured API when you explicitly trigger Translate or Ask AI.

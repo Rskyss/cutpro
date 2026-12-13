@@ -151,6 +151,16 @@ struct AlignmentGrid {
             if best.shift <= -16 { return .behind(-best.shift) }
             return abs(best.shift) < 16 ? .stationary : .shift(best.shift)
         }
+        // 通道 2（抗局部懒加载/广告/弹窗突变）：通道 1 严格全盘匹配未命中时，
+        // 扫描是否存在连续大段洁净稳态锚点带（如半屏广告外仍严丝合缝的大段正文）；含 shift=0 原地突变吸收
+        if let localMatch = chooseByContiguousAnchor(
+            candidates: candidates.union([0]),
+            expectedPx: expectedPx,
+            allowNegative: allowNegative,
+            enforceWindow: allowBlankFallback && expectedPx >= 16
+        ) {
+            return localMatch
+        }
         // 没有可信的"有依据"位置（如正在越过大段空白，重叠处全是空白）：
         // 只在推动距离附近、重叠处确实没有内容且完全一致的位置里，按推动距离接上
         let nearExpected = max(24, expectedPx / 4)
@@ -160,6 +170,330 @@ struct AlignmentGrid {
                   .min(by: { distance($0) < distance($1) })
         else { return .none }
         return blank.shift < 16 ? .stationary : .shift(blank.shift)
+    }
+
+    /// 重叠区逐块行扫描结果（不提前中断，供局部锚点带匹配与最佳切缝共同使用）
+    private struct BlockRowMetrics {
+        let overlap: Int
+        let margin: Int
+        let prevOffset: Int
+        let rowYStarts: [Int]
+        let rowEvidence: [Int]
+        let rowBad: [Int]
+        let rowBlankPrevBad: [Int]
+        let rowDiffSum: [Int]
+    }
+
+    private func scanBlockRows(shift: Int) -> BlockRowMetrics? {
+        let overlap = height - abs(shift)
+        guard overlap >= minOverlap else { return nil }
+        let prevOffset = max(0, shift)
+        let currOffset = max(0, -shift)
+        let margin = max(4, overlap / 20)
+        let b = Self.block
+
+        var rowYStarts: [Int] = []
+        var rowEvidence: [Int] = []
+        var rowBad: [Int] = []
+        var rowBlankPrevBad: [Int] = []
+        var rowDiffSum: [Int] = []
+
+        prev.withUnsafeBufferPointer { p in
+            curr.withUnsafeBufferPointer { c in
+                var by = margin
+                while by + b <= overlap - margin {
+                    var ev = 0
+                    var bd = 0
+                    var bpb = 0
+                    var diffTotal = 0
+                    var bx = x0
+                    while bx + b <= x1 {
+                        if dynamicMask[((by + currOffset + b / 2) / b) * maskCols + (bx - x0 + b / 2) / b] {
+                            bx += b
+                            continue
+                        }
+                        var d = 0
+                        var pLo = 255, pHi = 0, cLo = 255, cHi = 0
+                        for yy in 0..<b {
+                            let pr = (by + yy + prevOffset) * width + bx
+                            let cr = (by + yy + currOffset) * width + bx
+                            for xx in 0..<b {
+                                let pv = Int(p[pr + xx]), cv = Int(c[cr + xx])
+                                let diff = pv - cv
+                                d += diff < 0 ? -diff : diff
+                                if pv < pLo { pLo = pv }
+                                if pv > pHi { pHi = pv }
+                                if cv < cLo { cLo = cv }
+                                if cv > cHi { cHi = cv }
+                            }
+                        }
+                        diffTotal += d
+                        let pRange = pHi - pLo
+                        let cRange = cHi - cLo
+                        let isBad = d > Self.badBlockMAD * b * b
+                        if isBad {
+                            bd += 1
+                            if pRange < 18 {
+                                bpb += 1
+                            }
+                        }
+                        if isBad || pRange >= Self.textureRange || cRange >= Self.textureRange {
+                            ev += 1
+                        }
+                        bx += b
+                    }
+                    rowYStarts.append(by)
+                    rowEvidence.append(ev)
+                    rowBad.append(bd)
+                    rowBlankPrevBad.append(bpb)
+                    rowDiffSum.append(diffTotal)
+                    by += b
+                }
+            }
+        }
+        guard !rowYStarts.isEmpty else { return nil }
+        return BlockRowMetrics(
+            overlap: overlap,
+            margin: margin,
+            prevOffset: prevOffset,
+            rowYStarts: rowYStarts,
+            rowEvidence: rowEvidence,
+            rowBad: rowBad,
+            rowBlankPrevBad: rowBlankPrevBad,
+            rowDiffSum: rowDiffSum
+        )
+    }
+
+    /// 通道 2：局部连续稳定锚点带匹配（防半屏广告/懒加载突变断层，同时严防同模板不同编号卡片误接）
+    private func chooseByContiguousAnchor(
+        candidates: Set<Int>,
+        expectedPx: Int,
+        allowNegative: Bool,
+        enforceWindow: Bool
+    ) -> Choice? {
+        struct BandMatch {
+            let shift: Int
+            let bandEvidence: Int
+            let bandBad: Int
+            let score: Int
+            let bandHeightPx: Int
+        }
+
+        let maxWindowTol = max(140, expectedPx)
+        var matches: [BandMatch] = []
+
+        for shift in candidates where abs(shift) <= maxShift {
+            if !allowNegative && shift < 0 { continue }
+            if enforceWindow && shift > 0 && abs(shift - expectedPx) > maxWindowTol {
+                continue
+            }
+            guard let metrics = scanBlockRows(shift: shift) else { continue }
+            let rowCount = metrics.rowYStarts.count
+            let minBandHeightPx = min(120, max(64, metrics.overlap / 4))
+            let minRows = max(8, (minBandHeightPx + Self.block - 1) / Self.block)
+            guard rowCount >= minRows else { continue }
+
+        let bestBandTexturedMin = 4
+        let minBandEvidence = max(18, maskCols * 3 / 4)
+        // 检查所有连续洁净行区间（允许偶发单个单块闪烁）
+            var bestBandEv = 0
+            var bestBandBad = 0
+            var bestBandRows = 0
+
+            var r = 0
+            while r < rowCount {
+                let isClean = metrics.rowBad[r] == 0 || (metrics.rowEvidence[r] >= 8 && metrics.rowBad[r] == 1)
+                if !isClean {
+                    r += 1
+                    continue
+                }
+                let start = r
+                var evSum = 0
+                var badSum = 0
+                var texturedRows = 0
+                while r < rowCount {
+                    let cleanNow = metrics.rowBad[r] == 0 || (metrics.rowEvidence[r] >= 8 && metrics.rowBad[r] == 1)
+                    if !cleanNow { break }
+                    evSum += metrics.rowEvidence[r]
+                    badSum += metrics.rowBad[r]
+                    if metrics.rowEvidence[r] >= 2 { texturedRows += 1 }
+                    r += 1
+                }
+                let len = r - start
+                let badRatio = evSum > 0 ? Double(badSum) / Double(evSum) : 1.0
+                if len >= minRows && texturedRows >= bestBandTexturedMin && badRatio <= 0.03 {
+                    if evSum > bestBandEv {
+                        bestBandEv = evSum
+                        bestBandBad = badSum
+                        bestBandRows = len
+                    }
+                }
+            }
+
+            guard bestBandEv >= minBandEvidence else { continue }
+
+            let score = bestBandEv - bestBandBad * 6
+            matches.append(BandMatch(
+                shift: shift,
+                bandEvidence: bestBandEv,
+                bandBad: bestBandBad,
+                score: score,
+                bandHeightPx: bestBandRows * Self.block
+            ))
+        }
+
+        guard !matches.isEmpty else { return nil }
+        matches.sort { a, b in
+            if a.score != b.score { return a.score > b.score }
+            return abs(a.shift - expectedPx) < abs(b.shift - expectedPx)
+        }
+        let best = matches[0]
+
+        // 严格防同模板卡片/重复边框错接：遍历所有其他非邻近峰值（不受中间元素顺序影响），任一接近 88% 即拒绝冒险拼接
+        if matches.contains(where: { abs($0.shift - best.shift) > 20 && Double($0.bandEvidence) >= Double(best.bandEvidence) * 0.88 }) {
+            return nil
+        }
+
+        // 严格区分「真实白框懒加载升级」与「大弹窗遮挡/跳页恰好留出一小条同背景区域」：
+        // 若在通道 1 失败的前提下通道 2 命中在位移 ~0（abs(shift) < 16），必须同时满足 isPureLazyLoadUpgradeAtZeroShift()，
+        // 否则（例如全屏/大半屏弹窗遮挡只露出一小段旧正文）绝不冒充 .stationary 吞掉，交由上层正常记为 miss 弹出恢复条！
+        if best.shift <= -16 { return .behind(-best.shift) }
+        if abs(best.shift) < 16 {
+            return isPureLazyLoadUpgradeAtZeroShift() ? .stationary : nil
+        }
+        return .shift(best.shift)
+    }
+
+    /// 计算最佳无撕裂切缝位置（返回 prev 帧坐标系下的 Y 坐标）。
+    /// - 若重叠区存在「上帧空白占位 → 当前帧实图加载」变化段，且其上方处于可安全回溯覆盖范围内，
+    ///   自动将切缝上移到变化区上方洁净行，用完整实图覆盖掉空白占位，绝不留下半白半彩断层。
+    /// - 否则在可安全范围内寻找远离变化区的连续洁净低误差行，绝不在变化区内部下刀。
+    func bestSeamAnchorInPrev(shift: Int, maxTrimInPrev: Int) -> Int {
+        let defaultMid = max(shift + 20, min(height - 20, (shift + height) / 2))
+        guard shift > 0, let metrics = scanBlockRows(shift: shift) else {
+            return defaultMid
+        }
+        let loY = max(shift + metrics.margin, height - max(20, maxTrimInPrev))
+        let hiY = height - metrics.margin
+        guard loY < hiY else { return defaultMid }
+
+        let rowCount = metrics.rowYStarts.count
+        let blockSize = Self.block
+        func prevY(at row: Int) -> Int {
+            metrics.prevOffset + metrics.rowYStarts[row] + blockSize / 2
+        }
+
+        // 1. 识别主要的变化区与「空白转实图」增量段
+        var firstDirtyRow: Int?
+        var lastDirtyRow: Int?
+        var blankToRichTotal = 0
+        for r in 0..<rowCount {
+            blankToRichTotal += metrics.rowBlankPrevBad[r]
+            if metrics.rowBad[r] > 0 {
+                if firstDirtyRow == nil { firstDirtyRow = r }
+                lastDirtyRow = r
+            }
+        }
+
+        // 2. 收集所有严格洁净（连续两行 bad == 0）的候选安全缝隙行
+        var cleanRowCandidates: [(row: Int, prevY: Int, diff: Int)] = []
+        for r in 0..<rowCount {
+            let prevClean = (r == 0 || metrics.rowBad[r - 1] == 0)
+            let nextClean = (r + 1 == rowCount || metrics.rowBad[r + 1] == 0)
+            guard metrics.rowBad[r] == 0 && prevClean && nextClean else { continue }
+            let py = prevY(at: r)
+            guard py >= loY && py <= hiY else { continue }
+            cleanRowCandidates.append((r, py, metrics.rowDiffSum[r]))
+        }
+
+        guard !cleanRowCandidates.isEmpty else {
+            return max(loY, min(hiY, defaultMid))
+        }
+
+        // 3. 若检测到明显的「白框变实图」（且变化区上方在可安全回溯覆盖范围内仍有洁净锚点）：
+        //    切缝尽量上移到变化区上方洁净带的底部附近，用新帧完整广告/图片覆盖掉已拼末尾的空白占位。
+        if blankToRichTotal >= 6, let firstDirty = firstDirtyRow {
+            let dirtyTopPrevY = metrics.prevOffset + metrics.rowYStarts[firstDirty]
+            let aboveDirty = cleanRowCandidates.filter { $0.prevY <= dirtyTopPrevY - 4 }
+            if let bestAbove = aboveDirty.max(by: { a, b in
+                if a.prevY != b.prevY { return a.prevY < b.prevY }
+                return a.diff > b.diff
+            }) {
+                return bestAbove.prevY
+            }
+            // 若变化区贴近 overlap 顶部边缘（firstDirty <= 1）导致 cleanRowCandidates 未收录，
+            // 从紧贴 tightLo 到 dirtyTopPrevY 扫描最早连续干净窄带即可安全覆盖
+            let tightLo = max(shift + 4, height - max(20, maxTrimInPrev))
+            let searchHi = min(dirtyTopPrevY - 4, hiY)
+            if firstDirty <= 1 && searchHi >= tightLo {
+                // 向上扫描一直到 tightLo，找一个从最上面 tightLo 开始就连续干净、直到突变前的最后干净行！
+                var topCleanY: Int? = nil
+                var y = tightLo
+                while y <= searchHi {
+                    if isCleanStrip(prevY: y, shift: shift) {
+                        topCleanY = y
+                        y += 4
+                    } else {
+                        break
+                    }
+                }
+                if let cleanAnchor = topCleanY {
+                    return cleanAnchor
+                }
+            }
+        }
+
+        // 4. 若变化区上方无法完整覆盖（比如广告顶部已滚出视野），只选变化区下方的洁净行，或离中点最近的最稳定洁净行
+        if let lastDirty = lastDirtyRow {
+            let dirtyBottomPrevY = metrics.prevOffset + metrics.rowYStarts[lastDirty] + blockSize
+            let belowDirty = cleanRowCandidates.filter { $0.prevY >= dirtyBottomPrevY + 4 }
+            if !belowDirty.isEmpty {
+                // 优先取靠近中点、但避开变化区的洁净带
+                let chosen = belowDirty.min { a, b in
+                    let da = abs(a.prevY - defaultMid)
+                    let db = abs(b.prevY - defaultMid)
+                    if abs(da - db) > blockSize * 2 { return da < db }
+                    return a.diff < b.diff
+                }
+                if let chosen { return chosen.prevY }
+            }
+        }
+
+        let bestGeneral = cleanRowCandidates.min { a, b in
+            let da = abs(a.prevY - defaultMid)
+            let db = abs(b.prevY - defaultMid)
+            if abs(da - db) > blockSize * 2 { return da < db }
+            return a.diff < b.diff
+        }
+        return bestGeneral?.prevY ?? max(loY, min(hiY, defaultMid))
+    }
+
+    private func isCleanStrip(prevY: Int, shift: Int) -> Bool {
+        let currY = prevY - shift
+        guard prevY >= 2, prevY + 4 <= height, currY >= 2, currY + 4 <= height else { return false }
+        var diff = 0
+        var count = 0
+        for dy in -2...2 {
+            let pr = (prevY + dy) * width
+            let cr = (currY + dy) * width
+            for x in x0..<x1 {
+                diff += abs(Int(prev[pr + x]) - Int(curr[cr + x]))
+                count += 1
+            }
+        }
+        return count > 0 && Double(diff) / Double(count) <= 6.0
+    }
+
+    /// 校验 shift=0 时是否属于纯粹的「空白占位加载出实图」（绝不把突然盖上来的深色弹窗当成懒加载升级而污染原文）
+    func isPureLazyLoadUpgradeAtZeroShift() -> Bool {
+        guard let metrics = scanBlockRows(shift: 0) else { return false }
+        var totalBad = 0
+        var totalBlankPrevBad = 0
+        for r in 0..<metrics.rowYStarts.count {
+            totalBad += metrics.rowBad[r]
+            totalBlankPrevBad += metrics.rowBlankPrevBad[r]
+        }
+        return totalBlankPrevBad >= 8 && Double(totalBlankPrevBad) >= Double(max(1, totalBad)) * 0.72
     }
 
     /// 页面内容上移 shift 像素时，重叠区里"对不上"的块数与"有内容"的块数。

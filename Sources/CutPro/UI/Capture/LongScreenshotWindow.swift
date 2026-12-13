@@ -28,11 +28,12 @@ final class LongScreenshotState: ObservableObject {
     @Published var isNearHeightLimit: Bool = false
     @Published var isAtHeightLimit: Bool = false
     @Published var isExporting: Bool = false
+    @Published var isRecoveringContinue: Bool = false
     /// 预览窗控速滚动：积压明显、正在追赶截图（显示「正在截图…」）
     @Published var isCatchingUp: Bool = false
     /// 预览窗控速滚动：页面已推不动（显示「已到底部」）
     @Published var reachedPageEnd: Bool = false
-    /// 预览窗控速滚动：缺少辅助功能权限（显示开启卡片）
+    /// 预览窗控速滚动：缺少辅助功能权限（底部展示紧凑引导条，绝不遮挡预览区）
     @Published var needsAccessibility: Bool = false
     /// 递增即通知预览区滚回最底部
     @Published var previewScrollToBottomTick: Int = 0
@@ -40,7 +41,7 @@ final class LongScreenshotState: ObservableObject {
     @Published var panelCoversTarget: Bool = false
     /// 框选区域里的滚动已被接管（在框里滚 = 在预览窗里滚）
     @Published var takeoverActive: Bool = false
-    /// 刚进入长截图时的引导提示（约 4 秒后收起）
+    /// 刚进入长截图或刚获得权限时的引导提示（约 4 秒后收起）
     @Published var showStartHint: Bool = true
     /// 已到底，但框正下方还有同一块内容没截进来
     @Published var moreContentBelow: Bool = false
@@ -48,6 +49,8 @@ final class LongScreenshotState: ObservableObject {
     @Published var autoScrollUnsupported: Bool = false
     /// 由管理器提供：停止接管框选区域里的滚动
     var onDisableTakeover: (() -> Void)?
+    /// 由管理器提供：权限实时生效后热启动框选区域滚动接管
+    var onAccessibilityGranted: (() -> Void)?
     /// 由管理器提供：预览窗当前位置（AppKit 全局坐标），用于判断是否挡住推动位置
     var ownPanelFrameProvider: (() -> CGRect?)?
     private(set) var isClosed: Bool = false
@@ -59,6 +62,9 @@ final class LongScreenshotState: ObservableObject {
     private var sliceCache: [UUID: PreviewSliceUIItem] = [:]
     private var pendingInitialCG: CGImage?
     private var loopTask: Task<Void, Never>?
+    private var startHintTask: Task<Void, Never>?
+    private var activeAppObserver: NSObjectProtocol?
+    private var lastAccessibilityPollAt: Date = .distantPast
     private var lastAppliedBorderIsAlert: Bool?
     private var sessionGeneration: UInt64 = 0
     private var pendingRestartSample: Bool = false
@@ -94,11 +100,18 @@ final class LongScreenshotState: ObservableObject {
         guard !isClosed else { return }
         isPaused = false
         installScrollActivityMonitor()
+        installActiveAppObserver()
+        lastAccessibilityPollAt = Date()
 
         loopTask = Task { @MainActor [weak self] in
             guard let self else { return }
             await self.feedInitialFrameIfNeeded()
             while !Task.isCancelled && !self.isClosed {
+                // 未开启辅助功能权限时每 0.6 秒静默复查一次（无论是否暂停），开启后立刻自动消失并热激活控速滚动
+                if self.needsAccessibility, Date().timeIntervalSince(self.lastAccessibilityPollAt) >= 0.6 {
+                    self.lastAccessibilityPollAt = Date()
+                    self.refreshAccessibilityPermission()
+                }
                 if !self.isPaused && !self.isAtHeightLimit && !self.isExporting && !self.isDriving {
                     let elapsedSinceActivity = Date().timeIntervalSince(self.lastScrollActivityAt)
                     if elapsedSinceActivity <= 0.9 && self.lastScrollDirectionDown {
@@ -122,9 +135,57 @@ final class LongScreenshotState: ObservableObject {
     private func cancelLoopResources() {
         loopTask?.cancel()
         loopTask = nil
+        startHintTask?.cancel()
+        startHintTask = nil
         if let monitor = scrollActivityMonitor {
             NSEvent.removeMonitor(monitor)
             scrollActivityMonitor = nil
+        }
+        if let observer = activeAppObserver {
+            NotificationCenter.default.removeObserver(observer)
+            activeAppObserver = nil
+        }
+    }
+
+    private func installActiveAppObserver() {
+        activeAppObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.refreshAccessibilityPermission()
+            }
+        }
+    }
+
+    /// 短暂以主题色高亮底部正常操作提示（进入会话或权限刚生效时调用）
+    func flashStartHint(durationSeconds: Double = 4.0) {
+        startHintTask?.cancel()
+        showStartHint = true
+        let nanos = UInt64(max(0.5, durationSeconds) * 1_000_000_000)
+        startHintTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: nanos)
+            guard !Task.isCancelled else { return }
+            self?.showStartHint = false
+        }
+    }
+
+    /// 静默复查辅助功能/设备控制权限；刚从无到有时自动收起底部引导并热启动框内滚动接管
+    func refreshAccessibilityPermission() {
+        guard !isClosed else { return }
+        let granted = ScrollDriver.hasPermission
+        let wasMissing = needsAccessibility
+        AppState.shared.refreshPermissions()
+        if needsAccessibility != !granted {
+            needsAccessibility = !granted
+        }
+        if granted && wasMissing {
+            onAccessibilityGranted?()
+            flashStartHint(durationSeconds: 3.5)
+        } else if !granted && takeoverActive {
+            takeoverActive = false
+            onDisableTakeover?()
         }
     }
 
@@ -139,7 +200,7 @@ final class LongScreenshotState: ObservableObject {
     }
 
     func undoLast() {
-        guard !isClosed, !isExporting else { return }
+        guard !isClosed, !isExporting, !isRecoveringContinue else { return }
         sessionGeneration &+= 1
         let targetGen = sessionGeneration
         stopDriving()
@@ -149,7 +210,57 @@ final class LongScreenshotState: ObservableObject {
             guard let self else { return }
             let snapshot = await self.stitcher.undoLastSegment()
             guard !self.isClosed, self.sessionGeneration == targetGen else { return }
+            self.isPaused = false
+            self.reachedPageEnd = false
             self.applySnapshot(snapshot, reachedLimitOverride: false)
+        }
+    }
+
+    /// 极端变化时点击「从这里继续」：抓当前纯净画面接在已拼长图末尾并清零警告，立即恢复正常滚动截图（支持随时撤销）
+    func continueFromCurrentFrame() {
+        guard !isClosed, !isExporting, !isRecoveringContinue, let displayID else { return }
+        isRecoveringContinue = true
+        sessionGeneration &+= 1
+        let targetGen = sessionGeneration
+        stopDriving()
+        pacer.invalidateEstimate()
+
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.isRecoveringContinue = false }
+            do {
+                let currentCG = try await self.captureSession.captureRegion(
+                    displayID: displayID,
+                    screenHeight: self.screenHeight,
+                    backingScale: self.backingScale,
+                    localSelectionBottomLeft: self.localSelectionRect
+                )
+                guard !self.isClosed, !self.isExporting, self.sessionGeneration == targetGen else { return }
+                let outcome = await self.stitcher.forceAppendCurrentFrame(currentCG)
+                guard !self.isClosed, !self.isExporting, self.sessionGeneration == targetGen else { return }
+                let snapshot = await self.stitcher.snapshotState()
+                guard !self.isClosed, !self.isExporting, self.sessionGeneration == targetGen else { return }
+                self.isPaused = false
+                self.isDisconnectedWarning = false
+                self.reachedPageEnd = false
+                self.moreContentBelow = false
+                self.autoScrollUnsupported = false
+                self.pacer = Self.makePacer(selection: self.localSelectionRect, scale: self.backingScale)
+                self.scrollRectInFrame = snapshot.scrollRectInFrame
+                self.pacer.updateViewport(heightPx: Int(snapshot.scrollRectInFrame.height))
+                self.pacer.invalidateEstimate()
+                if case .reachedMaxHeight = outcome {
+                    self.applySnapshot(snapshot, reachedLimitOverride: true)
+                } else {
+                    self.applySnapshot(snapshot, reachedLimitOverride: nil)
+                }
+                self.previewScrollToBottomTick &+= 1
+                self.onAccessibilityGranted?()
+            } catch {
+                if !self.isClosed, !self.isExporting, self.sessionGeneration == targetGen {
+                    AppState.shared.showToast("当前画面抓拍失败，请再试一次")
+                }
+            }
         }
     }
 
@@ -191,7 +302,8 @@ final class LongScreenshotState: ObservableObject {
 
     /// 导出时在后台线程一次性完成 1:1 高清长图合成与无损 PNG 编码，避免阻塞界面
     func exportFinalArtifacts() async -> (nsImage: NSImage, pngData: Data)? {
-        guard !isExporting else { return nil }
+        guard !isExporting, !isRecoveringContinue else { return nil }
+        sessionGeneration &+= 1
         isExporting = true
         defer { isExporting = false }
         stopDriving()
@@ -239,8 +351,11 @@ final class LongScreenshotState: ObservableObject {
         // 往上滚：只在预览里回看，页面不动
         guard deltaY < 0 else { return false }
         guard !isClosed, !isExporting, !isPaused, !isAtHeightLimit else { return false }
+        if needsAccessibility {
+            refreshAccessibilityPermission()
+        }
         guard ScrollDriver.hasPermission else {
-            // 只提示开启，不拦截：用户仍可在预览里上下浏览
+            // 只在底部引导开启，不拦截：用户仍可在预览里上下浏览
             needsAccessibility = true
             return false
         }
@@ -266,15 +381,19 @@ final class LongScreenshotState: ObservableObject {
         guard !isClosed, !isExporting, !isPaused, !isAtHeightLimit else { return false }
         if deltaY > 0 {
             // 往上滚：平时和预览窗一致，只回看、页面不动；
-            // 漏截了时放行，让用户直接在框里往回滚接上断点（往下滚仍由 CutPro 控速推动，避免一甩又断）
+            // 暂未自动接上时放行，让用户直接在框里往回滚接上断点（往下滚仍由 CutPro 控速推动，避免一甩又断）
             return !isDisconnectedWarning
         }
         return handlePanelScroll(deltaY: deltaY, isPrecise: isPrecise)
     }
 
     func requestAccessibility() {
-        PermissionService.requestAccessibilityPermission()
-        PermissionService.openAccessibilitySettings()
+        AppState.shared.requestAccessibilityPermissionFromGuide()
+        refreshAccessibilityPermission()
+    }
+
+    func resetStaleAccessibility() {
+        AppState.shared.resetStaleAccessibilityPermissionFromGuide()
     }
 
     private func stopDriving() {
@@ -320,7 +439,7 @@ final class LongScreenshotState: ObservableObject {
             let target = driveTargetPoint
             let command = pacer.nextCommand()
             guard ScrollDriver.scroll(pixels: command, at: target) else {
-                needsAccessibility = !ScrollDriver.hasPermission
+                refreshAccessibilityPermission()
                 pacer.cancelPending()
                 break
             }
@@ -570,7 +689,7 @@ final class LongScreenshotState: ObservableObject {
                 case .behind, .stationary:
                     break
                 case .missedOverlap(let consecutiveMisses):
-                    isDisconnectedWarning = consecutiveMisses >= 3
+                    isDisconnectedWarning = consecutiveMisses >= 4
                     syncBorderColorIfNeeded()
                 case .reachedMaxHeight:
                     let snapshot = await stitcher.snapshotState()
@@ -620,7 +739,7 @@ final class LongScreenshotState: ObservableObject {
         self.pixelWidth = snapshot.totalWidth
         self.pixelHeight = snapshot.totalHeight
         self.segmentCount = snapshot.segmentCount
-        self.isDisconnectedWarning = snapshot.consecutiveMissCount >= 3
+        self.isDisconnectedWarning = snapshot.consecutiveMissCount >= 4
 
         let reachedLimit = reachedLimitOverride ?? (snapshot.totalHeight >= LongImageStitcher.maxPixelHeight)
         self.isAtHeightLimit = reachedLimit
@@ -711,6 +830,10 @@ final class LongScreenshotManager {
     private var borderWindow: PassthroughBorderWindow?
     private var previewPanel: LongScreenshotPanel?
     private var state: LongScreenshotState?
+    private var activeSelectionAppKitFrame: CGRect?
+    /// 会话建立瞬间预先捕获的被截图应用 PID，防止开启权限时弹出的「系统设置」窗口挡住选区中心导致热安装锁错目标窗口
+    private var activeTargetPID: pid_t?
+    private var takeoverRetryTask: Task<Void, Never>?
     /// 预览窗滚轮接管：向下滚由 CutPro 控速推动页面截图，向上滚只回看预览
     private var panelScrollMonitor: Any?
     /// 框选区域里的滚动接管（需辅助功能权限）
@@ -784,13 +907,17 @@ final class LongScreenshotManager {
         panel.onClosePanel = { [weak self] in self?.stopAndClose() }
 
         self.previewPanel = panel
+        self.activeSelectionAppKitFrame = appKitFrame
+        let initialCenter = ScrollDriver.eventPoint(fromAppKitGlobal: CGPoint(x: appKitFrame.midX, y: appKitFrame.midY))
+        self.activeTargetPID = Self.ownerPIDOfWindow(at: initialCenter)
         panel.orderFrontRegardless()
         installPanelScrollMonitor()
-        installScrollTakeover(selectionAppKitFrame: appKitFrame, state: sessionState)
+        configureAccessibilityAndTakeover(selectionAppKitFrame: appKitFrame, state: sessionState)
         sessionState.startLoop()
-        Task { @MainActor [weak sessionState] in
-            try? await Task.sleep(nanoseconds: 4_000_000_000)
-            sessionState?.showStartHint = false
+        if !sessionState.needsAccessibility {
+            sessionState.flashStartHint(durationSeconds: 4.0)
+        } else {
+            sessionState.showStartHint = false
         }
     }
 
@@ -811,13 +938,44 @@ final class LongScreenshotManager {
         }
     }
 
-    private func installScrollTakeover(selectionAppKitFrame: CGRect, state: LongScreenshotState) {
+    private func configureAccessibilityAndTakeover(selectionAppKitFrame: CGRect, state: LongScreenshotState) {
+        state.onDisableTakeover = { [weak self] in
+            self?.takeoverRetryTask?.cancel()
+            self?.takeoverRetryTask = nil
+            self?.scrollTakeover?.stop()
+            self?.scrollTakeover = nil
+        }
+        state.onAccessibilityGranted = { [weak self, weak state] in
+            guard let self, let state, self.state === state, !state.isClosed,
+                  let frame = self.activeSelectionAppKitFrame else { return }
+            self.installScrollTakeoverIfNeeded(selectionAppKitFrame: frame, state: state, allowRetryOnTransientFailure: true)
+        }
+        AppState.shared.refreshPermissions()
+        let hasPermission = ScrollDriver.hasPermission
+        state.needsAccessibility = !hasPermission
+        if hasPermission {
+            installScrollTakeoverIfNeeded(selectionAppKitFrame: selectionAppKitFrame, state: state, allowRetryOnTransientFailure: false)
+        } else {
+            state.takeoverActive = false
+        }
+    }
+
+    private func installScrollTakeoverIfNeeded(
+        selectionAppKitFrame: CGRect,
+        state: LongScreenshotState,
+        allowRetryOnTransientFailure: Bool
+    ) {
+        guard scrollTakeover == nil, !state.isClosed, !state.autoScrollUnsupported, ScrollDriver.hasPermission else {
+            state.takeoverActive = scrollTakeover != nil
+            return
+        }
         let topLeft = ScrollDriver.eventPoint(fromAppKitGlobal: CGPoint(x: selectionAppKitFrame.minX, y: selectionAppKitFrame.maxY))
         let region = CGRect(origin: topLeft, size: selectionAppKitFrame.size)
         let center = ScrollDriver.eventPoint(fromAppKitGlobal: CGPoint(x: selectionAppKitFrame.midX, y: selectionAppKitFrame.midY))
+        let resolvedTargetPID = activeTargetPID ?? Self.ownerPIDOfWindow(at: center)
         scrollTakeover = ScrollTakeover(
             region: region,
-            targetPID: Self.ownerPIDOfWindow(at: center),
+            targetPID: resolvedTargetPID,
             excludedRect: { [weak self] in
                 MainActor.assumeIsolated {
                     guard let frame = self?.previewPanel?.frame else { return nil }
@@ -831,16 +989,24 @@ final class LongScreenshotManager {
                 }
             }
         )
-        scrollTakeover?.onGiveUp = { [weak state] in
-            MainActor.assumeIsolated { state?.takeoverActive = false }
-        }
-        state.onDisableTakeover = { [weak self] in
-            self?.scrollTakeover?.stop()
-            self?.scrollTakeover = nil
+        scrollTakeover?.onGiveUp = { [weak self, weak state] in
+            MainActor.assumeIsolated {
+                self?.scrollTakeover = nil
+                state?.takeoverActive = false
+            }
         }
         state.takeoverActive = scrollTakeover != nil
-        // 没有权限时无法接管：一开始就显示开启卡片（老方式直接在框里滚仍可用）
-        state.needsAccessibility = !ScrollDriver.hasPermission
+        // macOS 刚打开权限开关的瞬间偶发 CGEvent.tapCreate 尚未放行，延迟 0.35 秒兜底补装一次
+        if scrollTakeover == nil && allowRetryOnTransientFailure {
+            takeoverRetryTask?.cancel()
+            takeoverRetryTask = Task { @MainActor [weak self, weak state] in
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled, let self, let state, self.state === state,
+                      !state.isClosed, self.scrollTakeover == nil,
+                      let frame = self.activeSelectionAppKitFrame else { return }
+                self.installScrollTakeoverIfNeeded(selectionAppKitFrame: frame, state: state, allowRetryOnTransientFailure: false)
+            }
+        }
     }
 
     /// 事件坐标处最上层的普通窗口（排除 CutPro 自己）所属进程
@@ -859,8 +1025,12 @@ final class LongScreenshotManager {
     }
 
     func stopAndClose() {
+        takeoverRetryTask?.cancel()
+        takeoverRetryTask = nil
         scrollTakeover?.stop()
         scrollTakeover = nil
+        activeSelectionAppKitFrame = nil
+        activeTargetPID = nil
         if let monitor = panelScrollMonitor {
             NSEvent.removeMonitor(monitor)
             panelScrollMonitor = nil
@@ -876,7 +1046,7 @@ final class LongScreenshotManager {
     }
 
     private func finishWithCopy() {
-        guard let session = state, !session.isClosed, !session.isExporting else { return }
+        guard let session = state, !session.isClosed, !session.isExporting, !session.isRecoveringContinue else { return }
         Task { @MainActor [weak self] in
             guard let self else { return }
             guard let artifacts = await session.exportFinalArtifacts() else {
@@ -895,7 +1065,7 @@ final class LongScreenshotManager {
     }
 
     private func finishWithPin() {
-        guard let session = state, !session.isClosed, !session.isExporting else { return }
+        guard let session = state, !session.isClosed, !session.isExporting, !session.isRecoveringContinue else { return }
         Task { @MainActor [weak self] in
             guard let self else { return }
             guard let artifacts = await session.exportFinalArtifacts() else {
@@ -910,7 +1080,7 @@ final class LongScreenshotManager {
     }
 
     private func finishWithSave() {
-        guard let session = state, !session.isClosed, !session.isExporting else { return }
+        guard let session = state, !session.isClosed, !session.isExporting, !session.isRecoveringContinue else { return }
         let wasPausedBeforeSave = session.isPaused
         session.isPaused = true
 
@@ -1026,13 +1196,8 @@ private struct LongScreenshotPreviewView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay {
-                if state.needsAccessibility {
-                    accessibilityCard(theme: theme)
-                }
-            }
 
-            // 分级滚动状态与极限护栏提示条
+            // 分级滚动状态与极限护栏提示条（未开权限时无缝切为底部紧凑引导条，不遮挡预览画面）
             statusBanner(theme: theme)
 
             Divider().overlay(Color.white.opacity(0.10))
@@ -1063,8 +1228,8 @@ private struct LongScreenshotPreviewView: View {
 
                 Spacer()
 
-                barBtn(icon: "pin", tip: "贴到桌面", disabled: state.isExporting, action: onPin)
-                barBtn(icon: "square.and.arrow.down", tip: "保存 PNG", disabled: state.isExporting, action: onSave)
+                barBtn(icon: "pin", tip: "贴到桌面", disabled: state.isExporting || state.isRecoveringContinue, action: onPin)
+                barBtn(icon: "square.and.arrow.down", tip: "保存 PNG", disabled: state.isExporting || state.isRecoveringContinue, action: onSave)
                 barBtn(icon: "xmark", tip: "取消 ESC", disabled: state.isExporting, action: onCancel)
 
                 Button(action: onCopy) {
@@ -1072,11 +1237,11 @@ private struct LongScreenshotPreviewView: View {
                         .font(.system(size: 12.5, weight: .bold))
                         .foregroundColor(theme.primaryForegroundColor)
                         .frame(width: 30, height: 26)
-                        .background(state.isExporting ? theme.primaryColor.opacity(0.45) : theme.primaryColor)
+                        .background((state.isExporting || state.isRecoveringContinue) ? theme.primaryColor.opacity(0.45) : theme.primaryColor)
                         .cornerRadius(7)
                 }
                 .buttonStyle(.plain)
-                .disabled(state.isExporting)
+                .disabled(state.isExporting || state.isRecoveringContinue)
                 .help("完成并复制长图")
             }
             .padding(.horizontal, 10)
@@ -1132,24 +1297,88 @@ private struct LongScreenshotPreviewView: View {
             .padding(.vertical, 7)
             .background(Color.orange.opacity(0.14))
         } else if state.isDisconnectedWarning {
-            HStack(alignment: .top, spacing: 6) {
-                Image(systemName: "arrow.uturn.up.circle.fill")
-                    .font(.system(size: 11))
-                    .foregroundColor(.orange)
-                    .padding(.top, 1)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("漏截了，在框里往回滚一点会自动接上")
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.circle.fill")
+                        .font(.system(size: 11))
+                        .foregroundColor(.orange)
+                    Text("画面变化较大，暂未自动接上")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.orange)
-                    Text("接上后可继续在这里或框里往下滚")
-                        .font(.system(size: 10))
-                        .foregroundColor(.white.opacity(0.62))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
                 }
+                HStack(spacing: 6) {
+                    Text("关弹窗或回滚可恢复")
+                        .font(.system(size: 9.5))
+                        .foregroundColor(.white.opacity(0.56))
+                        .lineLimit(1)
+                    Spacer(minLength: 2)
+                    if state.segmentCount > 1 {
+                        Button {
+                            state.undoLast()
+                        } label: {
+                            Text("撤回上一段")
+                                .font(.system(size: 10, weight: .medium))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .foregroundColor(.white.opacity(0.90))
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3.5)
+                                .background(Color.white.opacity(0.12))
+                                .cornerRadius(5)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(state.isExporting || state.isRecoveringContinue)
+                    }
+                    Button {
+                        state.continueFromCurrentFrame()
+                    } label: {
+                        Text(state.isRecoveringContinue ? "续接中…" : "从这里继续")
+                            .font(.system(size: 10, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .foregroundColor(theme.primaryForegroundColor)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3.5)
+                            .background(theme.primaryColor)
+                            .cornerRadius(5)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(state.isExporting || state.isRecoveringContinue)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.orange.opacity(0.14))
+        } else if state.isPaused {
+            HStack(spacing: 6) {
+                Image(systemName: "pause.circle")
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange)
+                Text("已暂停拼接")
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.75))
                 Spacer()
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Color.orange.opacity(0.14))
+            .padding(.vertical, 7)
+            .background(Color.white.opacity(0.04))
+        } else if state.isNearHeightLimit {
+            HStack(spacing: 6) {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange.opacity(0.92))
+                Text("即将达到长图上限，建议适时完成")
+                    .font(.system(size: 11))
+                    .foregroundColor(.orange.opacity(0.92))
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.orange.opacity(0.08))
+        } else if state.needsAccessibility {
+            accessibilityBanner(theme: theme)
         } else if state.autoScrollUnsupported {
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "hand.draw")
@@ -1180,32 +1409,6 @@ private struct LongScreenshotPreviewView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
             .background(Color.white.opacity(0.06))
-        } else if state.isPaused {
-            HStack(spacing: 6) {
-                Image(systemName: "pause.circle")
-                    .font(.system(size: 11))
-                    .foregroundColor(.orange)
-                Text("已暂停拼接")
-                    .font(.system(size: 11))
-                    .foregroundColor(.white.opacity(0.75))
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Color.white.opacity(0.04))
-        } else if state.isNearHeightLimit {
-            HStack(spacing: 6) {
-                Image(systemName: "info.circle")
-                    .font(.system(size: 11))
-                    .foregroundColor(.orange.opacity(0.92))
-                Text("即将达到长图上限，建议适时完成")
-                    .font(.system(size: 11))
-                    .foregroundColor(.orange.opacity(0.92))
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 7)
-            .background(Color.orange.opacity(0.08))
         } else if state.reachedPageEnd && state.moreContentBelow {
             HStack(alignment: .top, spacing: 6) {
                 Image(systemName: "arrow.down.to.line")
@@ -1255,38 +1458,144 @@ private struct LongScreenshotPreviewView: View {
         }
     }
 
-    /// 缺少辅助功能权限时浮在预览区中间的开启卡片（老方式直接滚网页仍可用）
-    private func accessibilityCard(theme: BrandTheme) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: "hand.point.up.left")
-                .font(.system(size: 20, weight: .light))
-                .foregroundColor(theme.softTextColor)
-            Text("开启辅助功能后，\n在这里滚动即可自动截图")
-                .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.white.opacity(0.9))
-                .multilineTextAlignment(.center)
-            Text("开启前可在右侧框里慢慢滚动")
-                .font(.system(size: 10))
-                .foregroundColor(.white.opacity(0.55))
-            Button {
-                state.requestAccessibility()
-            } label: {
-                Text("去开启")
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundColor(theme.primaryForegroundColor)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 5)
-                    .background(theme.primaryColor)
-                    .cornerRadius(7)
+    /// 缺少辅助功能 / 设备控制权限时的底部紧凑引导条（绝不遮挡预览区，权限生效后自动切回正常态）
+    @ViewBuilder
+    private func accessibilityBanner(theme: BrandTheme) -> some View {
+        let guide = appState.accessibilityPermissionGuide
+        let copy = AccessibilityGuideCopy.longScreenshotBanner(stage: guide.stage)
+
+        switch guide.stage {
+        case .initial:
+            HStack(spacing: 8) {
+                Image(systemName: "hand.draw")
+                    .font(.system(size: 11.5))
+                    .foregroundColor(theme.softTextColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(copy.title)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.white.opacity(0.92))
+                        .lineLimit(1)
+                    Text(copy.subtitle)
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.56))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Button {
+                    state.requestAccessibility()
+                } label: {
+                    Text("去开启")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(theme.primaryForegroundColor)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(theme.primaryColor)
+                        .cornerRadius(6)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.white.opacity(0.06))
+
+        case .awaitingEnable:
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(theme.softTextColor)
+                    Text(copy.title)
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundColor(.white.opacity(0.92))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.86)
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 8) {
+                    Text(copy.subtitle)
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.50))
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Button {
+                        state.resetStaleAccessibility()
+                    } label: {
+                        Text(guide.isResetting ? "清理中…" : "已开无效？")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundColor(theme.softTextColor)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(guide.isResetting)
+                    .help("仅清理\(PermissionService.accessibilityShortName())旧记录（不影响录屏权限）并重新开启")
+
+                    Button {
+                        state.requestAccessibility()
+                    } label: {
+                        Text("系统设置")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundColor(.white.opacity(0.90))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3.5)
+                            .background(Color.white.opacity(0.12))
+                            .cornerRadius(5.5)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.white.opacity(0.06))
+
+        case .afterReset:
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(.orange)
+                    Text(copy.title)
+                        .font(.system(size: 10.5, weight: .medium))
+                        .foregroundColor(.white.opacity(0.92))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.88)
+                    Spacer(minLength: 0)
+                }
+                HStack(spacing: 8) {
+                    Text(copy.subtitle)
+                        .font(.system(size: 10))
+                        .foregroundColor(.white.opacity(0.50))
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Button {
+                        PermissionService.openAccessibilitySettings()
+                    } label: {
+                        Text("系统设置")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundColor(.white.opacity(0.88))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3.5)
+                            .background(Color.white.opacity(0.12))
+                            .cornerRadius(5.5)
+                    }
+                    .buttonStyle(.plain)
+
+                    Button {
+                        PermissionService.relaunchApp()
+                    } label: {
+                        Text("重启生效")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundColor(theme.primaryForegroundColor)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3.5)
+                            .background(theme.primaryColor)
+                            .cornerRadius(5.5)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Color.orange.opacity(0.10))
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .background(Color.black.opacity(0.78))
-        .cornerRadius(10)
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.white.opacity(0.12), lineWidth: 1))
-        .padding(14)
     }
 
     private func barBtn(icon: String, tip: String, disabled: Bool = false, action: @escaping () -> Void) -> some View {

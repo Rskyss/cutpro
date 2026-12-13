@@ -150,7 +150,7 @@ final class SettingsWindowManager {
         }
 
         let win = SettingsPanelWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 460, height: 678),
+            contentRect: NSRect(x: 0, y: 0, width: 460, height: 724),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -218,7 +218,7 @@ struct SettingsView: View {
     @State private var showAPIKey = false
     @State private var dismissedInstallerBanner = false
 
-    /// 仅在尚未获得屏幕录制权限时静默轮询检测
+    /// 仅在尚未获得屏幕录制或辅助功能权限时静默轮询检测
     private let permissionTimer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -301,6 +301,10 @@ struct SettingsView: View {
                     Divider().padding(.leading, 16)
 
                     screenPermissionSection(theme: theme)
+
+                    Divider().padding(.leading, 16)
+
+                    accessibilityPermissionSection(theme: theme)
 
                     Divider().padding(.leading, 16)
 
@@ -407,10 +411,11 @@ struct SettingsView: View {
             .padding(.horizontal, 22)
             .padding(.vertical, 18)
         }
-        .frame(width: 460, height: 678)
+        .frame(width: 460, height: 724)
         .background(Color(nsColor: .windowBackgroundColor))
         .onReceive(permissionTimer) { _ in
-            if !appState.hasScreenPermission {
+            guard SettingsWindowManager.shared.currentWindow()?.isVisible == true else { return }
+            if !appState.hasScreenPermission || !appState.hasAccessibilityPermission {
                 appState.refreshPermissions()
             }
         }
@@ -528,6 +533,87 @@ struct SettingsView: View {
                     .controlSize(.small)
                     .buttonStyle(.borderedProminent)
                     .tint(theme.lightSurfacePrimaryColor)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 54)
+        }
+    }
+
+    /// 辅助功能 / 设备控制权限单行原地切换区（与屏幕录制权限保持完全一致的极简单行风格）
+    @ViewBuilder
+    private func accessibilityPermissionSection(theme: BrandTheme) -> some View {
+        let rowTitle = PermissionService.accessibilityPermissionRowTitle()
+        if appState.hasAccessibilityPermission {
+            HStack {
+                Text(rowTitle)
+                    .font(.system(size: 13))
+                Spacer()
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(.green)
+                    Text("已开启")
+                        .font(.system(size: 12.5))
+                        .foregroundColor(.secondary)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 44)
+        } else {
+            let guide = appState.accessibilityPermissionGuide
+            let subtitle: String = {
+                switch guide.stage {
+                case .initial:        return "长截图控速滚动"
+                case .awaitingEnable: return "打开开关即生效"
+                case .afterReset:     return "重开开关，未生效点重启"
+                }
+            }()
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(rowTitle)
+                        .font(.system(size: 13))
+                    Text(subtitle)
+                        .font(.system(size: 11.5))
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+                if guide.stage == .afterReset {
+                    Button("系统设置") {
+                        PermissionService.openAccessibilitySettings()
+                    }
+                    .controlSize(.small)
+                    Button("重启生效") {
+                        PermissionService.relaunchApp()
+                    }
+                    .controlSize(.small)
+                    .buttonStyle(.borderedProminent)
+                    .tint(theme.lightSurfacePrimaryColor)
+                } else {
+                    Button(guide.isResetting ? "清理中…" : "已开无效？") {
+                        appState.resetStaleAccessibilityPermissionFromGuide()
+                    }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(theme.lightSurfacePrimaryColor)
+                    .disabled(guide.isResetting)
+                    .help("仅清除旧记录（不影响录屏权限）并重新开启")
+
+                    if guide.stage == .awaitingEnable {
+                        Button("系统设置") {
+                            appState.requestAccessibilityPermissionFromGuide()
+                        }
+                        .controlSize(.small)
+                        .buttonStyle(.borderedProminent)
+                        .tint(theme.lightSurfacePrimaryColor)
+                    } else {
+                        Button("前往开启") {
+                            appState.requestAccessibilityPermissionFromGuide()
+                        }
+                        .controlSize(.small)
+                        .buttonStyle(.borderedProminent)
+                        .tint(theme.lightSurfacePrimaryColor)
+                    }
                 }
             }
             .padding(.horizontal, 16)

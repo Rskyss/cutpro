@@ -2,15 +2,15 @@
 
 # CutPro
 
-**为 macOS 精心打造的原生截图与视觉效率工具（双芯片通用安装包仅 3.4 MB）**
+**为 macOS 精心打造的原生截图与视觉效率工具（双芯片通用安装包仅 3.9 MB）**
 
 免费开源的 macOS 原生 PixPin / Snipaste 替代方案 —— 纯 Swift 原生构建，告别 Electron 臃肿
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**直接下载 DMG (v0.2.5)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.5/CutPro-v0.2.5-macOS.dmg) · [**更新记录**](CHANGELOG.md)
+[**English**](README.md) · [**简体中文**](README_CN.md) · [**直接下载 DMG (v0.2.6)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.6/CutPro-v0.2.6-macOS.dmg) · [**更新记录**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-纯原生开发-6366F1?style=flat-square&logo=swift&logoColor=white)
-![Size](https://img.shields.io/badge/通用包体积-3.4%20MB-0EA5E9?style=flat-square)
+![Size](https://img.shields.io/badge/通用包体积-3.9%20MB-0EA5E9?style=flat-square)
 ![Offline](https://img.shields.io/badge/核心功能-100%25%20离线免费-10B981?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)
 
@@ -35,7 +35,7 @@
 
 ### 方式一：直接下载安装（推荐 · 同时支持 M 系列与 Intel 芯片 Mac）
 
-1. 点击下载 [**CutPro-v0.2.5-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.5/CutPro-v0.2.5-macOS.dmg)（双芯片通用版约 **3.4 MB**，M 系列与 Intel Mac 通用）。
+1. 点击下载 [**CutPro-v0.2.6-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.6/CutPro-v0.2.6-macOS.dmg)（双芯片通用版约 **3.9 MB**，M 系列与 Intel Mac 通用）。
 2. 双击打开后，**务必先将 CutPro 拖入右侧 Applications（应用程序）** 文件夹再打开（直接从安装包里运行会弹出提醒且导致权限无法留存）。
 3. **首次打开提示**：由于开源项目未购买苹果公证证书，如果 macOS 提示“无法打开”或“已损坏”，在终端运行一次以下命令即可正常打开：
    ```bash
@@ -75,7 +75,7 @@ cd cutpro
 - **取消操作**：按 `Esc` 或右键单击
 - **单步删除**：点垃圾桶图标或按 `Delete`（有选中标注时只删选中的那一条，没选中时一步一步删掉最近一步；也支持 `⌘ Z`）
 - **标注工具快捷键**：`R` 矩形 · `O` 圆形 · `A` 箭头 · `P` 画笔 · `M` 马赛克 · `T` 文字 · `N` 序号笔
-- **长截图小技巧**：直接单击整个窗口框选（推荐），在左侧预览窗或框选区内向下滚动，CutPro 会按截得过来的速度稳步跟上；遇到「漏截了」往回滚一点即可自动接回
+- **长截图小技巧**：直接单击整个窗口框选（推荐），在左侧预览窗或框选区内向下滚动，CutPro 会按截得过来的速度稳步跟上；网页懒加载图片或广告会自动无损覆盖拼接，偶遇大弹窗遮挡可关弹窗自动恢复或点「从这里继续」
 
 ---
 
@@ -95,7 +95,7 @@ cd cutpro
 
 ## 设计理念
 
-- **纯原生，轻快到底**：100% Swift + AppKit + SwiftUI 原生构建，无 Electron 臃肿体积，双芯片通用安装包仅 3.5 MB，常驻后台几乎零感知，并内置应用内一键自动更新。
+- **纯原生，轻快到底**：100% Swift + AppKit + SwiftUI 原生构建，无 Electron 臃肿体积，双芯片通用安装包仅 3.9 MB，常驻后台几乎零感知，并内置应用内一键自动更新。
 - **所见即所得**：截图不隐藏桌面窗口，拖动选区时工具栏自动隐去、停稳后再浮现，把视野完整留给屏幕内容。
 - **克制且顺手**：统一单色线性图标、5 款强调色随心切换、原生适配多显示器与刘海屏，拒绝多余弹窗与干扰文案。
 - **隐私边界清晰**：高频核心功能全部本地离线完成；仅在你主动点击「翻译」或「问 AI」时，才会将当前截图发往你自己配置的接口。

@@ -514,6 +514,7 @@ final class AppState: ObservableObject {
     @Published var isRunningFromInstaller: Bool = PermissionService.isRunningFromInstaller
     @Published var screenPermissionGuideStage: ScreenPermissionGuideStage = .initial
     @Published var isResettingScreenPermission: Bool = false
+    @Published var accessibilityPermissionGuide = AccessibilityPermissionGuideState(hasPermission: false)
     /// 当实际抓屏被系统拒绝时锁存，防止 CGPreflightScreenCaptureAccess 假阳性把状态刷回已开启
     private var isScreenPermissionDeniedConfirmed: Bool = false
     private var activeObserver: NSObjectProtocol?
@@ -606,7 +607,10 @@ final class AppState: ObservableObject {
         if aiAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && AIService.hasBundledLocalKey && !isAIReady {
             verifyAIConnection()
         }
-        refreshPermissions()
+        let initialAX = PermissionService.hasAccessibilityPermission()
+        self.hasAccessibilityPermission = initialAX
+        self.accessibilityPermissionGuide = AccessibilityPermissionGuideState(hasPermission: initialAX)
+        refreshPermissions(notifyHotkeyIfNeeded: false)
         // 应用切回前台时自动静默核对权限与安装路径状态（不触发系统弹窗）
         activeObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification,
@@ -700,17 +704,77 @@ final class AppState: ObservableObject {
         return try? JSONDecoder().decode(ShortcutCombo.self, from: data)
     }
 
-    func refreshPermissions() {
+    func refreshPermissions(notifyHotkeyIfNeeded: Bool = true) {
+        let nextScreenPerm: Bool
         if isScreenPermissionDeniedConfirmed {
-            hasScreenPermission = false
+            nextScreenPerm = false
         } else {
-            hasScreenPermission = PermissionService.hasScreenRecordingPermission()
-            if hasScreenPermission && !isResettingScreenPermission {
+            nextScreenPerm = PermissionService.hasScreenRecordingPermission()
+            if nextScreenPerm && !isResettingScreenPermission && screenPermissionGuideStage != .initial {
                 screenPermissionGuideStage = .initial
             }
         }
-        hasAccessibilityPermission = PermissionService.hasAccessibilityPermission()
-        isRunningFromInstaller = PermissionService.isRunningFromInstaller
+        if hasScreenPermission != nextScreenPerm {
+            hasScreenPermission = nextScreenPerm
+        }
+
+        let axGranted = PermissionService.hasAccessibilityPermission()
+        if hasAccessibilityPermission != axGranted {
+            hasAccessibilityPermission = axGranted
+        }
+        var nextGuide = accessibilityPermissionGuide
+        let axBecameGranted = nextGuide.syncPermission(axGranted)
+        if accessibilityPermissionGuide != nextGuide {
+            accessibilityPermissionGuide = nextGuide
+        }
+        if notifyHotkeyIfNeeded && axBecameGranted && !GlobalHotkeyService.shared.isRecordingShortcut {
+            GlobalHotkeyService.shared.reloadFromAppState()
+        }
+
+        let runningFromInstaller = PermissionService.isRunningFromInstaller
+        if isRunningFromInstaller != runningFromInstaller {
+            isRunningFromInstaller = runningFromInstaller
+        }
+    }
+
+    /// 引导用户开启「辅助功能 / 设备控制」权限（供设置页与长截图统一复用）
+    func requestAccessibilityPermissionFromGuide() {
+        // 首次触发时向系统发起一次登记，确保 CutPro 出现在系统开关列表里；后续再次点「系统设置」直接直达页面不再重复弹窗
+        if accessibilityPermissionGuide.stage == .initial {
+            PermissionService.requestAccessibilityPermission()
+        }
+        PermissionService.openAccessibilitySettings()
+        refreshPermissions()
+        if !hasAccessibilityPermission {
+            accessibilityPermissionGuide.markRequestedOpen()
+        }
+    }
+
+    /// 一键清理「辅助功能 / 设备控制」旧签名残留记录并引导重开（绝不影响屏幕录制权限）
+    func resetStaleAccessibilityPermissionFromGuide() {
+        guard !accessibilityPermissionGuide.isResetting else { return }
+        accessibilityPermissionGuide.beginReset()
+        PermissionService.resetStaleAccessibilityPermissionAndPrompt { [weak self] succeeded in
+            guard let self else { return }
+            let grantedNow = PermissionService.hasAccessibilityPermission()
+            if self.hasAccessibilityPermission != grantedNow {
+                self.hasAccessibilityPermission = grantedNow
+            }
+            self.accessibilityPermissionGuide.finishReset(grantedNow: grantedNow)
+            if grantedNow {
+                if !GlobalHotkeyService.shared.isRecordingShortcut {
+                    GlobalHotkeyService.shared.reloadFromAppState()
+                }
+                self.showToast("已开启\(PermissionService.accessibilityShortName())权限")
+            } else {
+                let settingName = PermissionService.accessibilitySettingDisplayName()
+                self.showToast(
+                    succeeded
+                    ? "已清理旧记录，请在「\(settingName)」重开开关"
+                    : "已打开「\(settingName)」，请删除旧项并重开开关"
+                )
+            }
+        }
     }
 
     /// 当实际抓屏被系统拒绝时，锁存未生效状态以便在设置页展示引导与修复入口

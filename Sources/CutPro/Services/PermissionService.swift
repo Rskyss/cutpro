@@ -3,8 +3,114 @@ import ApplicationServices
 import CoreGraphics
 import ScreenCaptureKit
 
+/// 辅助功能（macOS 27 起称「设备控制和数据访问」）权限引导阶段
+enum AccessibilityPermissionGuideStage: Equatable {
+    /// 未授权初始态：仅展示「去开启」，保持界面干净
+    case initial
+    /// 已点过「去开启」但切回仍未生效：自动露出「已开无效？」一键自救
+    case awaitingEnable
+    /// 已执行单清旧记录并重新跳去系统设置：实时等待生效，同时提供「重启生效」兜底
+    case afterReset
+}
+
+/// 辅助功能权限引导纯逻辑状态机（供长截图预览窗与设置页共享同一套口径）
+struct AccessibilityPermissionGuideState: Equatable {
+    private(set) var hasPermission: Bool
+    private(set) var stage: AccessibilityPermissionGuideStage = .initial
+    private(set) var isResetting: Bool = false
+
+    init(hasPermission: Bool) {
+        self.hasPermission = hasPermission
+    }
+
+    /// 同步最新系统权限结果；仅在从「未授权」变为「已授权」的瞬间返回 true
+    @discardableResult
+    mutating func syncPermission(_ granted: Bool) -> Bool {
+        let becameGranted = !hasPermission && granted
+        hasPermission = granted
+        if granted && !isResetting {
+            stage = .initial
+        }
+        return becameGranted
+    }
+
+    /// 用户点击「去开启 / 系统设置」：从未点过态进入等待生效态（已清理后保持兜底态不倒退）
+    mutating func markRequestedOpen() {
+        guard !hasPermission else { return }
+        if stage == .initial {
+            stage = .awaitingEnable
+        }
+    }
+
+    /// 开始清理旧签名残留记录
+    mutating func beginReset() {
+        isResetting = true
+    }
+
+    /// 清理完成：若已实时生效则归位，否则切入「重开开关 / 可重启兜底」态
+    mutating func finishReset(grantedNow: Bool) {
+        isResetting = false
+        hasPermission = grantedNow
+        stage = grantedNow ? .initial : .afterReset
+    }
+}
+
+/// 辅助功能权限引导文案生成（自动适配 macOS 27「设备控制和数据访问」与旧版「辅助功能」，且绝不写死左右方向）
+enum AccessibilityGuideCopy {
+    struct BannerText: Equatable {
+        let title: String
+        let subtitle: String
+    }
+
+    static func longScreenshotBanner(
+        stage: AccessibilityPermissionGuideStage,
+        osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+    ) -> BannerText {
+        let settingName = PermissionService.accessibilitySettingDisplayName(osMajorVersion: osMajorVersion)
+        let shortName = PermissionService.accessibilityShortName(osMajorVersion: osMajorVersion)
+        switch stage {
+        case .initial:
+            return BannerText(
+                title: "先在框内慢慢滚动截图",
+                subtitle: "开启\(shortName)可自动控速"
+            )
+        case .awaitingEnable:
+            return BannerText(
+                title: "打开「\(settingName)」开关即生效",
+                subtitle: "可先在框内慢滚"
+            )
+        case .afterReset:
+            return BannerText(
+                title: "重开开关即生效，若仍无效点重启",
+                subtitle: "不影响录屏权限"
+            )
+        }
+    }
+}
+
 /// macOS 隐私权限检测、实测验证与一键重启服务
 enum PermissionService {
+    /// 按当前 macOS 版本返回系统设置中对应的权限页名称（macOS 27 起苹果更名为「设备控制和数据访问」）
+    static func accessibilitySettingDisplayName(
+        osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+    ) -> String {
+        osMajorVersion >= 27 ? "设备控制和数据访问" : "辅助功能"
+    }
+
+    /// 短名称（用于紧凑提示文案）
+    static func accessibilityShortName(
+        osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+    ) -> String {
+        osMajorVersion >= 27 ? "设备控制" : "辅助功能"
+    }
+
+    /// 设置页常规分组单行标题（与「屏幕录制权限」保持 6 字等宽对齐）
+    static func accessibilityPermissionRowTitle(
+        osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+    ) -> String {
+        osMajorVersion >= 27 ? "设备控制权限" : "辅助功能权限"
+    }
+
     /// 检测屏幕录制权限（用于截图与窗口捕获）
     static func hasScreenRecordingPermission() -> Bool {
         CGPreflightScreenCaptureAccess()
@@ -110,6 +216,35 @@ enum PermissionService {
                 // 清理后立即发起一次系统权限登记，确保「录屏与系统录音」列表里重新出现当前 CutPro
                 _ = CGRequestScreenCaptureAccess()
                 openScreenRecordingSettings()
+                completion?(succeeded)
+            }
+        }
+    }
+
+    /// 仅清理当前应用在系统中的「辅助功能 / 设备控制」旧签名权限缓存（绝不影响已开启的屏幕录制权限）
+    @discardableResult
+    static func resetStaleAccessibilityPermissionCache() -> Bool {
+        let bundleID = Bundle.main.bundleIdentifier ?? "com.cutpro.mac"
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        process.arguments = ["reset", "Accessibility", bundleID]
+        do {
+            try process.run()
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        } catch {
+            return false
+        }
+    }
+
+    /// 后台单清辅助功能旧记录，回到主线程重新向系统登记应用并打开对应系统设置页
+    static func resetStaleAccessibilityPermissionAndPrompt(completion: (@MainActor @Sendable (Bool) -> Void)? = nil) {
+        Task.detached(priority: .userInitiated) {
+            let succeeded = resetStaleAccessibilityPermissionCache()
+            await MainActor.run {
+                // 清理后立即触发一次系统登记，让当前 CutPro 重新出现在系统开关列表里
+                requestAccessibilityPermission()
+                openAccessibilitySettings()
                 completion?(succeeded)
             }
         }
