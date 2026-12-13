@@ -341,6 +341,7 @@ enum AIService {
 
         let prompt = """
         请识别这张图片中的所有主要文字内容，并完成翻译。\(targetLanguage.promptInstruction)
+        若图片中没有任何文字，请返回 {"source":"","translation":""}。
         严格返回 JSON 对象格式（不要 Markdown 代码块）：{"source":"识别出的原文","translation":"对应译文"}
         """
 

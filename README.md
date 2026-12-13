@@ -2,15 +2,15 @@
 
 # CutPro
 
-**A lightweight, native macOS screenshot & visual productivity tool (~3.5 MB Universal)**
+**A lightweight, native macOS screenshot & visual productivity tool (~3.4 MB Universal)**
 
 An open-source native alternative to PixPin & Snipaste — built in pure Swift with zero Electron bloat.
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**Download DMG (v0.2.4)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.4/CutPro-v0.2.4-macOS.dmg) · [**Changelog**](CHANGELOG.md)
+[**English**](README.md) · [**简体中文**](README_CN.md) · [**Download DMG (v0.2.5)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.5/CutPro-v0.2.5-macOS.dmg) · [**Changelog**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-100%25%20Native-6366F1?style=flat-square&logo=swift&logoColor=white)
-![Size](https://img.shields.io/badge/DMG%20Size-3.5%20MB%20Universal-0EA5E9?style=flat-square)
+![Size](https://img.shields.io/badge/DMG%20Size-3.4%20MB%20Universal-0EA5E9?style=flat-square)
 ![Offline](https://img.shields.io/badge/Core%20Features-100%25%20Offline-10B981?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)
 
@@ -20,7 +20,7 @@ An open-source native alternative to PixPin & Snipaste — built in pure Swift w
 
 ## Why CutPro?
 
-Most screenshot tools on macOS are either paid subscriptions, bloated Electron apps, or missing scrolling capture / GIF recording / AI vision. **CutPro** packs everything into a **3.5 MB universal native Swift app** (Apple Silicon & Intel) that starts instantly and stays quietly in your menu bar.
+Most screenshot tools on macOS are either paid subscriptions, bloated Electron apps, or missing scrolling capture / GIF recording / AI vision. **CutPro** packs everything into a **3.4 MB universal native Swift app** (Apple Silicon & Intel) that starts instantly and stays quietly in your menu bar.
 
 | Feature | What It Does | Highlights |
 | :--- | :--- | :--- |
@@ -29,7 +29,7 @@ Most screenshot tools on macOS are either paid subscriptions, bloated Electron a
 | **Offline OCR** | Extract text without internet | Powered by Apple Vision locally — **100% offline, zero uploads**. Edit recognized text directly, merge line breaks in one click, or copy all. |
 | **Retina Scrolling Screenshot** | Capture long chats & web pages | **Paced scrolling capture** (scroll inside the live preview or selection and CutPro paces the page so frames never drop), auto-crops fixed toolbars/sidebars, lossless Retina stitching up to **64,000 px**, animated sticker protection, and segment undo. |
 | **Region Recorder (MP4 / GIF)** | Record demos & bug reports | Capture any screen area to crisp H.264 MP4 or looping GIF with pause/resume and cursor toggle. |
-| **AI Translate & Ask AI** *(Optional)* | Read foreign UIs & debug faster | **In-place Overlay Translation** (auto background-color sampling) + side-by-side mode, plus streaming multi-turn **Ask AI** that focuses on your drawn arrows/boxes. Works with any OpenAI-compatible API. |
+| **AI Translate & Ask AI** *(Optional)* | Read foreign UIs & debug faster | **Zero-popup In-place Overlay Translation** directly inside the capture selection (100% opaque background match, original line-height font alignment, direct mouse text selection & copy, instant 5-language switch & compare), plus streaming multi-turn **Ask AI** that focuses on your drawn arrows/boxes. Works with any OpenAI-compatible API. |
 
 ---
 
@@ -37,7 +37,7 @@ Most screenshot tools on macOS are either paid subscriptions, bloated Electron a
 
 ### Option 1: Direct Download (Recommended · Universal: Apple Silicon & Intel)
 
-1. Download [**CutPro-v0.2.4-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.4/CutPro-v0.2.4-macOS.dmg) (~3.5 MB Universal, Apple Silicon & Intel).
+1. Download [**CutPro-v0.2.5-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.5/CutPro-v0.2.5-macOS.dmg) (~3.4 MB Universal, Apple Silicon & Intel).
 2. Open the DMG and **drag CutPro into Applications before launching** (running directly from the disk image shows a reminder and prevents permission persistence).
 3. **First launch note (open-source app without notarization)**: If macOS says the app is from an unidentified developer or damaged, run once in Terminal:
    ```bash

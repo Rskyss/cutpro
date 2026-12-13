@@ -2,15 +2,15 @@
 
 # CutPro
 
-**为 macOS 精心打造的原生截图与视觉效率工具（双芯片通用安装包仅 3.5 MB）**
+**为 macOS 精心打造的原生截图与视觉效率工具（双芯片通用安装包仅 3.4 MB）**
 
 免费开源的 macOS 原生 PixPin / Snipaste 替代方案 —— 纯 Swift 原生构建，告别 Electron 臃肿
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**直接下载 DMG (v0.2.4)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.4/CutPro-v0.2.4-macOS.dmg) · [**更新记录**](CHANGELOG.md)
+[**English**](README.md) · [**简体中文**](README_CN.md) · [**直接下载 DMG (v0.2.5)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.5/CutPro-v0.2.5-macOS.dmg) · [**更新记录**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-纯原生开发-6366F1?style=flat-square&logo=swift&logoColor=white)
-![Size](https://img.shields.io/badge/通用包体积-3.5%20MB-0EA5E9?style=flat-square)
+![Size](https://img.shields.io/badge/通用包体积-3.4%20MB-0EA5E9?style=flat-square)
 ![Offline](https://img.shields.io/badge/核心功能-100%25%20离线免费-10B981?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)
 
@@ -27,7 +27,7 @@
 | **离线文字识别（OCR）** | 从图片中快速提取文字 | 基于 Apple Vision 本地引擎，**断网可用、不上传任何图片**；独立结果窗支持划词改字、一键合并换行或恢复分段 |
 | **高清滚动长截图** | 完整保存长聊天记录与网页 | **控速滚动防漏截**（在左侧预览窗或框选区往下滚，由 CutPro 稳稳跟进），自动剔除顶栏/侧栏/底栏、最高支持 **64,000px 无损 Retina 清晰度**，内置动态表情防误拼与无损分段撤销 |
 | **区域录屏与 GIF** | 演示操作流程、制作动图 | 自由框选区域一键录制高清 MP4 或循环 GIF，支持录制中暂停/续录与鼠标光标显隐开关 |
-| **AI 翻译与问图** *(可选)* | 看懂外文界面、快速读懂报错 | **原图覆盖翻译**（自动采底色自然回填）与**双语对照**双模式；**截图问 AI** 支持流式多轮追问，并优先聚焦你用箭头或红框圈出的位置 |
+| **AI 翻译与问图** *(可选)* | 看懂外文界面、快速读懂报错 | **零弹窗原位实底覆盖翻译**（按原图单行字号对齐、直接划词复制、原地切 5 种语言、一键对比原文，支持继续叠加标注导出）；**截图问 AI** 支持流式多轮追问，并优先聚焦你用箭头或红框圈出的位置 |
 
 ---
 
@@ -35,7 +35,7 @@
 
 ### 方式一：直接下载安装（推荐 · 同时支持 M 系列与 Intel 芯片 Mac）
 
-1. 点击下载 [**CutPro-v0.2.4-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.4/CutPro-v0.2.4-macOS.dmg)（双芯片通用版约 **3.5 MB**，M 系列与 Intel Mac 通用）。
+1. 点击下载 [**CutPro-v0.2.5-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.5/CutPro-v0.2.5-macOS.dmg)（双芯片通用版约 **3.4 MB**，M 系列与 Intel Mac 通用）。
 2. 双击打开后，**务必先将 CutPro 拖入右侧 Applications（应用程序）** 文件夹再打开（直接从安装包里运行会弹出提醒且导致权限无法留存）。
 3. **首次打开提示**：由于开源项目未购买苹果公证证书，如果 macOS 提示“无法打开”或“已损坏”，在终端运行一次以下命令即可正常打开：
    ```bash

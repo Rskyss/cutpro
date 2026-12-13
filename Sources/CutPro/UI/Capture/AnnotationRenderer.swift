@@ -120,13 +120,14 @@ enum AnnotationRenderer {
         }
     }
 
-    /// 导出最终高清 Retina 合成图（底层截图 + 全部标注）
+    /// 导出最终高清 Retina 合成图（底层截图 + 可选原位覆盖层 + 全部标注）
     static func renderCompositeImage(
         sourceCGImage: CGImage,
         screenSizePoints: CGSize,
         selectionLocalRect: CGRect,
         annotations: [AnnotationItem],
-        backingScale: CGFloat
+        backingScale: CGFloat,
+        overlayDrawer: ((CGSize) -> Void)? = nil
     ) -> NSImage {
         let scaleX = CGFloat(sourceCGImage.width) / max(screenSizePoints.width, 1)
         let scaleY = CGFloat(sourceCGImage.height) / max(screenSizePoints.height, 1)
@@ -165,6 +166,8 @@ enum AnnotationRenderer {
 
         let baseImage = NSImage(cgImage: croppedCG, size: outputSize)
         baseImage.draw(in: CGRect(origin: .zero, size: outputSize))
+
+        overlayDrawer?(outputSize)
 
         for item in annotations {
             draw(

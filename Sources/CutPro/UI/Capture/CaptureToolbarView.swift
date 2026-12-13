@@ -9,7 +9,18 @@ final class CaptureToolbarState: ObservableObject {
     @Published var annotationCount: Int = 0
     @Published var hasSelectedAnnotation: Bool = false
     @Published var isRecognizingOCR: Bool = false
+    @Published var isTranslateActive: Bool = false
+    @Published var isTranslating: Bool = false
+    @Published var isComparingOriginal: Bool = false
+    @Published var translateLanguage: TranslationTargetLanguage = AppState.shared.translationTargetLanguage
+    @Published var isShowingLanguagePicker: Bool = false
+    @Published var totalTranslateFieldCount: Int = 0
+    @Published var translateCopyButtonTitle: String = "复制译文"
     @Published var bottomTipMessage: String? = nil
+
+    var hasSecondaryBar: Bool {
+        (activeTool != nil && activeTool != .select) || isTranslateActive
+    }
 
     private var bottomTipClearWorkItem: DispatchWorkItem?
 
@@ -21,6 +32,9 @@ final class CaptureToolbarState: ObservableObject {
     let onScreenRecord: () -> Void
     let onOCR: () -> Void
     let onTranslate: () -> Void
+    var onTranslateLanguageChanged: ((TranslationTargetLanguage) -> Void)?
+    var onToggleCompareOriginal: (() -> Void)?
+    var onCopyTranslatedText: (() -> Void)?
     let onAskAI: () -> Void
     let onPin: () -> Void
     let onSave: () -> Void
@@ -125,15 +139,20 @@ struct CaptureToolbarView: View {
                 // 离线文字识别 + AI 翻译 / 问 AI（必须先在设置中配置并检测通过，图标才会点亮）
                 let aiReady = appState.isAIReady
                 iconButton(icon: state.isRecognizingOCR ? "hourglass" : "text.viewfinder", tip: "提取文字 OCR", action: state.onOCR)
-                iconButton(
-                    icon: "translate",
-                    tip: aiReady ? "截图翻译" : "截图翻译（需在设置中配置并检测通过 API）",
-                    disabled: !aiReady,
+                ToolbarIconButton(
+                    systemIcon: "translate",
+                    tip: aiReady ? (state.isTranslateActive ? "关闭原位翻译" : "原位翻译") : "原位翻译（需在设置中配置并检测通过 API）",
+                    isActive: state.isTranslateActive,
+                    isDisabled: !aiReady,
                     showTipWhenDisabled: true,
                     onDisabledTap: {
                         state.showBottomTip("请先在「设置 → AI 助手」配置并检测 API 密钥")
                     },
-                    action: state.onTranslate
+                    theme: theme,
+                    action: {
+                        state.hideBottomTip()
+                        state.onTranslate()
+                    }
                 )
                 iconButton(
                     icon: "sparkles",
@@ -164,7 +183,7 @@ struct CaptureToolbarView: View {
             .contentShape(RoundedRectangle(cornerRadius: 12))
             .onTapGesture { }
 
-            // 2. 二级参数条（仅在选中某标注工具时展示）
+            // 2. 二级控制条（选中标注工具时展示粗细/色板条；否则若开启原位翻译，展示极简二级翻译条）
             if let tool = state.activeTool, tool != .select {
                 HStack(spacing: 10) {
                     Text(toolTipDescription(tool))
@@ -233,6 +252,8 @@ struct CaptureToolbarView: View {
                 .cornerRadius(11)
                 .contentShape(RoundedRectangle(cornerRadius: 11))
                 .onTapGesture { }
+            } else if state.isTranslateActive {
+                inlineTranslateSecondaryBar(theme: theme)
             }
         }
         .padding(.top, 30) // 为顶部悬停 Tips 气泡留出展示空间
@@ -241,7 +262,6 @@ struct CaptureToolbarView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .topTrailing) {
             if let tipMessage = state.bottomTipMessage {
-                let hasSecondaryBar = (state.activeTool != nil && state.activeTool != .select)
                 Text(tipMessage)
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundColor(.white.opacity(0.94))
@@ -251,9 +271,147 @@ struct CaptureToolbarView: View {
                     .background(Color.black.opacity(0.84))
                     .cornerRadius(8)
                     .padding(.trailing, 8)
-                    .offset(y: hasSecondaryBar ? 116 : 74)
+                    .offset(y: state.hasSecondaryBar ? 116 : 74)
                     .allowsHitTesting(false)
             }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    /// 极简二级翻译控制条（语言切换原地展开 · 对比原文 · 复制译文）
+    /// 采用原地胶囊展开替代系统 NSMenu，彻底避免在 .screenSaver 截图顶层窗中被原生菜单层级遮挡
+    private func inlineTranslateSecondaryBar(theme: BrandTheme) -> some View {
+        let canOperateResult = !state.isTranslating && state.totalTranslateFieldCount > 0
+
+        return Group {
+            if state.isShowingLanguagePicker {
+                HStack(spacing: 5) {
+                    Button {
+                        state.isShowingLanguagePicker = false
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(.white.opacity(0.75))
+                            .frame(width: 24, height: 24)
+                            .background(Color.white.opacity(0.08))
+                            .cornerRadius(6)
+                    }
+                    .buttonStyle(.plain)
+                    .help("返回翻译操作条")
+
+                    ForEach(TranslationTargetLanguage.allCases) { lang in
+                        let selected = state.translateLanguage == lang
+                        Button {
+                            state.isShowingLanguagePicker = false
+                            if state.translateLanguage != lang {
+                                state.translateLanguage = lang
+                                state.onTranslateLanguageChanged?(lang)
+                            }
+                        } label: {
+                            Text(shortLanguageLabel(lang))
+                                .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
+                                .foregroundColor(selected ? theme.primaryForegroundColor : .white.opacity(0.88))
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 5)
+                                .background(selected ? theme.primaryColor : Color.white.opacity(0.08))
+                                .cornerRadius(7)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            } else {
+                HStack(spacing: 8) {
+                    Button {
+                        state.isShowingLanguagePicker = true
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(state.translateLanguage.displayName)
+                                .font(.system(size: 11.5, weight: .medium))
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundColor(.white.opacity(0.68))
+                        }
+                        .foregroundColor(.white.opacity(0.94))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(Color.white.opacity(0.10))
+                        .cornerRadius(7)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+
+                    Rectangle()
+                        .fill(Color.white.opacity(0.16))
+                        .frame(width: 1, height: 14)
+
+                    Button {
+                        state.onToggleCompareOriginal?()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: state.isComparingOriginal ? "eye.slash" : "eye")
+                                .font(.system(size: 11, weight: .medium))
+                            Text(state.isComparingOriginal ? "返回译文" : "对比原文")
+                                .font(.system(size: 11.5, weight: state.isComparingOriginal ? .semibold : .medium))
+                        }
+                        .foregroundColor(
+                            !canOperateResult ? .white.opacity(0.32)
+                            : (state.isComparingOriginal ? theme.softTextColor : .white.opacity(0.88))
+                        )
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(state.isComparingOriginal ? theme.softBackgroundColor : Color.clear)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 7)
+                                .stroke(state.isComparingOriginal ? theme.primaryColor.opacity(0.55) : Color.clear, lineWidth: 1)
+                        )
+                        .cornerRadius(7)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canOperateResult)
+
+                    Rectangle()
+                        .fill(Color.white.opacity(0.16))
+                        .frame(width: 1, height: 14)
+
+                    Button {
+                        state.onCopyTranslatedText?()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "doc.on.doc")
+                                .font(.system(size: 11, weight: .medium))
+                            Text(state.translateCopyButtonTitle)
+                                .font(.system(size: 11.5, weight: .semibold))
+                        }
+                        .foregroundColor(canOperateResult ? theme.primaryForegroundColor : .white.opacity(0.38))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(canOperateResult ? theme.primaryColor : Color.white.opacity(0.08))
+                        .cornerRadius(7)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canOperateResult)
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5.5)
+        .background(DesignTokens.glassDarkBackground)
+        .overlay(RoundedRectangle(cornerRadius: 11).stroke(DesignTokens.glassDarkBorder, lineWidth: 1))
+        .cornerRadius(11)
+        .contentShape(RoundedRectangle(cornerRadius: 11))
+        .onTapGesture { }
+    }
+
+    private func shortLanguageLabel(_ lang: TranslationTargetLanguage) -> String {
+        switch lang {
+        case .auto: return "自动中英"
+        case .zh:   return "中文"
+        case .en:   return "英文"
+        case .ja:   return "日文"
+        case .ko:   return "韩文"
         }
     }
 

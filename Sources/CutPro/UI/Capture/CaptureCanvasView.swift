@@ -76,8 +76,37 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     private var currentHexColor: String = "#6366F1"
     private var currentPixelNSColor: NSColor = AppState.shared.theme.primaryNSColor
 
+    /// 原位截图翻译状态与独立交互图层
+    private var isTranslateActive = false
+    private var isTranslating = false
+    private var isComparingOriginal = false
+    private var translateLanguage: TranslationTargetLanguage = AppState.shared.translationTargetLanguage
+    private var translateFields: [InlineTranslatedField] = []
+    private var translateSelection = InlineTranslationSelectionModel()
+    private var cachedTranslateOCRBlocks: [MergedOCRBlock]?
+    private var cachedTranslateSourceImage: NSImage?
+    private var activeTranslateTask: Task<Void, Never>?
+    private var translateRequestToken: UInt64 = 0
+    private var translationOverlayView: InlineTranslationOverlayView?
+    private var annotationOverlayView: CaptureAnnotationOverlayView?
+
     var onSessionActivated: (() -> Void)?
     var onCloseRequested: ((Bool) -> Void)?
+
+    override var needsDisplay: Bool {
+        get { super.needsDisplay }
+        set {
+            super.needsDisplay = newValue
+            if newValue {
+                annotationOverlayView?.needsDisplay = true
+            }
+        }
+    }
+
+    override func setNeedsDisplay(_ invalidRect: NSRect) {
+        super.setNeedsDisplay(invalidRect)
+        annotationOverlayView?.setNeedsDisplay(invalidRect)
+    }
 
     init(frame: NSRect, snapshot: CapturedDisplaySnapshot, intent: CaptureStartIntent = .standard) {
         self.snapshot = snapshot
@@ -85,7 +114,12 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         self.bitmapRep = NSBitmapImageRep(cgImage: snapshot.cgImage)
         super.init(frame: frame)
         self.wantsLayer = true
+        setupAnnotationOverlayView()
         setupToolbarState()
+    }
+
+    deinit {
+        activeTranslateTask?.cancel()
     }
 
     required init?(coder: NSCoder) {
@@ -102,6 +136,10 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
     @objc func copy(_ sender: Any?) {
         guard activeTextField == nil, selectionRect != nil else { return }
+        if isTranslateActive && !isComparingOriginal && translateSelection.hasActiveSelection {
+            copySelectedOrAllTranslatedText()
+            return
+        }
         finishWithCopy()
     }
 
@@ -120,6 +158,11 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        if window == nil {
+            activeTranslateTask?.cancel()
+            activeTranslateTask = nil
+            return
+        }
         let area = NSTrackingArea(
             rect: bounds,
             options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
@@ -176,6 +219,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
     func clearSelectionWithoutClosing() {
         discardActiveTextEditor()
+        resetInlineTranslation(keepActive: false)
         selectionRect = nil
         customToolbarTopLeft = nil
         annotations.removeAll()
@@ -194,11 +238,14 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             onSelectTool: { [weak self] tool in
                 guard let self else { return }
                 self.commitActiveTextEditor()
+                self.toolbarState.isShowingLanguagePicker = false
                 if tool != .select {
                     self.selectedAnnotationIndex = nil
                     self.toolbarState.hasSelectedAnnotation = false
                 }
+                self.restoreCanvasFirstResponderIfNeeded()
                 self.showOrUpdateToolbar()
+                self.syncInlineTranslationOverlay()
                 // 等 SwiftUI 二级参数条完成下一帧布局后再次精准同步容器尺寸，彻底杜绝点击穿透
                 DispatchQueue.main.async { [weak self] in
                     self?.showOrUpdateToolbar()
@@ -246,7 +293,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
                 self?.performOCRCopy()
             },
             onTranslate: { [weak self] in
-                self?.finishWithTranslate()
+                self?.toggleInlineTranslate()
             },
             onAskAI: { [weak self] in
                 self?.finishWithAskAI()
@@ -258,12 +305,22 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
                 self?.finishWithSave()
             },
             onCancel: { [weak self] in
+                self?.resetInlineTranslation(keepActive: false)
                 self?.onCloseRequested?(true)
             },
             onCopy: { [weak self] in
                 self?.finishWithCopy()
             }
         )
+        toolbarState.onTranslateLanguageChanged = { [weak self] lang in
+            self?.changeInlineTranslateLanguage(lang)
+        }
+        toolbarState.onToggleCompareOriginal = { [weak self] in
+            self?.toggleCompareOriginal()
+        }
+        toolbarState.onCopyTranslatedText = { [weak self] in
+            self?.copySelectedOrAllTranslatedText()
+        }
         toolbarState.onLayoutNeeded = { [weak self] in
             self?.showOrUpdateToolbar()
         }
@@ -301,7 +358,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         host.isHidden = false
         host.layoutSubtreeIfNeeded()
 
-        let hasSecondaryBar = (toolbarState.activeTool != nil && toolbarState.activeTool != .select)
+        let hasSecondaryBar = toolbarState.hasSecondaryBar
         let fitting = host.fittingSize
         let width = max(fitting.width, 596)
         let minHeight: CGFloat = hasSecondaryBar ? 160 : 118
@@ -338,31 +395,26 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             y = autoY
         }
         host.frame = CGRect(x: x, y: y, width: width, height: height)
+        ensureSubviewZOrder()
     }
 
-    // MARK: - 绘制主循环
+    // MARK: - 独立前景渲染层与子视图层级管理
 
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-
-        // 1. 绘制冻结的屏幕高清底图
-        snapshot.image.draw(in: bounds)
-
-        // 2. 绘制暗色遮罩：
-        //    - 已正式确立选区：选区外 0.50 压暗，选区内 100% 原图纯亮
-        //    - 仅智能预选悬停阶段：选区外 0.50 压暗，推荐窗口内仍保留 0.14 柔和暗幕，确保一进入截图立刻肉眼可见已变暗
-        if let sel = selectionRect {
-            drawMaskExcluding(sel, alpha: 0.50)
-        } else if let cand = smartCandidate {
-            drawMaskExcluding(cand.localFrame, alpha: 0.50)
-            NSColor.black.withAlphaComponent(0.14).setFill()
-            cand.localFrame.fill()
-        } else {
-            NSColor.black.withAlphaComponent(0.46).setFill()
-            bounds.fill()
+    private func setupAnnotationOverlayView() {
+        let overlay = CaptureAnnotationOverlayView(frame: bounds)
+        overlay.autoresizingMask = [.width, .height]
+        overlay.drawForegroundHandler = { [weak self] _ in
+            self?.drawForegroundChromeInCurrentContext()
         }
+        addSubview(overlay)
+        self.annotationOverlayView = overlay
+    }
 
-        // 3. 若已有正式选区，绘制内部全部矢量标注
+    /// 前景渲染层：先画矢量标注（位于原位译文之上），再画选区边框、8 锚点、左上角尺寸/状态胶囊与像素放大镜，
+    /// 确保选区边界控点、靠顶回落胶囊和放大镜永远清晰置顶，不被译文或标注遮挡
+    private func drawForegroundChromeInCurrentContext() {
+        let brandColor = AppState.shared.theme.primaryNSColor
+
         if let sel = selectionRect {
             NSGraphicsContext.saveGraphicsState()
             NSBezierPath(rect: sel).addClip()
@@ -393,11 +445,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
                 )
             }
             NSGraphicsContext.restoreGraphicsState()
-        }
 
-        // 4. 绘制选区框线、8 锚点、以及顶部尺寸+取色信息胶囊
-        let brandColor = AppState.shared.theme.primaryNSColor
-        if let sel = selectionRect {
             let border = NSBezierPath(rect: sel)
             border.lineWidth = 2.0
             brandColor.setStroke()
@@ -405,7 +453,100 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
             drawResizeHandles(around: sel, brandColor: brandColor)
             drawSelectionHeaderCapsule(above: sel, brandColor: brandColor)
+        }
+
+        // 未锁定选区或拖拽/缩放选区时，在所有图层之上绘制像素放大镜
+        let shouldShowMagnifier = (isMouseInside && selectionRect == nil) || isDraggingSelectionMode()
+        if shouldShowMagnifier {
+            drawPixelMagnifier(near: currentMouse, brandColor: brandColor)
+        }
+    }
+
+    /// 使用 AppKit 原生 sortSubviews 维持固定层级（绝不对已挂载子视图反复 addSubview，防止破坏文本焦点/划选与触发视图抖动）
+    /// 从底到顶：原位译文层 -> 前景标注/锚点/胶囊层 -> 文字输入框 -> 主工具栏
+    private func ensureSubviewZOrder() {
+        let priorityList: [NSView] = [
+            translationOverlayView,
+            annotationOverlayView,
+            activeTextContainer,
+            toolbarHostView
+        ].compactMap { $0 }.filter { $0.superview === self }
+
+        guard priorityList.count >= 2 else { return }
+
+        // 先检查是否已满足单调递增顺序，满足则零操作直接返回
+        var lastIdx = -1
+        var alreadyOrdered = true
+        for view in priorityList {
+            if let idx = subviews.firstIndex(where: { $0 === view }) {
+                if idx < lastIdx {
+                    alreadyOrdered = false
+                    break
+                }
+                lastIdx = idx
+            }
+        }
+        guard !alreadyOrdered else { return }
+
+        final class RankMapBox {
+            let map: [ObjectIdentifier: Int]
+            init(_ map: [ObjectIdentifier: Int]) { self.map = map }
+        }
+
+        var rankMap: [ObjectIdentifier: Int] = [:]
+        for (idx, view) in priorityList.enumerated() {
+            rankMap[ObjectIdentifier(view)] = idx + 1
+        }
+        let box = RankMapBox(rankMap)
+        let rawCtx = Unmanaged.passUnretained(box).toOpaque()
+        sortSubviews({ lhs, rhs, ctx in
+            guard let ptr = ctx else { return .orderedSame }
+            let holder = Unmanaged<RankMapBox>.fromOpaque(ptr).takeUnretainedValue()
+            let lRank = holder.map[ObjectIdentifier(lhs)] ?? 0
+            let rRank = holder.map[ObjectIdentifier(rhs)] ?? 0
+            if lRank < rRank { return .orderedAscending }
+            if lRank > rRank { return .orderedDescending }
+            return .orderedSame
+        }, context: rawCtx)
+        withExtendedLifetime(box) {}
+    }
+
+    /// 隐藏或移除原位译文文本视图后主动收回画布 firstResponder，确保 ESC / 回车 / ⌘C / ⌘Z / 方向键等快捷键始终有效
+    private func restoreCanvasFirstResponderIfNeeded() {
+        guard activeTextField == nil, let window else { return }
+        if window.firstResponder !== self {
+            window.makeFirstResponder(self)
+        }
+    }
+
+    // MARK: - 绘制主循环
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+
+        // 1. 绘制冻结的屏幕高清底图
+        snapshot.image.draw(in: bounds)
+
+        // 2. 绘制暗色遮罩：
+        //    - 已正式确立选区：选区外 0.50 压暗，选区内 100% 原图纯亮
+        //    - 仅智能预选悬停阶段：选区外 0.50 压暗，推荐窗口内仍保留 0.14 柔和暗幕，确保一进入截图立刻肉眼可见已变暗
+        if let sel = selectionRect {
+            drawMaskExcluding(sel, alpha: 0.50)
         } else if let cand = smartCandidate {
+            drawMaskExcluding(cand.localFrame, alpha: 0.50)
+            NSColor.black.withAlphaComponent(0.14).setFill()
+            cand.localFrame.fill()
+        } else {
+            NSColor.black.withAlphaComponent(0.46).setFill()
+            bounds.fill()
+        }
+
+        // 3. 已确立选区后的矢量标注、选区紫框、8 锚点、尺寸/翻译状态胶囊与像素放大镜
+        //    均由上层 CaptureAnnotationOverlayView 统一绘制，确保永远位于原位译文层之上不被遮挡
+
+        // 4. 尚未锁定选区时，绘制智能高亮候选窗口与顶部操作引导条
+        let brandColor = AppState.shared.theme.primaryNSColor
+        if selectionRect == nil, let cand = smartCandidate {
             // 若高亮窗口紧贴屏幕外沿，自动向内缩进 3pt，确保极光靛紫高亮框在任何屏幕/全屏应用下都清晰可见
             var visualFrame = cand.localFrame
             if visualFrame.minX < 3 { visualFrame.origin.x = 3; visualFrame.size.width = max(12, visualFrame.width - 3) }
@@ -425,13 +566,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             drawCandidateBadge(above: cand, visualFrame: visualFrame, brandColor: brandColor)
         }
 
-        // 5. 未进入标注绘图且未锁定选区时（或正在拖拽选区过程中），跟随显示像素放大镜
-        let shouldShowMagnifier = isMouseInside && selectionRect == nil || isDraggingSelectionMode()
-        if shouldShowMagnifier {
-            drawPixelMagnifier(near: currentMouse, brandColor: brandColor)
-        }
-
-        // 6. 尚未确定选区时，在鼠标所在屏幕安全区顶部展示醒目极简引导条
+        // 5. 尚未确定选区时，在鼠标所在屏幕安全区顶部展示醒目极简引导条
         if selectionRect == nil && isMouseInside {
             drawTopHintBanner(brandColor: brandColor)
         }
@@ -508,6 +643,14 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func drawSelectionHeaderCapsule(above sel: CGRect, brandColor: NSColor) {
+        // 方案 A：开启原位翻译时隐藏「尺寸 · 色值」胶囊与「对比原文」标，仅在加载中轻提示「正在翻译…」
+        if isTranslateActive {
+            if isTranslating {
+                drawInlineTranslatingPill(above: sel, brandColor: brandColor)
+            }
+            return
+        }
+
         let scale = snapshot.screen.backingScaleFactor
         let pxW = Int((sel.width * scale).rounded())
         let pxH = Int((sel.height * scale).rounded())
@@ -543,6 +686,37 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         NSBezierPath(roundedRect: swatch, xRadius: 3, yRadius: 3).stroke()
 
         text.draw(at: CGPoint(x: box.origin.x + 28, y: box.origin.y + (height - textSize.height) / 2), withAttributes: attrs)
+    }
+
+    private func drawInlineTranslatingPill(above sel: CGRect, brandColor: NSColor) {
+        let nsLabel = "正在翻译…" as NSString
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 11.5, weight: .medium),
+            .foregroundColor: NSColor.white
+        ]
+        let textSize = nsLabel.size(withAttributes: attrs)
+        let pillW = textSize.width + 28
+        let pillH: CGFloat = 26
+
+        var y = sel.maxY + 8
+        if y + pillH > bounds.height - 6 {
+            y = sel.maxY - pillH - 8
+        }
+        let x = min(max(8, sel.origin.x), bounds.width - pillW - 8)
+        let pillBox = CGRect(x: x, y: y, width: pillW, height: pillH)
+
+        NSColor(srgbRed: 0x18/255, green: 0x18/255, blue: 0x1C/255, alpha: 0.90).setFill()
+        NSBezierPath(roundedRect: pillBox, xRadius: 7, yRadius: 7).fill()
+        NSColor.white.withAlphaComponent(0.16).setStroke()
+        let border = NSBezierPath(roundedRect: pillBox, xRadius: 7, yRadius: 7)
+        border.lineWidth = 1
+        border.stroke()
+
+        let dot = CGRect(x: pillBox.origin.x + 9, y: pillBox.origin.y + (pillH - 6) / 2, width: 6, height: 6)
+        brandColor.setFill()
+        NSBezierPath(ovalIn: dot).fill()
+
+        nsLabel.draw(at: CGPoint(x: pillBox.origin.x + 20, y: pillBox.origin.y + (pillH - textSize.height) / 2), withAttributes: attrs)
     }
 
     private func drawCandidateBadge(above cand: WindowCandidate, visualFrame: CGRect, brandColor: NSColor) {
@@ -684,7 +858,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         let loc = convert(event.locationInWindow, from: nil)
         // 工具栏防误触保护区：仅拦截主工具栏及展开的二级参数条，不拦截下方预留的透明 Tips 空间
         if let host = toolbarHostView, !host.isHidden {
-            let hasSecondaryBar = (toolbarState.activeTool != nil && toolbarState.activeTool != .select)
+            let hasSecondaryBar = toolbarState.hasSecondaryBar
             let activeBandHeight: CGFloat = hasSecondaryBar ? 92 : 46
             let interactiveRect = CGRect(
                 x: host.frame.minX - 6,
@@ -838,6 +1012,9 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             }
             selectedAnnotationIndex = nil
             toolbarState.hasSelectedAnnotation = false
+            if isTranslateActive && !isComparingOriginal && translateSelection.hasActiveSelection {
+                clearInlineFieldSelection()
+            }
             mode = .movingSelection(startMouse: loc, initialRect: sel)
             return
         }
@@ -860,6 +1037,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
         case .pendingRedragSelection(let anchor):
             if hypot(loc.x - anchor.x, loc.y - anchor.y) >= 8 {
+                resetInlineTranslation(keepActive: false)
                 annotations.removeAll()
                 toolbarState.annotationCount = 0
                 nextStepNumber = 1
@@ -884,6 +1062,9 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         case .movingSelection(let startMouse, let initialRect):
             let dx = loc.x - startMouse.x
             let dy = loc.y - startMouse.y
+            if isTranslateActive && hypot(dx, dy) >= 4 {
+                resetInlineTranslation(keepActive: false)
+            }
             var newRect = initialRect.offsetBy(dx: dx, dy: dy)
             newRect.origin.x = max(0, min(newRect.origin.x, bounds.width - newRect.width))
             newRect.origin.y = max(0, min(newRect.origin.y, bounds.height - newRect.height))
@@ -892,6 +1073,9 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             toolbarHostView?.isHidden = true
 
         case .resizingSelection(let handle, let startMouse, let initialRect):
+            if isTranslateActive {
+                resetInlineTranslation(keepActive: false)
+            }
             let dx = loc.x - startMouse.x
             let dy = loc.y - startMouse.y
             selectionRect = applyResize(handle: handle, delta: CGSize(width: dx, height: dy), to: initialRect).integral
@@ -1018,6 +1202,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
         // Escape -> 退出截图
         if event.keyCode == 53 {
+            resetInlineTranslation(keepActive: false)
             onCloseRequested?(true)
             return
         }
@@ -1074,6 +1259,9 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
                 moved = false
             }
             if moved {
+                if isTranslateActive {
+                    resetInlineTranslation(keepActive: false)
+                }
                 selectionRect = sel
                 showOrUpdateToolbar()
                 needsDisplay = true
@@ -1104,8 +1292,11 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     private func selectShortcutTool(_ tool: AnnotationTool) {
         guard selectionRect != nil else { return }
         toolbarState.activeTool = tool
+        toolbarState.isShowingLanguagePicker = false
         selectedAnnotationIndex = nil
+        restoreCanvasFirstResponderIfNeeded()
         showOrUpdateToolbar()
+        syncInlineTranslationOverlay()
         needsDisplay = true
     }
 
@@ -1160,6 +1351,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         addSubview(container)
         self.activeTextContainer = container
         self.activeTextField = field
+        ensureSubviewZOrder()
 
         applyStyleToActiveTextEditor()
 
@@ -1411,7 +1603,12 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             if allowsSelectingExisting, hitTestAnnotation(atGlobalLocalPoint: loc, selection: sel) != nil {
                 NSCursor.openHand.set()
             } else if toolbarState.activeTool == nil || toolbarState.activeTool == .select {
-                NSCursor.openHand.set()
+                if let overlay = translationOverlayView,
+                   overlay.containsInteractiveField(atPointInSuperview: loc) {
+                    NSCursor.iBeam.set()
+                } else {
+                    NSCursor.openHand.set()
+                }
             } else {
                 NSCursor.crosshair.set()
             }
@@ -1556,19 +1753,42 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    private func exportFinalImage() -> NSImage? {
-        commitActiveTextEditor()
+    private func exportRawSelectionImage() -> NSImage? {
         guard let sel = selectionRect else { return nil }
         return AnnotationRenderer.renderCompositeImage(
             sourceCGImage: snapshot.cgImage,
             screenSizePoints: bounds.size,
             selectionLocalRect: sel,
-            annotations: annotations,
+            annotations: [],
             backingScale: snapshot.screen.backingScaleFactor
         )
     }
 
+    private func exportFinalImage() -> NSImage? {
+        commitActiveTextEditor()
+        guard let sel = selectionRect else { return nil }
+        let shouldDrawTranslation = isTranslateActive && !isTranslating && !isComparingOriginal && !translateFields.isEmpty
+        let fieldsSnapshot = translateFields
+
+        return AnnotationRenderer.renderCompositeImage(
+            sourceCGImage: snapshot.cgImage,
+            screenSizePoints: bounds.size,
+            selectionLocalRect: sel,
+            annotations: annotations,
+            backingScale: snapshot.screen.backingScaleFactor,
+            overlayDrawer: shouldDrawTranslation ? { size in
+                InlineTranslationRenderer.drawFields(
+                    fieldsSnapshot,
+                    in: size,
+                    comparingAllOriginal: false
+                )
+            } : nil
+        )
+    }
+
     private func finishWithCopy() {
+        activeTranslateTask?.cancel()
+        activeTranslateTask = nil
         guard let image = exportFinalImage() else { return }
         let pb = NSPasteboard.general
         pb.clearContents()
@@ -1586,6 +1806,8 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func finishWithPin() {
+        activeTranslateTask?.cancel()
+        activeTranslateTask = nil
         guard let image = exportFinalImage() else { return }
         let appKitFrame = selectionOriginAppKit
         AppState.shared.addHistory(image: image)
@@ -1594,8 +1816,11 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func finishWithLongScreenshot() {
+        activeTranslateTask?.cancel()
+        activeTranslateTask = nil
         guard let sel = selectionRect else { return }
-        let initialImage = exportFinalImage()
+        // 长截图首帧应使用干净原图（避免与后续滚动未翻译帧错位拼接）
+        let initialImage = exportRawSelectionImage()
         let targetScreen = snapshot.screen
         onCloseRequested?(false)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
@@ -1608,6 +1833,8 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func finishWithScreenRecord() {
+        activeTranslateTask?.cancel()
+        activeTranslateTask = nil
         guard let sel = selectionRect else { return }
         let targetScreen = snapshot.screen
         onCloseRequested?(false)
@@ -1619,18 +1846,298 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
-    private func finishWithTranslate() {
-        guard let image = exportFinalImage() else { return }
-        let appKitFrame = selectionOriginAppKit
-        AppState.shared.addHistory(image: image, summaryText: "截图翻译")
-        onCloseRequested?(false)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
-            SettingsWindowManager.shared.sendToBackIfVisible()
-            TranslateWindowManager.shared.show(for: image, nearAppKitFrame: appKitFrame)
+    // MARK: - 原位截图翻译（零大窗覆盖 + 字段多选/自由划词）
+
+    private func toggleInlineTranslate() {
+        guard selectionRect != nil else { return }
+        if isTranslateActive {
+            resetInlineTranslation(keepActive: false)
+            showOrUpdateToolbar()
+            needsDisplay = true
+            return
+        }
+
+        commitActiveTextEditor()
+        toolbarState.activeTool = nil
+        selectedAnnotationIndex = nil
+        toolbarState.hasSelectedAnnotation = false
+        translateLanguage = AppState.shared.translationTargetLanguage
+        toolbarState.translateLanguage = translateLanguage
+
+        isTranslateActive = true
+        syncToolbarTranslationState()
+        showOrUpdateToolbar()
+        DispatchQueue.main.async { [weak self] in
+            self?.showOrUpdateToolbar()
+        }
+        startInlineTranslation(reuseOCR: false)
+    }
+
+    private func changeInlineTranslateLanguage(_ language: TranslationTargetLanguage) {
+        guard isTranslateActive else { return }
+        translateLanguage = language
+        toolbarState.translateLanguage = language
+        startInlineTranslation(reuseOCR: cachedTranslateOCRBlocks != nil && cachedTranslateSourceImage != nil)
+    }
+
+    private func toggleCompareOriginal() {
+        guard isTranslateActive, !isTranslating, !translateFields.isEmpty else { return }
+        isComparingOriginal.toggle()
+        if isComparingOriginal {
+            translationOverlayView?.clearTextSelections()
+            translateSelection.setDraggedText("")
+            restoreCanvasFirstResponderIfNeeded()
+        }
+        syncToolbarTranslationState()
+        syncInlineTranslationOverlay()
+        needsDisplay = true
+    }
+
+    private func clearInlineFieldSelection() {
+        translationOverlayView?.clearTextSelections()
+        translateSelection.clearAll()
+        syncToolbarTranslationState()
+        syncInlineTranslationOverlay()
+    }
+
+    private func copySelectedOrAllTranslatedText() {
+        guard isTranslateActive, !isTranslating, !translateFields.isEmpty else { return }
+        let payload = translateSelection.copyPayload(for: translateFields)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !payload.isEmpty else { return }
+
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(payload, forType: .string)
+
+        if translateSelection.hasDraggedText {
+            AppState.shared.showToast("已复制划选文字到剪贴板")
+        } else {
+            AppState.shared.showToast("已复制译文到剪贴板")
         }
     }
 
+    private func startInlineTranslation(reuseOCR: Bool) {
+        activeTranslateTask?.cancel()
+        translateRequestToken &+= 1
+        let currentToken = translateRequestToken
+
+        isTranslating = true
+        isComparingOriginal = false
+        translateSelection.clearAll()
+        if !reuseOCR {
+            translateFields = []
+            cachedTranslateOCRBlocks = nil
+            cachedTranslateSourceImage = nil
+        }
+
+        syncToolbarTranslationState()
+        syncInlineTranslationOverlay()
+        needsDisplay = true
+
+        guard let sourceImage = (reuseOCR ? cachedTranslateSourceImage : nil) ?? exportRawSelectionImage() else {
+            resetInlineTranslation(keepActive: false)
+            toolbarState.showBottomTip("无法获取选区画面，请重试")
+            return
+        }
+        cachedTranslateSourceImage = sourceImage
+        let targetLang = translateLanguage
+
+        activeTranslateTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let mergedBlocks: [MergedOCRBlock]
+                if reuseOCR, let cached = self.cachedTranslateOCRBlocks {
+                    mergedBlocks = cached
+                } else {
+                    let ocrResult = await OCRService.recognizeText(in: sourceImage)
+                    try Task.checkCancellation()
+                    let merged = InlineTranslationBlockMerger.mergeWithMetrics(blocks: ocrResult.blocks)
+                    // 同层级单行字高归一化，让整排同级菜单/正文字号齐刷刷保持一致
+                    let normalized = InlineTranslationLayoutNormalizer.normalizeLineHeights(merged)
+                    self.cachedTranslateOCRBlocks = normalized
+                    mergedBlocks = normalized
+                }
+
+                try Task.checkCancellation()
+                guard self.translateRequestToken == currentToken, self.isTranslateActive else { return }
+
+                let newFields: [InlineTranslatedField]
+                if !mergedBlocks.isEmpty {
+                    let sourceTexts = mergedBlocks.map(\.text)
+                    let translated = try await AIService.translateBlocks(texts: sourceTexts, targetLanguage: targetLang)
+                    try Task.checkCancellation()
+                    guard self.translateRequestToken == currentToken, self.isTranslateActive else { return }
+
+                    let bitmap = sourceImage.cgImage(forProposedRect: nil, context: nil, hints: nil).map { NSBitmapImageRep(cgImage: $0) }
+                    let allRects = mergedBlocks.map(\.normalizedTopLeftRect)
+                    var built: [InlineTranslatedField] = []
+                    for (idx, block) in mergedBlocks.enumerated() {
+                        let dst = idx < translated.count ? translated[idx] : block.text
+                        let style: InlineTranslationRenderer.SampledFieldStyle
+                        let maxRightX: CGFloat
+                        if let bitmap {
+                            style = InlineTranslationRenderer.sampleStyle(
+                                for: block.normalizedTopLeftRect,
+                                imageSize: sourceImage.size,
+                                bitmap: bitmap
+                            )
+                            maxRightX = InlineTranslationRenderer.safeMaxRightX(
+                                for: block.normalizedTopLeftRect,
+                                allBlocks: allRects,
+                                backgroundColor: style.backgroundColor,
+                                imageSize: sourceImage.size,
+                                bitmap: bitmap
+                            )
+                        } else {
+                            style = InlineTranslationRenderer.sampleStyle(for: block.normalizedTopLeftRect, in: sourceImage)
+                            maxRightX = block.normalizedTopLeftRect.maxX
+                        }
+                        built.append(InlineTranslatedField(
+                            sourceText: block.text,
+                            translatedText: dst,
+                            normalizedTopLeftRect: block.normalizedTopLeftRect,
+                            normalizedLineHeight: block.normalizedLineHeight,
+                            normalizedMaxRightX: maxRightX,
+                            backgroundColor: style.backgroundColor,
+                            textColor: style.textColor
+                        ))
+                    }
+                    newFields = built
+                } else {
+                    // 视觉识图兜底（艺术字/模糊图或纯图片判空）
+                    let direct = try await AIService.translateImageDirectly(image: sourceImage, targetLanguage: targetLang)
+                    try Task.checkCancellation()
+                    guard self.translateRequestToken == currentToken, self.isTranslateActive else { return }
+
+                    let cleanDst = direct.translatedText.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if cleanDst.isEmpty {
+                        self.resetInlineTranslation(keepActive: false)
+                        self.showOrUpdateToolbar()
+                        self.toolbarState.showBottomTip("未在选区内识别到文字")
+                        self.needsDisplay = true
+                        return
+                    }
+                    newFields = [
+                        InlineTranslatedField(
+                            sourceText: direct.sourceText,
+                            translatedText: cleanDst,
+                            normalizedTopLeftRect: nil
+                        )
+                    ]
+                }
+
+                self.translateFields = newFields
+                self.isTranslating = false
+                self.syncToolbarTranslationState()
+                self.syncInlineTranslationOverlay()
+                self.showOrUpdateToolbar()
+                self.needsDisplay = true
+            } catch is CancellationError {
+                return
+            } catch let urlError as URLError where urlError.code == .cancelled {
+                return
+            } catch {
+                guard self.translateRequestToken == currentToken else { return }
+                self.resetInlineTranslation(keepActive: false)
+                self.showOrUpdateToolbar()
+                self.toolbarState.showBottomTip(error.localizedDescription)
+                self.needsDisplay = true
+            }
+        }
+    }
+
+    private func resetInlineTranslation(keepActive: Bool) {
+        activeTranslateTask?.cancel()
+        activeTranslateTask = nil
+        translateRequestToken &+= 1
+        isTranslateActive = keepActive
+        isTranslating = false
+        isComparingOriginal = false
+        translateFields = []
+        translateSelection.clearAll()
+        cachedTranslateOCRBlocks = nil
+        cachedTranslateSourceImage = nil
+        toolbarState.isShowingLanguagePicker = false
+        translationOverlayView?.clearTextSelections()
+        translationOverlayView?.isHidden = true
+        restoreCanvasFirstResponderIfNeeded()
+        syncToolbarTranslationState()
+    }
+
+    private func syncToolbarTranslationState() {
+        toolbarState.isTranslateActive = isTranslateActive
+        toolbarState.isTranslating = isTranslating
+        toolbarState.isComparingOriginal = isComparingOriginal
+        toolbarState.translateLanguage = translateLanguage
+        toolbarState.totalTranslateFieldCount = translateFields.count
+        toolbarState.translateCopyButtonTitle = translateSelection.copyButtonTitle
+    }
+
+    private func syncInlineTranslationOverlay() {
+        guard isTranslateActive, let sel = selectionRect else {
+            translationOverlayView?.isHidden = true
+            return
+        }
+
+        if translationOverlayView == nil {
+            let overlay = InlineTranslationOverlayView(frame: sel)
+            overlay.onDraggedSelectionChanged = { [weak self] _, text in
+                guard let self else { return }
+                self.translateSelection.setDraggedText(text)
+                self.syncToolbarTranslationState()
+            }
+            overlay.onCopyShortcut = { [weak self] in
+                self?.copy(nil)
+            }
+            overlay.shouldPassthroughPointInSuperview = { [weak self] pt in
+                self?.shouldPassthroughTranslationOverlay(atCanvasPoint: pt) ?? false
+            }
+            overlay.onBeforeRemovingResponderViews = { [weak self] in
+                self?.restoreCanvasFirstResponderIfNeeded()
+            }
+            addSubview(overlay)
+            self.translationOverlayView = overlay
+        }
+
+        guard let overlay = translationOverlayView else { return }
+        overlay.isHidden = false
+        if overlay.frame != sel {
+            overlay.frame = sel
+        }
+
+        let isAnnotating = (toolbarState.activeTool != nil && toolbarState.activeTool != .select)
+        overlay.update(
+            fields: translateFields,
+            isLoading: isTranslating,
+            isComparingAllOriginal: isComparingOriginal,
+            isPassthroughForAnnotation: isAnnotating
+        )
+
+        ensureSubviewZOrder()
+    }
+
+    /// 当鼠标点击命中选区 8 个缩放锚点、当前选中标注的控制手柄、或压在译文之上的任意已有标注时，
+    /// 让原位译文层透传事件给截图画布，彻底保障锚点缩放与已有标注的二次拖动/双击编辑不受遮挡
+    private func shouldPassthroughTranslationOverlay(atCanvasPoint loc: CGPoint) -> Bool {
+        guard let sel = selectionRect else { return true }
+        if hitTestResizeHandle(at: loc, in: sel) != nil {
+            return true
+        }
+        if let selIdx = selectedAnnotationIndex, annotations.indices.contains(selIdx) {
+            let localInSel = CGPoint(x: loc.x - sel.origin.x, y: loc.y - sel.origin.y)
+            if annotations[selIdx].hitTestHandle(localInSel) != nil {
+                return true
+            }
+        }
+        if hitTestAnnotation(atGlobalLocalPoint: loc, selection: sel) != nil {
+            return true
+        }
+        return false
+    }
+
     private func finishWithAskAI() {
+        activeTranslateTask?.cancel()
+        activeTranslateTask = nil
         guard let image = exportFinalImage() else { return }
         let appKitFrame = selectionOriginAppKit
         AppState.shared.addHistory(image: image, summaryText: "截图问 AI")
@@ -1659,6 +2166,8 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
            let tiff = image.tiffRepresentation,
            let rep = NSBitmapImageRep(data: tiff),
            let pngData = rep.representation(using: .png, properties: [:]) {
+            activeTranslateTask?.cancel()
+            activeTranslateTask = nil
             try? pngData.write(to: url)
             onCloseRequested?(false)
             AppState.shared.showToast("已保存到 \(url.lastPathComponent)")
@@ -1666,6 +2175,8 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func performOCRCopy() {
+        activeTranslateTask?.cancel()
+        activeTranslateTask = nil
         guard let image = exportFinalImage() else { return }
         let appKitFrame = selectionOriginAppKit
         AppState.shared.addHistory(image: image, summaryText: "OCR 取字")
