@@ -427,10 +427,10 @@ enum InlineTranslationRenderer {
         // 判断译文在原始宽度下以原图字号是否装得下
         let baseTextW = max(8, base.width - 8)
         let baseTextH = max(10, base.height - 4)
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: targetFont, weight: .regular),
-            .paragraphStyle: makeParagraphStyle()
-        ]
+        let attrs = SafeTypography.attributes(
+            font: SafeTypography.systemFont(ofSize: targetFont, weight: .regular),
+            paragraphStyle: makeParagraphStyle()
+        )
         let nsText = field.translatedText as NSString
         let measuredAtBase = nsText.boundingRect(
             with: NSSize(width: baseTextW, height: .greatestFiniteMagnitude),
@@ -591,10 +591,10 @@ enum InlineTranslationRenderer {
 
         var fontSize = startCap
         while fontSize > 9.0 {
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: fontSize, weight: .regular),
-                .paragraphStyle: paragraph
-            ]
+            let attrs = SafeTypography.attributes(
+                font: SafeTypography.systemFont(ofSize: fontSize, weight: .regular),
+                paragraphStyle: paragraph
+            )
             let measured = nsText.boundingRect(
                 with: NSSize(width: availableW, height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading],
@@ -613,10 +613,10 @@ enum InlineTranslationRenderer {
         let pad: CGFloat = 10
         let maxW = max(60, selectionSize.width - pad * 2)
         let maxH = max(40, selectionSize.height - pad * 2)
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 13.5, weight: .regular),
-            .paragraphStyle: makeParagraphStyle()
-        ]
+        let attrs = SafeTypography.attributes(
+            font: SafeTypography.systemFont(ofSize: 13.5, weight: .regular),
+            paragraphStyle: makeParagraphStyle()
+        )
         let measured = (text as NSString).boundingRect(
             with: NSSize(width: max(20, maxW - 24), height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
@@ -667,11 +667,11 @@ enum InlineTranslationRenderer {
                     in: textRect.size,
                     preferredLineHeight: preferredLineH
                 )
-                let attrs: [NSAttributedString.Key: Any] = [
-                    .font: NSFont.systemFont(ofSize: fontSize, weight: .regular),
-                    .foregroundColor: field.textColor,
-                    .paragraphStyle: makeParagraphStyle()
-                ]
+                let attrs = SafeTypography.attributes(
+                    font: SafeTypography.systemFont(ofSize: fontSize, weight: .regular),
+                    foregroundColor: field.textColor,
+                    paragraphStyle: makeParagraphStyle()
+                )
                 let nsText = field.translatedText as NSString
                 let measured = nsText.boundingRect(
                     with: NSSize(width: textRect.width, height: .greatestFiniteMagnitude),
@@ -693,11 +693,11 @@ enum InlineTranslationRenderer {
             }
         } else if let fallback = fields.first {
             let cardRect = fallbackCardRect(for: fallback.translatedText, in: selectionSize)
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 13.5, weight: .regular),
-                .foregroundColor: NSColor.white.withAlphaComponent(0.95),
-                .paragraphStyle: makeParagraphStyle()
-            ]
+            let attrs = SafeTypography.attributes(
+                font: SafeTypography.systemFont(ofSize: 13.5, weight: .regular),
+                foregroundColor: NSColor.white.withAlphaComponent(0.95),
+                paragraphStyle: makeParagraphStyle()
+            )
             NSColor(srgbRed: 0x16/255, green: 0x17/255, blue: 0x1B/255, alpha: 0.92).setFill()
             NSBezierPath(roundedRect: cardRect, xRadius: 9, yRadius: 9).fill()
             NSColor.white.withAlphaComponent(0.18).setStroke()

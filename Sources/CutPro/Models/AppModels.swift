@@ -321,9 +321,9 @@ final class AnnotationItem: Identifiable {
             let radius = effectiveStepRadius + 3
             return CGRect(x: startPoint.x - radius, y: startPoint.y - radius, width: radius * 2, height: radius * 2)
         case .text:
-            let font = NSFont.systemFont(ofSize: effectiveTextFontSize, weight: .semibold)
+            let font = SafeTypography.systemFont(ofSize: effectiveTextFontSize, weight: .semibold)
             let display = text.isEmpty ? tr("批注文本", "Text") : text
-            let size = (display as NSString).size(withAttributes: [.font: font])
+            let size = (display as NSString).size(withAttributes: SafeTypography.attributes(font: font))
             return CGRect(x: startPoint.x - 5, y: startPoint.y - 4, width: size.width + 12, height: size.height + 8)
         default:
             return shapeRect.insetBy(dx: -5, dy: -5)
@@ -885,7 +885,7 @@ final class ToastHUD {
         guard let targetScreen = screen else { return }
 
         let label = NSTextField(labelWithString: message)
-        label.font = NSFont.systemFont(ofSize: 12.5, weight: .medium)
+        label.font = SafeTypography.systemFont(ofSize: 12.5, weight: .medium)
         label.textColor = .white
         label.sizeToFit()
 

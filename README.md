@@ -6,7 +6,7 @@
 
 An open-source native alternative to PixPin & Snipaste — built in pure Swift with zero Electron bloat.
 
-[**Official Website**](https://cp.aisoup.ai/) · [**Compare Alternatives**](https://cp.aisoup.ai/compare/) · [**Download DMG (v0.3)**](https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg) · [**简体中文**](README_CN.md) · [**Changelog**](CHANGELOG.md)
+[**Official Website**](https://cp.aisoup.ai/) · [**Compare Alternatives**](https://cp.aisoup.ai/compare/) · [**Download DMG (v0.3.1)**](https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg) · [**简体中文**](README_CN.md) · [**Changelog**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-100%25%20Native-6366F1?style=flat-square&logo=swift&logoColor=white)
@@ -39,7 +39,7 @@ Quick objective snapshot (verified 2026-12) — read the full comparison and hon
 
 | Tool | Price & License | Scrolling Capture | Offline OCR | MP4 / GIF | In-Place AI Translate | Platform |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **CutPro (v0.3)** | **Free · MIT open source** | Yes (paced, up to **64,000 px**, auto-crops bars) | Yes (Apple Vision) | MP4 & GIF (no audio yet) | Yes (BYOK) | macOS 14+ (Universal); Windows preview |
+| **CutPro (v0.3.1)** | **Free · MIT open source** | Yes (paced, up to **64,000 px**, auto-crops bars) | Yes (Apple Vision) | MP4 & GIF (no audio yet) | Yes (BYOK) | macOS 14+ (Universal); Windows preview |
 | **CleanShot X** | Paid ($29 + optional cloud) | Yes | Yes | MP4 & GIF + audio | No | macOS only |
 | **PixPin** | Freemium | Yes | Yes | Yes | Via Pro / extensions | macOS & Windows |
 | **Snipaste** | Free / Paid Pro | No | No | No | No | macOS, Windows & Linux |
@@ -53,7 +53,7 @@ Quick objective snapshot (verified 2026-12) — read the full comparison and hon
 
 ### Option 1: Direct Download (Recommended · Universal: Apple Silicon & Intel)
 
-1. Download [**CutPro-v0.3-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg) (~4.0 MB Universal, Apple Silicon & Intel).
+1. Download [**CutPro-v0.3.1-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg) (~4.0 MB Universal, Apple Silicon & Intel).
 2. Open the DMG and **drag CutPro into Applications before launching** (running directly from the disk image shows a reminder and prevents permission persistence).
 3. **First launch note (open-source app without notarization)**: If macOS says the app is from an unidentified developer or damaged, run once in Terminal:
    ```bash

@@ -10,7 +10,7 @@ export const LICENSE_URL = `${GITHUB_REPO_URL}/blob/main/LICENSE`;
 export const WINDOWS_PREVIEW_URL = `${GITHUB_REPO_URL}/releases/tag/v0.2.4`;
 
 export const APP_NAME = 'CutPro';
-export const APP_VERSION = '0.3';
+export const APP_VERSION = '0.3.1';
 export const APP_TAG = `v${APP_VERSION}`;
 export const APP_SIZE = '4.0 MB';
 export const APP_MIN_OS = 'macOS 14.0+';
@@ -21,14 +21,18 @@ export const RELEASE_DATE = '2026-12-27';
 export const SITE_UPDATED_DATE = '2026-12-27';
 export const COMPARE_VERIFIED_DATE = '2026-12';
 
-// 谷歌统计（GA4）与 Google Search Console 预埋开关位（未填写时零外部脚本请求、零报错）
-export const GA_MEASUREMENT_ID = ''; // 例：'G-XXXXXXXXXX'
-export const GOOGLE_SITE_VERIFICATION = ''; // 可选：GSC HTML 标签验证码
+// 谷歌统计（GA4）与 Google / Bing 站长验证开关位（未填写时零外部脚本请求、零报错）
+export const GA_MEASUREMENT_ID = 'G-XGL1TBZZEP'; // 例：'G-XXXXXXXXXX'
+export const GOOGLE_SITE_VERIFICATION = 'HZgtCIyJ85ftexihCemJOWOEM96ltyco6r1KM3uV_YA'; // 可选：GSC HTML 标签验证码
+export const BING_SITE_VERIFICATION = '77A25FE3C1002FEC200DBA0D5FBA1D3F'; // Bing Webmaster Tools HTML Meta 验证码
 
 export function buildAnalyticsHeadTags() {
   const tags = [];
   if (GOOGLE_SITE_VERIFICATION) {
     tags.push(`<meta name="google-site-verification" content="${escapeHtml(GOOGLE_SITE_VERIFICATION)}">`);
+  }
+  if (BING_SITE_VERIFICATION) {
+    tags.push(`<meta name="msvalidate.01" content="${escapeHtml(BING_SITE_VERIFICATION)}">`);
   }
   if (GA_MEASUREMENT_ID) {
     const safeId = escapeHtml(GA_MEASUREMENT_ID);

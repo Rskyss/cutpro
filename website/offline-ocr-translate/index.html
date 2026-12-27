@@ -35,6 +35,10 @@
   <meta name="twitter:description" content="Offline Apple Vision OCR on macOS, zero-popup in-place screenshot translation with opaque background matching, and BYOK Ask AI for circled areas.">
   <meta name="twitter:image" content="https://cp.aisoup.ai/assets/og-en.png">
   <meta name="twitter:image:alt" content="Offline Mac OCR &amp; In-Place AI Screenshot Translation — CutPro">
+  <meta name="google-site-verification" content="HZgtCIyJ85ftexihCemJOWOEM96ltyco6r1KM3uV_YA">
+  <meta name="msvalidate.01" content="77A25FE3C1002FEC200DBA0D5FBA1D3F">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XGL1TBZZEP"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-XGL1TBZZEP');</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.aisoup.ai/#organization","name":"AIsoup Lab","url":"https://www.aisoup.ai/","founder":{"@type":"Person","name":"Rsky"},"sameAs":["https://github.com/Rskyss/cutpro"]},{"@type":"WebSite","@id":"https://cp.aisoup.ai/#website","name":"CutPro","url":"https://cp.aisoup.ai/","inLanguage":"en","publisher":{"@id":"https://www.aisoup.ai/#organization"}},{"@type":"BreadcrumbList","@id":"https://cp.aisoup.ai/offline-ocr-translate/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://cp.aisoup.ai/"},{"@type":"ListItem","position":2,"name":"Offline OCR & AI","item":"https://cp.aisoup.ai/offline-ocr-translate/"}]},{"@type":"FAQPage","@id":"https://cp.aisoup.ai/offline-ocr-translate/#faq","mainEntity":[{"@type":"Question","name":"Can I extract text from images without Wi-Fi or an API key?","acceptedAnswer":{"@type":"Answer","text":"Yes. Offline OCR uses Apple Vision directly on your Mac hardware. It works completely offline, requires zero keys or accounts, and never uploads a single pixel."}},{"@type":"Question","name":"How does in-place translation handle dark interfaces and sidebars?","acceptedAnswer":{"@type":"Answer","text":"CutPro samples outer edge median colors at 100% opacity so dark UIs stay dark and light pages stay light with zero ghosting underneath. It anchors font sizing to the original single-line height and prevents adjacent short menu items from mistakenly merging together."}},{"@type":"Question","name":"Can I annotate a translated screenshot before copying or pinning?","acceptedAnswer":{"@type":"Answer","text":"Yes. Draw arrows, rectangles, text, or mosaic directly on top of the translated overlay. Copying, saving, or pinning composites the original capture, translated overlay, and annotations into one crisp Retina image."}},{"@type":"Question","name":"Which AI providers work with CutPro?","acceptedAnswer":{"@type":"Answer","text":"Any OpenAI-compatible API endpoint works—including OpenAI, Alibaba Cloud DashScope / Qwen, DeepSeek, or your own self-hosted gateway. Configure your Base URL, API key, and translation/vision model names in Settings."}},{"@type":"Question","name":"What happens if I never configure an API key?","acceptedAnswer":{"@type":"Answer","text":"CutPro keeps Translate and Ask AI quietly dimmed on the toolbar so they never interrupt you. Every other feature remains 100% active and free forever."}}]}]}</script>
   <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="../subpage.css">
@@ -101,7 +105,7 @@
         <a lang="en" hreflang="en" href="/offline-ocr-translate/" data-lang="en" aria-current="page">EN</a>
         <a lang="zh-CN" hreflang="zh-CN" href="/zh/offline-ocr-translate/" data-lang="zh">中文</a>
       </div>
-      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg">Download</a>
+      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">Download</a>
       <button class="hamburger" type="button" aria-controls="links" aria-expanded="false" aria-label="Navigation menu"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
     </div>
     
@@ -119,7 +123,7 @@
         <p class="sub-lead">CutPro draws a bright, honest line between local and cloud: text extraction runs 100% offline on your Mac with Apple Vision, while optional in-place translation and Ask AI connect strictly to your own API key.</p>
         <div class="sub-meta"><span>100% offline OCR</span><span>Zero-popup in-place translate</span><span>Bring Your Own API Key</span></div>
         <div class="sub-actions">
-          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg"><svg><use href="#i-apple"/></svg>Download for Mac (4.0 MB)</a>
+          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>Download for Mac (4.0 MB)</a>
           <a class="btn outline" href="/">Try interactive demo</a>
         </div>
       </section>
@@ -234,9 +238,9 @@
       <section class="sub-cta">
         <img src="../assets/cutpro.png" width="64" height="64" alt="CutPro">
         <h2>Fast offline OCR. Clean AI when you want it.</h2>
-        <p>Get CutPro v0.3 (4.0 MB) free for Mac—zero telemetry, zero forced accounts.</p>
-        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg"><svg><use href="#i-apple"/></svg>Download for Mac</a>
-        <div class="facts">v0.3<span>macOS 14.0+</span><span>Apple Silicon &amp; Intel</span></div>
+        <p>Get CutPro v0.3.1 (4.0 MB) free for Mac—zero telemetry, zero forced accounts.</p>
+        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>Download for Mac</a>
+        <div class="facts">v0.3.1<span>macOS 14.0+</span><span>Apple Silicon &amp; Intel</span></div>
       </section>
     </div>
   </main>
@@ -254,7 +258,7 @@
     </div>
     <div class="footer-col">
       <h3>Resources</h3>
-      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg">Download v0.3 (.dmg)</a>
+      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">Download v0.3.1 (.dmg)</a>
       <a href="https://github.com/Rskyss/cutpro/releases" target="_blank" rel="noopener">Releases &amp; changelog</a>
       <a href="https://github.com/Rskyss/cutpro/releases/tag/v0.2.4" target="_blank" rel="noopener">Windows preview</a>
       <a href="/llms.txt">llms.txt (AI docs)</a>
@@ -267,7 +271,7 @@
       <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a>
     </div>
     <div class="footer-meta">
-      <span>© 2026 CutPro · v0.3 · Built by <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
+      <span>© 2026 CutPro · v0.3.1 · Built by <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
       <a href="/zh/" hreflang="zh-CN">简体中文版本</a>
     </div>
   </footer>

@@ -174,11 +174,11 @@ private final class InlineFieldBlockView: NSView {
             preferredLineHeight: preferredLineH
         )
         let paragraph = InlineTranslationRenderer.makeParagraphStyle()
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: fontSize, weight: .regular),
-            .foregroundColor: field.textColor,
-            .paragraphStyle: paragraph
-        ]
+        let attrs = SafeTypography.attributes(
+            font: SafeTypography.systemFont(ofSize: fontSize, weight: .regular),
+            foregroundColor: field.textColor,
+            paragraphStyle: paragraph
+        )
         let savedSelection = textView.selectedRange()
         let attributed = NSAttributedString(string: field.translatedText, attributes: attrs)
         textView.textStorage?.setAttributedString(attributed)
@@ -367,11 +367,11 @@ final class InlineTranslationOverlayView: NSView {
         tv.isVerticallyResizable = true
         tv.autoresizingMask = [.width]
         tv.textContainerInset = NSSize(width: 12, height: 9)
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 13.5, weight: .regular),
-            .foregroundColor: NSColor.white.withAlphaComponent(0.95),
-            .paragraphStyle: InlineTranslationRenderer.makeParagraphStyle()
-        ]
+        let attrs = SafeTypography.attributes(
+            font: SafeTypography.systemFont(ofSize: 13.5, weight: .regular),
+            foregroundColor: NSColor.white.withAlphaComponent(0.95),
+            paragraphStyle: InlineTranslationRenderer.makeParagraphStyle()
+        )
         tv.textStorage?.setAttributedString(NSAttributedString(string: field.translatedText, attributes: attrs))
         tv.onDraggedSelectionChanged = { [weak self] id, text in
             self?.onDraggedSelectionChanged?(id, text)
@@ -405,10 +405,10 @@ final class InlineTranslationOverlayView: NSView {
                 scroll.frame = card.bounds
                 let textW = max(20, card.bounds.width - 24)
                 tv.textContainer?.containerSize = NSSize(width: textW, height: .greatestFiniteMagnitude)
-                let attrs: [NSAttributedString.Key: Any] = [
-                    .font: NSFont.systemFont(ofSize: 13.5, weight: .regular),
-                    .paragraphStyle: InlineTranslationRenderer.makeParagraphStyle()
-                ]
+                let attrs = SafeTypography.attributes(
+                    font: SafeTypography.systemFont(ofSize: 13.5, weight: .regular),
+                    paragraphStyle: InlineTranslationRenderer.makeParagraphStyle()
+                )
                 let measured = (fallback.translatedText as NSString).boundingRect(
                     with: NSSize(width: textW, height: .greatestFiniteMagnitude),
                     options: [.usesLineFragmentOrigin, .usesFontLeading],

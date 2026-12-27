@@ -6,7 +6,7 @@
 
 免费开源的 macOS 原生 PixPin / Snipaste 替代方案 —— 纯 Swift 原生构建，告别 Electron 臃肿
 
-[**中文官网**](https://cp.aisoup.ai/zh/) · [**竞品对比**](https://cp.aisoup.ai/zh/compare/) · [**直接下载 DMG (v0.3)**](https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg) · [**English**](README.md) · [**更新记录**](CHANGELOG.md)
+[**中文官网**](https://cp.aisoup.ai/zh/) · [**竞品对比**](https://cp.aisoup.ai/zh/compare/) · [**直接下载 DMG (v0.3.1)**](https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg) · [**English**](README.md) · [**更新记录**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-纯原生开发-6366F1?style=flat-square&logo=swift&logoColor=white)
@@ -37,7 +37,7 @@
 
 | 工具 | 价格与协议 | 滚动长截图 | 离线 OCR | 录屏 / GIF | 原位翻译 / 问 AI | 支持平台 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **CutPro (v0.3)** | **永久免费 · MIT 开源** | 支持（控速，最高 **64,000 px**，自动去固定栏） | 支持（Apple Vision） | MP4 / GIF（暂不录声） | 支持（自备密钥） | macOS 14+ 双芯片；Win 预览版 |
+| **CutPro (v0.3.1)** | **永久免费 · MIT 开源** | 支持（控速，最高 **64,000 px**，自动去固定栏） | 支持（Apple Vision） | MP4 / GIF（暂不录声） | 支持（自备密钥） | macOS 14+ 双芯片；Win 预览版 |
 | **CleanShot X** | 付费买断（约 $29 + 云服务） | 支持 | 支持 | MP4 / GIF + 声音 | 不支持 | 仅 macOS |
 | **PixPin** | 基础免费 + 专业版付费 | 支持 | 支持 | 支持 | 需付费/扩展 | macOS / Windows |
 | **Snipaste** | 基础免费 + 专业版付费 | 不支持 | 不支持 | 不支持 | 不支持 | macOS / Windows / Linux |
@@ -51,7 +51,7 @@
 
 ### 方式一：直接下载安装（推荐 · 同时支持 M 系列与 Intel 芯片 Mac）
 
-1. 点击下载 [**CutPro-v0.3-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg)（双芯片通用版约 **4.0 MB**，M 系列与 Intel Mac 通用）。
+1. 点击下载 [**CutPro-v0.3.1-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg)（双芯片通用版约 **4.0 MB**，M 系列与 Intel Mac 通用）。
 2. 双击打开后，**务必先将 CutPro 拖入右侧 Applications（应用程序）** 文件夹再打开（直接从安装包里运行会弹出提醒且导致权限无法留存）。
 3. **首次打开提示**：由于开源项目未购买苹果公证证书，如果 macOS 提示“无法打开”或“已损坏”，在终端运行一次以下命令即可正常打开：
    ```bash

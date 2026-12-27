@@ -55,12 +55,9 @@ enum AnnotationRenderer {
             )
 
         case .text:
-            let font = NSFont.systemFont(ofSize: item.effectiveTextFontSize, weight: .semibold)
+            let font = SafeTypography.systemFont(ofSize: item.effectiveTextFontSize, weight: .semibold)
             let display = item.text.isEmpty ? tr("双击编辑文字", "Double-click to edit") : item.text
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: font,
-                .foregroundColor: item.color
-            ]
+            let attrs = SafeTypography.attributes(font: font, foregroundColor: item.color)
             let textSize = (display as NSString).size(withAttributes: attrs)
             let bgRect = CGRect(x: item.startPoint.x - 4, y: item.startPoint.y - 3, width: textSize.width + 8, height: textSize.height + 6)
             // 轻微高对比衬底，保证任何浅/深背景文字都清晰
@@ -80,9 +77,9 @@ enum AnnotationRenderer {
             ring.stroke()
 
             let text = "\(item.stepNumber)" as NSString
-            let font = NSFont.monospacedDigitSystemFont(ofSize: radius * 1.05, weight: .bold)
+            let font = SafeTypography.monospacedDigitFont(ofSize: radius * 1.05, weight: .bold)
             let textColor: NSColor = item.color == .white ? .black : .white
-            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
+            let attrs = SafeTypography.attributes(font: font, foregroundColor: textColor)
             let size = text.size(withAttributes: attrs)
             let origin = CGPoint(x: item.startPoint.x - size.width / 2, y: item.startPoint.y - size.height / 2)
             text.draw(at: origin, withAttributes: attrs)

@@ -35,6 +35,10 @@
   <meta name="twitter:description" content="详解 CutPro 的 Apple Vision 本机 100% 离线提字、零弹窗实底覆盖原位截图翻译（支持直接划词复制、5 语秒切与三层合一导出）以及自带密钥的圈选流式问 AI。">
   <meta name="twitter:image" content="https://cp.aisoup.ai/assets/og-zh.png">
   <meta name="twitter:image:alt" content="Mac 离线文字识别（OCR）与零弹窗原位截图翻译｜CutPro">
+  <meta name="google-site-verification" content="HZgtCIyJ85ftexihCemJOWOEM96ltyco6r1KM3uV_YA">
+  <meta name="msvalidate.01" content="77A25FE3C1002FEC200DBA0D5FBA1D3F">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XGL1TBZZEP"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-XGL1TBZZEP');</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.aisoup.ai/#organization","name":"AIsoup Lab","url":"https://www.aisoup.ai/","founder":{"@type":"Person","name":"Rsky"},"sameAs":["https://github.com/Rskyss/cutpro"]},{"@type":"WebSite","@id":"https://cp.aisoup.ai/#website","name":"CutPro","url":"https://cp.aisoup.ai/","inLanguage":"zh-CN","publisher":{"@id":"https://www.aisoup.ai/#organization"}},{"@type":"BreadcrumbList","@id":"https://cp.aisoup.ai/zh/offline-ocr-translate/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://cp.aisoup.ai/zh/"},{"@type":"ListItem","position":2,"name":"离线提字与翻译","item":"https://cp.aisoup.ai/zh/offline-ocr-translate/"}]},{"@type":"FAQPage","@id":"https://cp.aisoup.ai/zh/offline-ocr-translate/#faq","mainEntity":[{"@type":"Question","name":"断网环境或没填密钥时，离线提字能正常用吗？","acceptedAnswer":{"@type":"Answer","text":"完全可以。离线提字调用的是 macOS 系统内置的 Apple Vision 引擎，不依赖网络、不需要密钥、也不会把图片发到任何服务器。"}},{"@type":"Question","name":"深色界面、设置侧边栏列表的原位翻译效果如何？","acceptedAnswer":{"@type":"Answer","text":"CutPro 会按外缘中位数采底色并以 100% 不透明覆盖，深色底保持深色、浅色底保持浅色；同时按原图单行高度锚定并统一同层级字号，避免短菜单项误合并成怪句子。"}},{"@type":"Question","name":"翻译完的截图还能继续画箭头、贴图或保存吗？","acceptedAnswer":{"@type":"Answer","text":"可以。你可以直接在译图上叠加矩形、箭头、马赛克和文字标注，点贴图、保存或完成复制时会三层合一输出为清晰 Retina 高清图。"}},{"@type":"Question","name":"AI 功能支持哪些模型服务商？","acceptedAnswer":{"@type":"Answer","text":"支持阿里云百炼 / Qwen、OpenAI、DeepSeek 以及任意兼容 OpenAI 格式的接口地址。在「设置 → AI 助手」填写密钥并点「检测连接」通过后即可点亮使用。"}},{"@type":"Question","name":"不打算用 AI 功能会有弹窗打扰吗？","acceptedAnswer":{"@type":"Answer","text":"完全不会。未配置或未检测通过时，工具栏上的「翻译」和「问 AI」图标会自动保持置灰，绝不弹窗催促或干扰正常截图。"}}]}]}</script>
   <link rel="stylesheet" href="../../site.css">
   <link rel="stylesheet" href="../../subpage.css">
@@ -101,7 +105,7 @@
         <a lang="en" hreflang="en" href="/offline-ocr-translate/" data-lang="en">EN</a>
         <a lang="zh-CN" hreflang="zh-CN" href="/zh/offline-ocr-translate/" data-lang="zh" aria-current="page">中文</a>
       </div>
-      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg">免费下载</a>
+      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">免费下载</a>
       <button class="hamburger" type="button" aria-controls="links" aria-expanded="false" aria-label="导航菜单"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
     </div>
     
@@ -119,7 +123,7 @@
         <p class="sub-lead">CutPro 把本地和联网的边界划得很清楚：离线文字识别 100% 在你的 Mac 本机完成、断网可用零上传；可选的截图翻译与问 AI 只在你主动点击时，把内容发往你自己配置的 API 接口。</p>
         <div class="sub-meta"><span>100% 离线 OCR</span><span>零弹窗原位翻译</span><span>自备 API 密钥</span></div>
         <div class="sub-actions">
-          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版（4.0 MB）</a>
+          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版（4.0 MB）</a>
           <a class="btn outline" href="/zh/">返回首页看互动演示</a>
         </div>
       </section>
@@ -234,9 +238,9 @@
       <section class="sub-cta">
         <img src="../../assets/cutpro.png" width="64" height="64" alt="CutPro">
         <h2>离线提字永久免费，AI 翻译干净顺手</h2>
-        <p>立即下载 4.0 MB 原生通用版 CutPro v0.3，打开即可离线使用。</p>
-        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版</a>
-        <div class="facts">v0.3<span>macOS 14.0+</span><span>Apple 芯片与 Intel 通用</span></div>
+        <p>立即下载 4.0 MB 原生通用版 CutPro v0.3.1，打开即可离线使用。</p>
+        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版</a>
+        <div class="facts">v0.3.1<span>macOS 14.0+</span><span>Apple 芯片与 Intel 通用</span></div>
       </section>
     </div>
   </main>
@@ -254,7 +258,7 @@
     </div>
     <div class="footer-col">
       <h3>下载与文档</h3>
-      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg">下载 v0.3（.dmg）</a>
+      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">下载 v0.3.1（.dmg）</a>
       <a href="https://github.com/Rskyss/cutpro/releases" target="_blank" rel="noopener">更新日志</a>
       <a href="https://github.com/Rskyss/cutpro/releases/tag/v0.2.4" target="_blank" rel="noopener">Windows 预览版</a>
       <a href="/llms.txt">llms.txt (AI docs)</a>
@@ -267,7 +271,7 @@
       <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a>
     </div>
     <div class="footer-meta">
-      <span>© 2026 CutPro · v0.3 · 出品方 <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
+      <span>© 2026 CutPro · v0.3.1 · 出品方 <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
       <a href="/" hreflang="en">English version</a>
     </div>
   </footer>

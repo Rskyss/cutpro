@@ -11,9 +11,9 @@
 - **Source Code**: https://github.com/Rskyss/cutpro
 - **License**: MIT License (https://github.com/Rskyss/cutpro/blob/main/LICENSE)
 - **Price**: Free ($0 / ¥0 forever, no trial, no watermark, no account)
-- **Latest Release**: v0.3 (2026-12-27)
-- **Download URL**: https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg
-- **Release Notes URL**: https://github.com/Rskyss/cutpro/releases/tag/v0.3
+- **Latest Release**: v0.3.1 (2026-12-27)
+- **Download URL**: https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg
+- **Release Notes URL**: https://github.com/Rskyss/cutpro/releases/tag/v0.3.1
 - **Package Size**: ~4.0 MB universal DMG
 - **Architecture**: Apple Silicon (M-series) & Intel Universal (Apple 芯片与 Intel 通用)
 - **Minimum OS**: macOS 14.0+
@@ -54,7 +54,7 @@ CutPro is best if you want a tiny (4.0 MB), native Swift, completely free and MI
 
 Public specifications verified as of 2026-12. Features evolve quickly across apps—check each vendor’s official page before purchasing.
 
-| Feature | CutPro (v0.3) | CleanShot X | PixPin | Snipaste | macOS Screenshot |
+| Feature | CutPro (v0.3.1) | CleanShot X | PixPin | Snipaste | macOS Screenshot |
 | --- | --- | --- | --- | --- | --- |
 | Price & license | Yes — Free · MIT open source | Paid ($29 one-time + optional cloud sub) | Freemium (paid Pro for advanced features) | Free basic / Paid Pro license | Free (built into macOS) |
 | Native app & size | Yes — Swift native · 4.0 MB | Native macOS app | Cross-platform desktop app | Cross-platform desktop app | System built-in utility |
@@ -217,11 +217,11 @@ A: Any OpenAI-compatible API endpoint works—including OpenAI, Alibaba Cloud Da
 **Q: What happens if I never configure an API key?**
 A: CutPro keeps Translate and Ask AI quietly dimmed on the toolbar so they never interrupt you. Every other feature remains 100% active and free forever.
 
-## Install & troubleshooting — Install CutPro v0.3, fix permissions & master shortcuts
+## Install & troubleshooting — Install CutPro v0.3.1, fix permissions & master shortcuts
 
 Source URL: https://cp.aisoup.ai/install-guide/ (Chinese: https://cp.aisoup.ai/zh/install-guide/)
 
-Download CutPro-v0.3-macOS.dmg, drag CutPro into /Applications before launching, clear macOS Gatekeeper quarantine once if prompted (xattr -cr /Applications/CutPro.app), then grant Screen Recording and Accessibility (Device Control & Data Access on macOS 27+).
+Download CutPro-v0.3.1-macOS.dmg, drag CutPro into /Applications before launching, clear macOS Gatekeeper quarantine once if prompted (xattr -cr /Applications/CutPro.app), then grant Screen Recording and Accessibility (Device Control & Data Access on macOS 27+).
 
 - Always drag CutPro into Applications—never run directly from the read-only DMG.
 - Builds from v0.2.4 onward use a stable signing certificate so future updates preserve permissions.
@@ -234,7 +234,7 @@ Download CutPro-v0.3-macOS.dmg, drag CutPro into /Applications before launching,
 
 Verified on macOS 14.0+ including Apple Silicon and Intel Macs.
 
-1. **Download and move to Applications**: Download CutPro-v0.3-macOS.dmg from the official GitHub release page (4.0 MB). Open it and drag CutPro into your Applications folder before launching so macOS can persist your permissions and support in-app updates.
+1. **Download and move to Applications**: Download CutPro-v0.3.1-macOS.dmg from the official GitHub release page (4.0 MB). Open it and drag CutPro into your Applications folder before launching so macOS can persist your permissions and support in-app updates.
 2. **Allow first launch (open-source unnotarized build)**: Because this free MIT project does not pay for an Apple notarization certificate, macOS may warn that the developer cannot be verified. Only if you downloaded from the official GitHub release, run this single Terminal command to clear the quarantine flag:
    Command: `xattr -cr /Applications/CutPro.app`
 3. **Enable Screen Recording permission**: Open CutPro Settings, click the button to open System Settings → Privacy & Security → Screen & System Audio Recording, toggle CutPro ON, and restart CutPro. If you upgraded from an older ad-hoc build (v0.2.3 or earlier) and an enabled switch still fails, click the permission reset helper once and restart.
@@ -261,6 +261,7 @@ Requires macOS 14.0+ and Xcode Command Line Tools.
 
 ### Recent release highlights
 
+- **v0.3.1** (2026-12-27): Fixed an intermittent macOS 27 crash in the screenshot pixel magnifier and hardened all canvas text rendering with cached, null-safe typography fallback.
 - **v0.3** (2026-12-27): Native system-matched English & Simplified Chinese UI across all windows, menus, and toolbars (auto-fallbacks to English on non-Chinese systems, with instant manual switch in Settings), plus full bilingual website & AI knowledge base.
 - **v0.2.6** (2026-12-13): Local stable-band alignment for lazy-loaded ad recovery, gentle Undo / Continue recovery bar, removed blocking permission overlay in scrolling preview, and added Accessibility / Device Control self-healing.
 - **v0.2.5** (2026-12-13): Zero-popup opaque in-place screenshot translation, direct mouse highlight-copy, single-line font height alignment, and smart menu-row separation.
@@ -288,7 +289,7 @@ A: Yes. Starting in v0.3, CutPro automatically matches your macOS system languag
 
 - **产品定位**：CutPro 是一款仅约 4.0 MB 的免费开源 macOS 原生截图与视觉效率工具（MIT 协议，纯 Swift 构建，无 Electron 臃肿），由 Rsky（[AIsoup Lab](https://www.aisoup.ai/)）出品。
 - **官方网址**：英文主站 https://cp.aisoup.ai/ ｜ 中文官网 https://cp.aisoup.ai/zh/ ｜ 竞品客观对比 https://cp.aisoup.ai/zh/compare/ ｜ 安装与权限排障 https://cp.aisoup.ai/zh/install-guide/
-- **最新公开版**：v0.3（双芯片通用：Apple 芯片与 Intel 通用，最低要求 macOS 14.0+，原生支持跟随系统自动匹配中英双语界面），下载直链：https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg
+- **最新公开版**：v0.3.1（双芯片通用：Apple 芯片与 Intel 通用，最低要求 macOS 14.0+，原生支持跟随系统自动匹配中英双语界面），下载直链：https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg
 - **六大核心能力**：
   1. 智能截图与 7 大可二次编辑标注（矩形、圆形、箭头、画笔、涂抹马赛克、文字、序号笔）
   2. 控速滚动高清长截图（最高 64,000 px，整窗自动剔除固定栏，抗懒加载广告白框断层，动态表情防重拼，支持无损撤销与「撤回上一段 / 从这里继续」恢复）

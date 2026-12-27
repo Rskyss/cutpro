@@ -1,5 +1,137 @@
 import AppKit
+import CoreText
 import SwiftUI
+
+/// 线程安全的字体缓存与防崩溃属性字典构建器
+/// 根治 macOS 27 下 AppKit `NSFont.monospacedSystemFont` 等接口违背 nonnull 契约返回空指针 (0x0) 引发 CoreText `NSDictionary` 崩溃的问题
+enum SafeTypography {
+    private enum FontStyle: Hashable {
+        case system
+        case monospacedDigit
+        case monospaced
+    }
+
+    private struct CacheKey: Hashable {
+        let style: FontStyle
+        let sizeMilli: Int
+        let weightRawMilli: Int
+    }
+
+    private static let cacheLock = NSLock()
+    private static var fontCache: [CacheKey: NSFont] = [:]
+    private static let maxCacheCount = 128
+
+    /// 校验 Objective-C 对象引用既不为 Swift nil，也不为底层桥接的 0x0 空指针
+    /// 使用 @inline(never) 防止 Release (-O) 优化针对 nonnull 头文件契约折叠掉二次判空
+    @inline(never)
+    static func nonNullObject<T: AnyObject>(_ obj: T?) -> T? {
+        guard let obj else { return nil }
+        return Unmanaged.passUnretained(obj).toOpaque() != UnsafeMutableRawPointer(bitPattern: 0) ? obj : nil
+    }
+
+    static func nonNullFont(_ rawFont: NSFont?) -> NSFont? {
+        nonNullObject(rawFont)
+    }
+
+    static func sanitizeSize(_ size: CGFloat, fallback: CGFloat = 12.0) -> CGFloat {
+        guard size.isFinite, size > 0 else { return fallback }
+        return min(max(size, 1.0), 256.0)
+    }
+
+    /// 依次尝试候选字体并严格拦截空指针；全部落空时逐级降级至 CoreText 内置 Helvetica
+    static func resolveFont(size: CGFloat, weight: NSFont.Weight, candidates: [() -> NSFont?]) -> NSFont {
+        let safeSize = sanitizeSize(size)
+        for candidate in candidates {
+            if let valid = nonNullFont(candidate()) {
+                return valid
+            }
+        }
+        if let valid = nonNullFont(NSFont.systemFont(ofSize: safeSize, weight: weight)) {
+            return valid
+        }
+        if let valid = nonNullFont(NSFont.systemFont(ofSize: safeSize)) {
+            return valid
+        }
+        if let valid = nonNullFont(NSFont(name: "HelveticaNeue", size: safeSize)) {
+            return valid
+        }
+        return CTFontCreateWithName("Helvetica" as CFString, safeSize, nil) as NSFont
+    }
+
+    private static func cachedFont(style: FontStyle, size: CGFloat, weight: NSFont.Weight, builder: (CGFloat, NSFont.Weight) -> NSFont) -> NSFont {
+        let safeSize = sanitizeSize(size)
+        let safeWeightRaw = weight.rawValue.isFinite ? min(max(weight.rawValue, -1.0), 1.0) : 0.0
+        let key = CacheKey(
+            style: style,
+            sizeMilli: Int((safeSize * 1000).rounded()),
+            weightRawMilli: Int((safeWeightRaw * 1000).rounded())
+        )
+        cacheLock.lock()
+        if let hit = fontCache[key] {
+            cacheLock.unlock()
+            return hit
+        }
+        cacheLock.unlock()
+
+        // 在锁外构建字体，绝不在持锁期间调用系统字体 API，防止锁重入或阻塞其他线程
+        let built = builder(safeSize, weight)
+
+        cacheLock.lock()
+        if fontCache.count >= maxCacheCount {
+            fontCache.removeAll(keepingCapacity: true)
+        }
+        fontCache[key] = built
+        cacheLock.unlock()
+        return built
+    }
+
+    static func systemFont(ofSize size: CGFloat, weight: NSFont.Weight = .regular) -> NSFont {
+        cachedFont(style: .system, size: size, weight: weight) { s, w in
+            resolveFont(size: s, weight: w, candidates: [
+                { NSFont.systemFont(ofSize: s, weight: w) }
+            ])
+        }
+    }
+
+    static func monospacedDigitFont(ofSize size: CGFloat, weight: NSFont.Weight = .medium) -> NSFont {
+        cachedFont(style: .monospacedDigit, size: size, weight: weight) { s, w in
+            resolveFont(size: s, weight: w, candidates: [
+                { NSFont.monospacedDigitSystemFont(ofSize: s, weight: w) },
+                { NSFont(name: w >= .semibold ? "Menlo-Bold" : "Menlo-Regular", size: s) }
+            ])
+        }
+    }
+
+    /// 彻底绕开 macOS 27 下偶发返回空指针的系统等宽字体接口，改用系统内置 Menlo / Monaco 并多层兜底
+    static func monospacedFont(ofSize size: CGFloat, weight: NSFont.Weight = .medium) -> NSFont {
+        cachedFont(style: .monospaced, size: size, weight: weight) { s, w in
+            let primaryName = w >= .semibold ? "Menlo-Bold" : "Menlo-Regular"
+            return resolveFont(size: s, weight: w, candidates: [
+                { NSFont(name: primaryName, size: s) },
+                { NSFont(name: "Menlo-Regular", size: s) },
+                { NSFont(name: "Monaco", size: s) },
+                { NSFont.monospacedDigitSystemFont(ofSize: s, weight: w) }
+            ])
+        }
+    }
+
+    /// 构建绝不含 nil / 0x0 空指针的文字属性字典，防止 CoreText 在 NSDictionary 拷贝时触发 SIGABRT
+    static func attributes(
+        font: NSFont,
+        foregroundColor: NSColor? = nil,
+        paragraphStyle: NSParagraphStyle? = nil
+    ) -> [NSAttributedString.Key: Any] {
+        let safeFont = nonNullFont(font) ?? resolveFont(size: 12.0, weight: .regular, candidates: [])
+        var dict: [NSAttributedString.Key: Any] = [.font: safeFont]
+        if let safeColor = nonNullObject(foregroundColor) {
+            dict[.foregroundColor] = safeColor
+        }
+        if let safeParagraph = nonNullObject(paragraphStyle) {
+            dict[.paragraphStyle] = safeParagraph
+        }
+        return dict
+    }
+}
 
 /// CutPro 设计规范中心（正式定稿主题：极光靛紫）
 enum BrandTheme: String, CaseIterable, Identifiable, Codable {

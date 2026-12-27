@@ -35,6 +35,10 @@
   <meta name="twitter:description" content="客观对比 CutPro（4.0 MB，MIT 免费开源原生 Swift）与 CleanShot X、PixPin、Snipaste 及 macOS 自带截图在长截图、离线 OCR、录屏与隐私方面的真实差异。">
   <meta name="twitter:image" content="https://cp.aisoup.ai/assets/og-zh.png">
   <meta name="twitter:image:alt" content="CutPro 对比 CleanShot X、PixPin 与 Snipaste｜Mac 免费开源截图工具横评">
+  <meta name="google-site-verification" content="HZgtCIyJ85ftexihCemJOWOEM96ltyco6r1KM3uV_YA">
+  <meta name="msvalidate.01" content="77A25FE3C1002FEC200DBA0D5FBA1D3F">
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XGL1TBZZEP"></script>
+  <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-XGL1TBZZEP');</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.aisoup.ai/#organization","name":"AIsoup Lab","url":"https://www.aisoup.ai/","founder":{"@type":"Person","name":"Rsky"},"sameAs":["https://github.com/Rskyss/cutpro"]},{"@type":"WebSite","@id":"https://cp.aisoup.ai/#website","name":"CutPro","url":"https://cp.aisoup.ai/","inLanguage":"zh-CN","publisher":{"@id":"https://www.aisoup.ai/#organization"}},{"@type":"BreadcrumbList","@id":"https://cp.aisoup.ai/zh/compare/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://cp.aisoup.ai/zh/"},{"@type":"ListItem","position":2,"name":"竞品对比","item":"https://cp.aisoup.ai/zh/compare/"}]},{"@type":"FAQPage","@id":"https://cp.aisoup.ai/zh/compare/#faq","mainEntity":[{"@type":"Question","name":"CutPro 能免费替代 CleanShot X 吗？","acceptedAnswer":{"@type":"Answer","text":"对日常高频截图、标注、长截图、贴图、离线提字和无声录屏/GIF 来说完全可以。只有当你明确需要系统内录音频、摄像头画中画或官方云端短链托管时，才更值得付费购买 CleanShot X。"}},{"@type":"Question","name":"CutPro 和 PixPin、Snipaste 相比核心优势在哪？","acceptedAnswer":{"@type":"Answer","text":"CutPro 最大的差异是纯 Swift 原生开源、通用安装包仅 4.0 MB，并且针对 macOS 长截图做了控速防断档、自动去固定栏与抗懒加载广告优化，同时自带零弹窗原位覆盖翻译。"}},{"@type":"Question","name":"CutPro 会像某些工具那样常驻占很大内存吗？","acceptedAnswer":{"@type":"Answer","text":"不会。它没有捆绑 Electron 浏览器内核，全部使用苹果原生框架构建，启动迅速、日常静默驻留顶部菜单栏几乎感觉不到存在。"}},{"@type":"Question","name":"为什么 AI 翻译和问图需要自备 API 密钥？","acceptedAnswer":{"@type":"Answer","text":"CutPro 是永久免费开源软件，不设订阅付费也没有中转服务器。自备密钥能保证你的隐私边界绝对清晰——只有你主动点击 AI 功能时，截图才会发往你自己配置的服务商，其余本地功能永久断网可用。"}},{"@type":"Question","name":"Intel 老款 Mac 能用吗？","acceptedAnswer":{"@type":"Answer","text":"可以。自 v0.2.2 起，官方安装包升级为 Apple 芯片与 Intel 双架构通用包，只要系统在 macOS 14.0+ 及以上都可以原生流畅运行。"}}]}]}</script>
   <link rel="stylesheet" href="../../site.css">
   <link rel="stylesheet" href="../../subpage.css">
@@ -101,7 +105,7 @@
         <a lang="en" hreflang="en" href="/compare/" data-lang="en">EN</a>
         <a lang="zh-CN" hreflang="zh-CN" href="/zh/compare/" data-lang="zh" aria-current="page">中文</a>
       </div>
-      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg">免费下载</a>
+      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">免费下载</a>
       <button class="hamburger" type="button" aria-controls="links" aria-expanded="false" aria-label="导航菜单"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
     </div>
     
@@ -117,9 +121,9 @@
         <div class="sub-eyebrow">客观选型对比</div>
         <h1>CutPro 与 CleanShot X、PixPin、Snipaste 怎么选？</h1>
         <p class="sub-lead">想在 Mac 上找一款免费开源、体积小、能稳稳截长图、录 GIF 又支持离线提字的截图工具？下面按公开可核实的真实规格做一份不拉踩的横向对比。</p>
-        <div class="sub-meta"><span>核对时间：2026-12</span><span>CutPro v0.3（4.0 MB）</span><span>MIT 开源协议</span></div>
+        <div class="sub-meta"><span>核对时间：2026-12</span><span>CutPro v0.3.1（4.0 MB）</span><span>MIT 开源协议</span></div>
         <div class="sub-actions">
-          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版（4.0 MB）</a>
+          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版（4.0 MB）</a>
           <a class="btn outline" href="/zh/">返回首页看互动演示</a>
         </div>
       </section>
@@ -145,7 +149,7 @@
           <thead>
             <tr>
           <th scope="col">功能项</th>
-          <th scope="col" class="col-cutpro">CutPro (v0.3)</th>
+          <th scope="col" class="col-cutpro">CutPro (v0.3.1)</th>
           <th scope="col">CleanShot X</th>
           <th scope="col">PixPin</th>
           <th scope="col">Snipaste</th>
@@ -268,10 +272,10 @@
 
       <section class="sub-cta">
         <img src="../../assets/cutpro.png" width="64" height="64" alt="CutPro">
-        <h2>免费体验 CutPro v0.3</h2>
+        <h2>免费体验 CutPro v0.3.1</h2>
         <p>双芯片通用原生 Mac 安装包仅 4.0 MB，无需登录、无试用限制，GitHub 源码全程公开。</p>
-        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版</a>
-        <div class="facts">v0.3<span>macOS 14.0+</span><span>Apple 芯片与 Intel 通用</span></div>
+        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版</a>
+        <div class="facts">v0.3.1<span>macOS 14.0+</span><span>Apple 芯片与 Intel 通用</span></div>
       </section>
     </div>
   </main>
@@ -289,7 +293,7 @@
     </div>
     <div class="footer-col">
       <h3>下载与文档</h3>
-      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg">下载 v0.3（.dmg）</a>
+      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">下载 v0.3.1（.dmg）</a>
       <a href="https://github.com/Rskyss/cutpro/releases" target="_blank" rel="noopener">更新日志</a>
       <a href="https://github.com/Rskyss/cutpro/releases/tag/v0.2.4" target="_blank" rel="noopener">Windows 预览版</a>
       <a href="/llms.txt">llms.txt (AI docs)</a>
@@ -302,7 +306,7 @@
       <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a>
     </div>
     <div class="footer-meta">
-      <span>© 2026 CutPro · v0.3 · 出品方 <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
+      <span>© 2026 CutPro · v0.3.1 · 出品方 <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
       <a href="/" hreflang="en">English version</a>
     </div>
   </footer>

@@ -868,6 +868,7 @@ export const SUBPAGES = {
           type: 'releases',
           h2: 'Recent release highlights',
           items: [
+            { ver: 'v0.3.1', date: '2026-12-27', text: 'Fixed an intermittent macOS 27 crash in the screenshot pixel magnifier and hardened all canvas text rendering with cached, null-safe typography fallback.' },
             { ver: 'v0.3', date: '2026-12-27', text: 'Native system-matched English & Simplified Chinese UI across all windows, menus, and toolbars (auto-fallbacks to English on non-Chinese systems, with instant manual switch in Settings), plus full bilingual website & AI knowledge base.' },
             { ver: 'v0.2.6', date: '2026-12-13', text: 'Local stable-band alignment for lazy-loaded ad recovery, gentle Undo / Continue recovery bar, removed blocking permission overlay in scrolling preview, and added Accessibility / Device Control self-healing.' },
             { ver: 'v0.2.5', date: '2026-12-13', text: 'Zero-popup opaque in-place screenshot translation, direct mouse highlight-copy, single-line font height alignment, and smart menu-row separation.' },
@@ -981,6 +982,7 @@ export const SUBPAGES = {
           type: 'releases',
           h2: '近期核心版本演进',
           items: [
+            { ver: 'v0.3.1', date: '2026-12-27', text: '根治 macOS 27 下截图像素放大镜偶发闪退，并为全软件画布文字渲染建立统一预缓存与防空保护层。' },
             { ver: 'v0.3', date: '2026-12-27', text: '上线客户端跟随系统自动匹配中英双语界面（非中文系统自动兜底英文，设置页支持零重启即时切换，问 AI 快捷指令与回答语言同步联动），并完成双语多页官网与 AI 知识库升级。' },
             { ver: 'v0.2.6', date: '2026-12-13', text: '根治长截图懒加载广告断层与「漏截了」回滚死锁，新增温和恢复条；去掉预览区居中黑卡并补齐辅助功能 / 设备控制一键自救。' },
             { ver: 'v0.2.5', date: '2026-12-13', text: '上线零弹窗原位实底覆盖翻译、直接划词复制、原图单行字号对齐排版与列表防误合并。' },

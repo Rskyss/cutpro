@@ -237,11 +237,11 @@ enum TranslationOverlayRenderer {
         var fontSize = min(max(rect.height * 0.72, 10), 28)
         let nsText = text as NSString
         while fontSize > 8.5 {
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: fontSize, weight: .medium),
-                .foregroundColor: color,
-                .paragraphStyle: paragraph
-            ]
+            let attrs = SafeTypography.attributes(
+                font: SafeTypography.systemFont(ofSize: fontSize, weight: .medium),
+                foregroundColor: color,
+                paragraphStyle: paragraph
+            )
             let measured = nsText.boundingRect(
                 with: NSSize(width: rect.width, height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin, .usesFontLeading],
@@ -256,11 +256,11 @@ enum TranslationOverlayRenderer {
             fontSize -= 1.0
         }
 
-        let fallbackAttrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 8.5, weight: .medium),
-            .foregroundColor: color,
-            .paragraphStyle: paragraph
-        ]
+        let fallbackAttrs = SafeTypography.attributes(
+            font: SafeTypography.systemFont(ofSize: 8.5, weight: .medium),
+            foregroundColor: color,
+            paragraphStyle: paragraph
+        )
         nsText.draw(with: rect, options: [.usesLineFragmentOrigin, .usesFontLeading, .truncatesLastVisibleLine], attributes: fallbackAttrs)
     }
 }

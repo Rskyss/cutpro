@@ -588,6 +588,27 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         }
     }
 
+    private static let topHintBannerAttrs = SafeTypography.attributes(
+        font: SafeTypography.systemFont(ofSize: 12, weight: .medium),
+        foregroundColor: NSColor.white.withAlphaComponent(0.92)
+    )
+    private static let selectionHeaderAttrs = SafeTypography.attributes(
+        font: SafeTypography.monospacedDigitFont(ofSize: 11.5, weight: .medium),
+        foregroundColor: NSColor.white
+    )
+    private static let translatingPillAttrs = SafeTypography.attributes(
+        font: SafeTypography.systemFont(ofSize: 11.5, weight: .medium),
+        foregroundColor: NSColor.white
+    )
+    private static let candidateBadgeAttrs = SafeTypography.attributes(
+        font: SafeTypography.systemFont(ofSize: 11.5, weight: .medium),
+        foregroundColor: NSColor.white
+    )
+    private static let magnifierInfoAttrs = SafeTypography.attributes(
+        font: SafeTypography.monospacedFont(ofSize: 10.5, weight: .medium),
+        foregroundColor: NSColor.white.withAlphaComponent(0.88)
+    )
+
     private func drawTopHintBanner(brandColor: NSColor) {
         let bannerTitle: String
         switch intent {
@@ -599,10 +620,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             bannerTitle = tr("拖拽框选或单击需要录屏 / GIF 的区域  ·  ESC 退出", "Drag or click an area to record Video / GIF  ·  ESC Cancel")
         }
         let text = bannerTitle as NSString
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 12, weight: .medium),
-            .foregroundColor: NSColor.white.withAlphaComponent(0.92)
-        ]
+        let attrs = Self.topHintBannerAttrs
         let size = text.size(withAttributes: attrs)
         let width = size.width + 38
         let height: CGFloat = 30
@@ -672,10 +690,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         let pxH = Int((sel.height * scale).rounded())
         let text = "\(pxW) × \(pxH)  ·  \(currentHexColor)" as NSString
 
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .medium),
-            .foregroundColor: NSColor.white
-        ]
+        let attrs = Self.selectionHeaderAttrs
         let textSize = text.size(withAttributes: attrs)
         let width = textSize.width + 38
         let height: CGFloat = 26
@@ -706,10 +721,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
     private func drawInlineTranslatingPill(above sel: CGRect, brandColor: NSColor) {
         let nsLabel = tr("正在翻译…", "Translating…") as NSString
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 11.5, weight: .medium),
-            .foregroundColor: NSColor.white
-        ]
+        let attrs = Self.translatingPillAttrs
         let textSize = nsLabel.size(withAttributes: attrs)
         let pillW = textSize.width + 28
         let pillH: CGFloat = 26
@@ -739,10 +751,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         let label = cand.title.isEmpty ? cand.ownerName : "\(cand.ownerName) · \(cand.title)"
         let clippedLabel = label.count > 28 ? String(label.prefix(28)) + "…" : label
         let nsStr = clippedLabel as NSString
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 11.5, weight: .medium),
-            .foregroundColor: NSColor.white
-        ]
+        let attrs = Self.candidateBadgeAttrs
         let size = nsStr.size(withAttributes: attrs)
         let boxWidth = size.width + 22
         let boxHeight: CGFloat = 26
@@ -830,16 +839,13 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         cb.stroke()
         NSGraphicsContext.restoreGraphicsState()
 
-        // 坐标与色值文字
+        // 坐标与色值文字（使用静态预缓存安全等宽属性，杜绝高频鼠标移动触发系统字体空指针崩溃）
         let px = Int(point.x)
         let py = Int(bounds.height - point.y)
         let info1 = "\(px), \(py)" as NSString
         let info2 = currentHexColor as NSString
 
-        let infoAttrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedSystemFont(ofSize: 10.5, weight: .medium),
-            .foregroundColor: NSColor.white.withAlphaComponent(0.88)
-        ]
+        let infoAttrs = Self.magnifierInfoAttrs
         info1.draw(at: CGPoint(x: originX + 9, y: originY + 21), withAttributes: infoAttrs)
 
         let swatchRect = CGRect(x: originX + 9, y: originY + 7, width: 10, height: 10)
@@ -1389,14 +1395,14 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
               let container = activeTextContainer,
               let field = activeTextField else { return }
 
-        let font = NSFont.systemFont(ofSize: activeTextFontSize, weight: .semibold)
+        let font = SafeTypography.systemFont(ofSize: activeTextFontSize, weight: .semibold)
         field.font = font
         field.textColor = activeTextColor
 
         let placeholderColor = activeTextColor.withAlphaComponent(0.45)
         field.placeholderAttributedString = NSAttributedString(
             string: tr("输入文字", "Type text"),
-            attributes: [.font: font, .foregroundColor: placeholderColor]
+            attributes: SafeTypography.attributes(font: font, foregroundColor: placeholderColor)
         )
 
         let bgColor: NSColor = activeTextColor == .white
@@ -1418,7 +1424,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         guard let container = activeTextContainer, let field = activeTextField else { return }
         let currentText = field.stringValue
         let measureStr = (currentText.isEmpty ? tr("输入文字", "Type text") : currentText) as NSString
-        let textSize = measureStr.size(withAttributes: [.font: font])
+        let textSize = measureStr.size(withAttributes: SafeTypography.attributes(font: font))
 
         // 与 AnnotationRenderer 的 bgRect(x - 4, y - 3, w + 8, h + 6) 严丝合缝对齐
         let minContentW: CGFloat = currentText.isEmpty ? max(textSize.width + 12, activeTextFontSize * 3.2) : textSize.width + 14
@@ -1444,7 +1450,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
     func controlTextDidChange(_ obj: Notification) {
         guard let sel = selectionRect else { return }
-        let font = NSFont.systemFont(ofSize: activeTextFontSize, weight: .semibold)
+        let font = SafeTypography.systemFont(ofSize: activeTextFontSize, weight: .semibold)
         layoutActiveTextEditor(in: sel, font: font)
     }
 
