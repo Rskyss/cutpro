@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="only light">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mac 免费滚动长截图指南（最高 64,000 px 控速防断层）｜CutPro</title>
+  <meta name="description" content="告别滚太快漏截、固定栏挡字和懒加载广告断层。详解 CutPro 控速滚动长截图、整窗智能去固定栏、动态表情防重拼、最高 64,000 px 无损导出与超长桌面贴图体验。">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="author" content="Rsky (AIsoup Lab)">
+  <link rel="canonical" href="https://cp.aisoup.ai/zh/scrolling-screenshot/">
+  <link rel="alternate" hreflang="en" href="https://cp.aisoup.ai/scrolling-screenshot/">
+  <link rel="alternate" hreflang="zh-CN" href="https://cp.aisoup.ai/zh/scrolling-screenshot/">
+  <link rel="alternate" hreflang="x-default" href="https://cp.aisoup.ai/scrolling-screenshot/">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../../assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../../site.webmanifest">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CutPro">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Mac 免费滚动长截图指南（最高 64,000 px 控速防断层）｜CutPro">
+  <meta property="og:description" content="告别滚太快漏截、固定栏挡字和懒加载广告断层。详解 CutPro 控速滚动长截图、整窗智能去固定栏、动态表情防重拼、最高 64,000 px 无损导出与超长桌面贴图体验。">
+  <meta property="og:url" content="https://cp.aisoup.ai/zh/scrolling-screenshot/">
+  <meta property="og:image" content="https://cp.aisoup.ai/assets/og-zh.png">
+  <meta property="og:image:secure_url" content="https://cp.aisoup.ai/assets/og-zh.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mac 免费滚动长截图指南（最高 64,000 px 控速防断层）｜CutPro">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mac 免费滚动长截图指南（最高 64,000 px 控速防断层）｜CutPro">
+  <meta name="twitter:description" content="告别滚太快漏截、固定栏挡字和懒加载广告断层。详解 CutPro 控速滚动长截图、整窗智能去固定栏、动态表情防重拼、最高 64,000 px 无损导出与超长桌面贴图体验。">
+  <meta name="twitter:image" content="https://cp.aisoup.ai/assets/og-zh.png">
+  <meta name="twitter:image:alt" content="Mac 免费滚动长截图指南（最高 64,000 px 控速防断层）｜CutPro">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.aisoup.ai/#organization","name":"AIsoup Lab","url":"https://www.aisoup.ai/","founder":{"@type":"Person","name":"Rsky"},"sameAs":["https://github.com/Rskyss/cutpro"]},{"@type":"WebSite","@id":"https://cp.aisoup.ai/#website","name":"CutPro","url":"https://cp.aisoup.ai/","inLanguage":"zh-CN","publisher":{"@id":"https://www.aisoup.ai/#organization"}},{"@type":"BreadcrumbList","@id":"https://cp.aisoup.ai/zh/scrolling-screenshot/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://cp.aisoup.ai/zh/"},{"@type":"ListItem","position":2,"name":"滚动长截图","item":"https://cp.aisoup.ai/zh/scrolling-screenshot/"}]},{"@type":"FAQPage","@id":"https://cp.aisoup.ai/zh/scrolling-screenshot/#faq","mainEntity":[{"@type":"Question","name":"单张长截图最多能截多长？","acceptedAnswer":{"@type":"Answer","text":"单张长图清晰度上限为 64,000 px（约 40～45 屏笔记本画面）。滚到 85% 时会温和预警，到达极限时自动暂停封顶并提示先保存，不会闪退或丢失内容。"}},{"@type":"Question","name":"为什么长截图会提示开启「辅助功能 / 设备控制」权限？","acceptedAnswer":{"@type":"Answer","text":"因为你在左侧预览窗里滚动时，CutPro 需要通过该系统权限稳稳推动底下的原页面。未开启时底部状态条会提供紧凑引导（不再挡住预览画面）；若开关已开却不生效，点一下「已开无效？」即可单清旧记录（不影响录屏权限）。"}},{"@type":"Question","name":"微信、飞书、公众号长文、BBC 新闻页都能截吗？","acceptedAnswer":{"@type":"Answer","text":"可以。已真机实测覆盖微信聊天记录（含大动画表情与侧边列表）、36 张同模板编号卡片、带半屏异步懒加载广告的长网页与长数据表。"}},{"@type":"Question","name":"文章中间有大片纯白留白会误接跳过吗？","acceptedAnswer":{"@type":"Answer","text":"不会。CutPro 严禁把纯白背景当作有效拼接依据，且控速滚动能稳稳越过接近一屏高的大段留白。"}},{"@type":"Question","name":"长截图如果超出单屏高度，贴到桌面上看得清吗？","acceptedAnswer":{"@type":"Answer","text":"非常清楚。超长图贴到桌面后会自动开启舒适可读的滚动阅读小窗，直接上下滚动即可看完每一行，不用被迫缩放成细线。"}}]},{"@type":"HowTo","@id":"https://cp.aisoup.ai/zh/scrolling-screenshot/#howto","name":"如何在 Mac 上用 CutPro 截取超长聊天记录或网页","description":"使用 CutPro 控速滚动长截图，最高可无缝拼接 64,000 px 高清 PNG。","step":[{"@type":"HowToStep","position":1,"name":"唤起并单击选中整个窗口","text":"按默认快捷键 Control + Option + L（或点顶部菜单栏小剪刀），直接单击想截取的整个窗口即可，不用费力避开侧边栏和底部输入框。"},{"@type":"HowToStep","position":2,"name":"在预览窗或框选区内轻松往下滚","text":"开启辅助功能权限（macOS 27 称「设备控制和数据访问」）后，只需向下滚动滚轮，CutPro 会按截得过来的安全速度稳稳推动原页面逐段拼接；向上滚可随时回看或撤销上一段。"},{"@type":"HowToStep","position":3,"name":"一键导出无损长图，或贴到桌面慢慢读","text":"点击完成即可秒级复制无损 Retina 长图或保存到本地；点「贴图」会把超长图放进流畅可滚的悬浮小窗，支持滚轮阅读、⌘+滚轮调大小、⌥+滚轮调透明度，双击即关。"}]}]}</script>
+  <link rel="stylesheet" href="../../site.css">
+  <link rel="stylesheet" href="../../subpage.css">
+  <script src="../../subpage.js" defer></script>
+</head>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-apple" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M17.04 12.61c-.04-2.71 2.21-4.03 2.31-4.09-1.27-1.86-3.24-2.11-3.93-2.13-1.65-.18-3.25.99-4.08.99-.85 0-2.15-.97-3.54-.94-1.8.03-3.48 1.07-4.4 2.69-1.91 3.31-.49 8.18 1.34 10.86.92 1.32 1.98 2.77 3.37 2.72 1.36-.06 1.87-.86 3.51-.86 1.62 0 2.1.86 3.52.82 1.47-.02 2.39-1.32 3.28-2.65a10.8 10.8 0 0 0 1.5-3.06c-.03-.01-2.85-1.09-2.88-4.35zM14.77 4.63C15.51 3.7 16.02 2.44 15.88 1c-1.09.05-2.45.76-3.23 1.67-.7.8-1.32 2.13-1.16 3.45 1.23.1 2.49-.62 3.28-1.49z"/>
+    </symbol>
+    <symbol id="i-github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .65A11.68 11.68 0 0 0 8.31 23.4c.58.1.8-.25.8-.56v-2.2c-3.25.7-3.94-1.38-3.94-1.38-.53-1.35-1.3-1.7-1.3-1.7-1.06-.73.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.8 2.74 1.28 3.41.98.11-.76.41-1.28.74-1.58-2.6-.29-5.32-1.29-5.32-5.77 0-1.27.45-2.32 1.2-3.14-.12-.29-.52-1.48.11-3.09 0 0 .98-.31 3.22 1.2a11 11 0 0 1 5.85 0c2.23-1.51 3.21-1.2 3.21-1.2.64 1.61.24 2.8.12 3.09.75.82 1.2 1.87 1.2 3.14 0 4.49-2.74 5.47-5.34 5.76.42.36.79 1.07.79 2.17v3.23c0 .31.21.67.81.56A11.68 11.68 0 0 0 12 .65z"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 5.3a1.6 1.6 0 0 1 2.45-1.36l11 6.7a1.58 1.58 0 0 1 0 2.72l-11 6.7A1.6 1.6 0 0 1 6 18.7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="i-capture" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m10-2 3 3M10 10l4 11 2-5 5-2z"/></symbol>
+    <symbol id="i-scroll" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 9l3-3 3 3m-6 6 3 3 3-3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21.5 11.5c0 4.9-4.2 8.5-9.5 8.5-1.5 0-3-.3-4.2-.8L3 21l1.4-4.5a8 8 0 0 1-2-5C2.4 6.7 6.7 3 12 3s9.5 3.7 9.5 8.5Z"/><path stroke-width="2.6" d="M8 11.6h.01m4 0h.01m4 0h.01"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="17" rx="2.5"/><path d="M3 9h18M3 14.7h18M9 9v11"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M3 11V9a4 4 0 0 1 4-4h13m-3.5-3.5L20 5l-3.5 3.5M21 13v2a4 4 0 0 1-4 4H4m3.5 3.5L4 19l3.5-3.5"/></symbol>
+    <symbol id="i-poster" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="m4 14 4-4 3 3 4-5 5 6M4 15h16M8 18.5h5"/><circle cx="9" cy="6.5" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 3.8 2 4.5v15c3-.7 7-.5 10 1.4 3-1.9 7-2.1 10-1.4v-15C19 3.8 15 4 12 6Zm0 0v14"/></symbol>
+    <symbol id="i-translate" viewBox="0 0 24 24"><path d="M2 5h12M8 2v3m3.5 0C10 11 7 14 2 16m3-8c1 2.6 3.1 5 6 6.6M12 22l5-12 5 12m-8.3-4h6.6"/></symbol>
+    <symbol id="i-hint" viewBox="0 0 44 24"><path d="M42 4C35 15 20 20 3 11m10-3L3 11l6 9"/></symbol>
+    <symbol id="i-tap" viewBox="0 0 26 28"><path d="M4.5 10A6 6 0 1 1 16 7" fill="none" stroke="currentColor"/><path d="M8 16V7a2 2 0 0 1 4 0v6-2a2 2 0 0 1 4 0v2.5-1a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0V18c0 4.5-2.5 8-7.8 8H14c-3 0-5.4-1.3-7.2-3.8L2 16a2.2 2.2 0 0 1 3.2-3Z" fill="white"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="m15 3 6 6m-5.3-5.3L9.8 8.8 5 9.5l9.5 9.5.7-4.8 5.1-5.9M10 14l-7 7"/></symbol>
+    <symbol id="i-ocr" viewBox="0 0 24 24"><path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M7 8h10M7 12h10M7 16h6"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+    <symbol id="i-ai" viewBox="0 0 24 24"><path d="M9.8 4.5C10.9 11 12 12 18 13.1c-6 1-7.1 2.2-8.2 8.5-1.2-6.3-2.1-7.5-8.3-8.5 6.2-1 7.1-2.1 8.3-8.6zM18.8 1v6.4M15.6 4.2H22"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 32 38"><path fill="#11121a" stroke="white" stroke-width="2.2" d="M3 2 28 21H17.2l5.1 11.6-6.4 2.8-5-11.7L3 31z"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16Q3 16 3 14V5q0-2 2-2h9q2 0 2 2"/></symbol>
+    <symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" stroke-width="2.5"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M7 12H4v9h16v-9h-3"/></symbol>
+    <symbol id="i-play-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M9.5 7.3 17 12l-7.5 4.7z"/></symbol>
+    <symbol id="i-local" viewBox="0 0 24 24"><path d="M12 2 3.7 5.4v6.1c0 5 4.1 8.7 8.3 10.5 4.2-1.8 8.3-5.5 8.3-10.5V5.4Z"/><path d="m8.5 12 2.4 2.5 4.8-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12c5-10 15-10 20 0-5 10-15 10-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  </svg>
+  <header>
+    
+    <div class="nav">
+      <a class="brand" href="/zh/"><img src="../../assets/cutpro.png" width="37" height="37" alt="">CutPro</a>
+      <nav aria-label="主导航" id="links">
+        <div class="nav-group">
+          <button id="features" type="button" aria-expanded="false" aria-controls="feature-list">功能<svg><use href="#i-down"/></svg></button>
+          <div id="feature-list" hidden>
+            <a href="/zh/#demo"><svg><use href="#i-capture"/></svg>截图标注</a>
+            <a href="/zh/#scroll"><svg><use href="#i-scroll"/></svg>滚动长截图</a>
+            <a href="/zh/#video"><svg><use href="#i-video"/></svg>录屏与 GIF</a>
+            <a href="/zh/#ocr"><svg><use href="#i-ocr"/></svg>离线提字</a>
+            <a href="/zh/#ai"><svg><use href="#i-ai"/></svg>翻译与问 AI</a>
+            <a href="/zh/#pin"><svg><use href="#i-pin"/></svg>桌面贴图</a>
+          </div>
+        </div>
+        <a href="/zh/compare/">对比</a>
+        <a href="/zh/install-guide/">安装指南</a>
+        <a class="github" href="https://github.com/Rskyss/cutpro" target="_blank" rel="noopener">GitHub <svg><use href="#i-github"/></svg></a>
+      </nav>
+      <div class="locale" role="group" aria-label="页面语言" translate="no">
+        <a lang="en" hreflang="en" href="/scrolling-screenshot/" data-lang="en">EN</a>
+        <a lang="zh-CN" hreflang="zh-CN" href="/zh/scrolling-screenshot/" data-lang="zh" aria-current="page">中文</a>
+      </div>
+      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg">免费下载</a>
+      <button class="hamburger" type="button" aria-controls="links" aria-expanded="false" aria-label="导航菜单"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div>
+    
+  </header>
+  <main class="sub-main">
+    <div class="sub-wrap">
+      <nav class="breadcrumb" aria-label="面包屑导航">
+        <a href="/zh/">首页</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">滚动长截图</span>
+      </nav>
+      <section class="sub-hero">
+        <div class="sub-eyebrow">滚动长截图深度指南</div>
+        <h1>最高 64,000 px，再长的聊天和网页一张稳稳截完</h1>
+        <p class="sub-lead">平时用截图工具截长图，最容易遇到“手滑滚太快断开”、“聊天窗侧栏重复拼进图里”、“新闻页突然刷出广告出现白框断层”。CutPro 把滚动节奏交给软件接管，你只管轻松往下滚。</p>
+        <div class="sub-meta"><span>最高 64,000 px</span><span>整窗自动去固定栏</span><span>抗懒加载广告断层</span></div>
+        <div class="sub-actions">
+          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版（4.0 MB）</a>
+          <a class="btn outline" href="/zh/">返回首页看互动演示</a>
+        </div>
+      </section>
+
+      <section class="tldr-card" aria-label="30 秒看懂核心体验">
+        <h2>30 秒看懂核心体验</h2>
+        <p>按下 Control + Option + L，单击选中整个窗口（如微信、飞书、Chrome、表格），在左侧预览窗或框选区内自然往下滚即可。CutPro 会按安全节奏推动页面逐段对齐，自动去掉顶栏/侧栏/输入框，防动态表情和懒加载广告断层，最后一次性导出最高 64,000 px 的无损高清长图。</p>
+        <ul class="tldr-list">
+          <li>直接单击整窗框选，自动剔除顶部固定栏、侧边会话列表与底部输入框。</li>
+          <li>支持局部连续锚点匹配：网页广告延迟加载后自动把白框无损覆盖为完整图片。</li>
+          <li>偶遇全屏登录弹窗时弹出柔和恢复条，支持「撤回上一段」或「从这里继续」。</li>
+          <li>超长图点「贴到桌面」自动启用清晰可滚的阅读小窗，告别压成一条细线。</li>
+        </ul>
+      </section>
+
+      
+      <section class="sub-section">
+      <h2>三步截出完整高清长图</h2>
+      <p class="sec-intro">适配 macOS 14+，实测覆盖微信聊天、公众号长文、新闻网站、飞书文档与长数据表。</p>
+      <ol class="step-list">
+        <li class="step-item">
+          <div class="step-num" aria-hidden="true">1</div>
+          <div>
+            <h3>唤起并单击选中整个窗口</h3>
+            <p>按默认快捷键 Control + Option + L（或点顶部菜单栏小剪刀），直接单击想截取的整个窗口即可，不用费力避开侧边栏和底部输入框。</p>
+            
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num" aria-hidden="true">2</div>
+          <div>
+            <h3>在预览窗或框选区内轻松往下滚</h3>
+            <p>开启辅助功能权限（macOS 27 称「设备控制和数据访问」）后，只需向下滚动滚轮，CutPro 会按截得过来的安全速度稳稳推动原页面逐段拼接；向上滚可随时回看或撤销上一段。</p>
+            
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num" aria-hidden="true">3</div>
+          <div>
+            <h3>一键导出无损长图，或贴到桌面慢慢读</h3>
+            <p>点击完成即可秒级复制无损 Retina 长图或保存到本地；点「贴图」会把超长图放进流畅可滚的悬浮小窗，支持滚轮阅读、⌘+滚轮调大小、⌥+滚轮调透明度，双击即关。</p>
+            
+          </div>
+        </li>
+      </ol>
+    </section>
+    <section class="sub-section">
+      <h2>专治长截图 6 大翻车现场</h2>
+      
+      <div class="card-grid two">
+        <article class="info-card">
+          <h3>控速滚动，猛甩也不漏截</h3>
+          <p>接管滚轮手势，只按软件对齐得过来的节奏推进原页面，彻底解决“滚太快断开、怎么回滚都接不上”的挫败感。</p>
+          
+        </article>
+        <article class="info-card">
+          <h3>整窗智能剔除固定栏</h3>
+          <p>自动识别浏览器顶栏、微信标题栏、左侧会话列表与底部输入框：成品顶部保留一次清晰标题栏，中间正文无缝连成一片。</p>
+          
+        </article>
+        <article class="info-card">
+          <h3>懒加载广告与动态表情防断层</h3>
+          <p>空白占位半秒后突变成半屏彩图广告时，自动把接缝上移无损覆盖白框；动画表情与动图会先被排除再对齐，大幅减少重复拼接。</p>
+          
+        </article>
+        <article class="info-card">
+          <h3>极端遮挡温和可复原</h3>
+          <p>突然弹出全屏登录框或广告遮罩时，不再报让人摸不着头脑的「漏截了」，而是提示「画面变化较大，暂未自动接上」，关弹窗可自动恢复，也可一键「撤回上一段 / 从这里继续」。</p>
+          
+        </article>
+        <article class="info-card">
+          <h3>采集期轻量流畅，截 40 屏不卡死</h3>
+          <p>滚动途中只保存轻量增量切片和缩略预览，绝不每滚一下就重画整张巨型长图；仅在点完成/保存/贴图时后台一次性无损合成。</p>
+          
+        </article>
+        <article class="info-card">
+          <h3>任意次数无损撤销上一段</h3>
+          <p>每段都保留被裁去的交界尾部，连撤多屏再继续往下滚，衔接处依然像素级严丝合缝，不丢字不重行。</p>
+          
+        </article>
+      </div>
+    </section>
+
+      <section class="sub-section sub-faq">
+        <h2>常见问题</h2>
+        <div class="qa">
+          <details><summary>单张长截图最多能截多长？</summary><p>单张长图清晰度上限为 64,000 px（约 40～45 屏笔记本画面）。滚到 85% 时会温和预警，到达极限时自动暂停封顶并提示先保存，不会闪退或丢失内容。</p></details>
+        <details><summary>为什么长截图会提示开启「辅助功能 / 设备控制」权限？</summary><p>因为你在左侧预览窗里滚动时，CutPro 需要通过该系统权限稳稳推动底下的原页面。未开启时底部状态条会提供紧凑引导（不再挡住预览画面）；若开关已开却不生效，点一下「已开无效？」即可单清旧记录（不影响录屏权限）。</p></details>
+        <details><summary>微信、飞书、公众号长文、BBC 新闻页都能截吗？</summary><p>可以。已真机实测覆盖微信聊天记录（含大动画表情与侧边列表）、36 张同模板编号卡片、带半屏异步懒加载广告的长网页与长数据表。</p></details>
+        <details><summary>文章中间有大片纯白留白会误接跳过吗？</summary><p>不会。CutPro 严禁把纯白背景当作有效拼接依据，且控速滚动能稳稳越过接近一屏高的大段留白。</p></details>
+        <details><summary>长截图如果超出单屏高度，贴到桌面上看得清吗？</summary><p>非常清楚。超长图贴到桌面后会自动开启舒适可读的滚动阅读小窗，直接上下滚动即可看完每一行，不用被迫缩放成细线。</p></details>
+        </div>
+      </section>
+
+      <section class="sub-cta">
+        <img src="../../assets/cutpro.png" width="64" height="64" alt="CutPro">
+        <h2>告别手工拼接长图</h2>
+        <p>下载 4.0 MB 双芯片通用版 CutPro v0.3，打开即可免费使用全部长截图功能。</p>
+        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版</a>
+        <div class="facts">v0.3<span>macOS 14.0+</span><span>Apple 芯片与 Intel 通用</span></div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap site-footer">
+    <div class="footer-brand">
+      <a class="brand" href="/zh/"><img src="../../assets/cutpro.png" alt="" width="30" height="30">CutPro</a>
+      <p class="footer-note">免费开源的 macOS 原生截图工具（4.0 MB 双芯片通用，MIT 协议）。</p>
+    </div>
+    <div class="footer-col">
+      <h3>功能与对比</h3>
+      <a href="/zh/compare/">竞品客观对比</a>
+      <a href="/zh/scrolling-screenshot/" aria-current="page">滚动长截图指南</a>
+      <a href="/zh/offline-ocr-translate/">离线提字与翻译</a>
+      <a href="/zh/install-guide/">安装与权限排障</a>
+    </div>
+    <div class="footer-col">
+      <h3>下载与文档</h3>
+      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg">下载 v0.3（.dmg）</a>
+      <a href="https://github.com/Rskyss/cutpro/releases" target="_blank" rel="noopener">更新日志</a>
+      <a href="https://github.com/Rskyss/cutpro/releases/tag/v0.2.4" target="_blank" rel="noopener">Windows 预览版</a>
+      <a href="/llms.txt">llms.txt (AI docs)</a>
+    </div>
+    <div class="footer-col">
+      <h3>开源与支持</h3>
+      <a href="https://github.com/Rskyss/cutpro" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/Rskyss/cutpro/issues" target="_blank" rel="noopener">反馈问题</a>
+      <a href="https://github.com/Rskyss/cutpro/blob/main/LICENSE" target="_blank" rel="noopener">MIT 开源协议</a>
+      <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a>
+    </div>
+    <div class="footer-meta">
+      <span>© 2026 CutPro · v0.3 · 出品方 <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
+      <a href="/" hreflang="en">English version</a>
+    </div>
+  </footer>
+</body>
+</html>

@@ -12,9 +12,9 @@ enum ShortcutAction: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .capture:        return "截图"
-        case .longScreenshot: return "滚动长截图"
-        case .screenRecord:   return "区域录屏 / GIF"
+        case .capture:        return tr("截图", "Screenshot")
+        case .longScreenshot: return tr("滚动长截图", "Scrolling Capture")
+        case .screenRecord:   return tr("区域录屏 / GIF", "Screen Record / GIF")
         }
     }
 }
@@ -135,8 +135,8 @@ enum ShortcutRegisterStatus: Equatable {
 
     var label: String {
         switch self {
-        case .active: return "已生效"
-        case .fallbackOnly: return "已兜底生效"
+        case .active: return tr("已生效", "Active")
+        case .fallbackOnly: return tr("已兜底生效", "Active (Fallback)")
         case .conflict(let msg): return msg
         }
     }
@@ -192,14 +192,14 @@ enum AnnotationTool: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .select: return "选择调整"
-        case .rect:   return "矩形 R"
-        case .circle: return "圆形 O"
-        case .arrow:  return "箭头 A"
-        case .pen:    return "画笔 P"
-        case .mosaic: return "马赛克 M"
-        case .text:   return "文字 T"
-        case .step:   return "序号笔 N"
+        case .select: return tr("选择调整", "Select")
+        case .rect:   return tr("矩形 R", "Rectangle R")
+        case .circle: return tr("圆形 O", "Ellipse O")
+        case .arrow:  return tr("箭头 A", "Arrow A")
+        case .pen:    return tr("画笔 P", "Pen P")
+        case .mosaic: return tr("马赛克 M", "Mosaic M")
+        case .text:   return tr("文字 T", "Text T")
+        case .step:   return tr("序号笔 N", "Step N")
         }
     }
 }
@@ -212,9 +212,9 @@ enum StrokeWeight: Int, CaseIterable {
 
     var label: String {
         switch self {
-        case .thin: return "细"
-        case .medium: return "中"
-        case .bold: return "粗"
+        case .thin: return tr("细", "Thin")
+        case .medium: return tr("中", "Medium")
+        case .bold: return tr("粗", "Bold")
         }
     }
 }
@@ -322,7 +322,7 @@ final class AnnotationItem: Identifiable {
             return CGRect(x: startPoint.x - radius, y: startPoint.y - radius, width: radius * 2, height: radius * 2)
         case .text:
             let font = NSFont.systemFont(ofSize: effectiveTextFontSize, weight: .semibold)
-            let display = text.isEmpty ? "批注文本" : text
+            let display = text.isEmpty ? tr("批注文本", "Text") : text
             let size = (display as NSString).size(withAttributes: [.font: font])
             return CGRect(x: startPoint.x - 5, y: startPoint.y - 4, width: size.width + 12, height: size.height + 8)
         default:
@@ -454,6 +454,22 @@ enum AIConnectionStatus: Equatable {
 final class AppState: ObservableObject {
     static let shared = AppState()
 
+    @Published var languagePreference: AppLanguagePreference = L10n.preference {
+        didSet {
+            guard languagePreference != oldValue else { return }
+            let resolved = L10n.setPreference(languagePreference)
+            if appLanguage != resolved {
+                appLanguage = resolved
+            }
+            if !GlobalHotkeyService.shared.isRecordingShortcut {
+                GlobalHotkeyService.shared.reloadFromAppState()
+            }
+            MenuBarManager.shared.refreshPopoverContent()
+            SettingsWindowManager.shared.refreshWindowTitle()
+            NotificationCenter.default.post(name: .cutProLanguageDidChange, object: nil)
+        }
+    }
+    @Published private(set) var appLanguage: AppLanguage = L10n.current
     @Published var theme: BrandTheme = .indigo {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: "cutpro.theme") }
     }
@@ -518,6 +534,7 @@ final class AppState: ObservableObject {
     /// 当实际抓屏被系统拒绝时锁存，防止 CGPreflightScreenCaptureAccess 假阳性把状态刷回已开启
     private var isScreenPermissionDeniedConfirmed: Bool = false
     private var activeObserver: NSObjectProtocol?
+    private var localeObserver: NSObjectProtocol?
 
     @Published var captureShortcut: ShortcutCombo = .defaultCapture {
         didSet { saveShortcut(captureShortcut, forKey: "cutpro.shortcut.capture") }
@@ -621,6 +638,25 @@ final class AppState: ObservableObject {
                 self?.refreshPermissions()
             }
         }
+        // 系统语言变化时，若当前为「跟随系统」则自动同步刷新全软件界面语言
+        localeObserver = NotificationCenter.default.addObserver(
+            forName: NSLocale.currentLocaleDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.languagePreference == .system else { return }
+                let resolved = L10n.refreshFromSystemLocale()
+                guard self.appLanguage != resolved else { return }
+                self.appLanguage = resolved
+                if !GlobalHotkeyService.shared.isRecordingShortcut {
+                    GlobalHotkeyService.shared.reloadFromAppState()
+                }
+                MenuBarManager.shared.refreshPopoverContent()
+                SettingsWindowManager.shared.refreshWindowTitle()
+                NotificationCenter.default.post(name: .cutProLanguageDidChange, object: nil)
+            }
+        }
     }
 
     func syncAIConnectionStatusWithFingerprint() {
@@ -663,10 +699,10 @@ final class AppState: ObservableObject {
                     let msg: String
                     if let urlErr = error as? URLError {
                         switch urlErr.code {
-                        case .notConnectedToInternet: msg = "网络未连接，请检查网络"
-                        case .timedOut: msg = "连接超时，请检查接口地址或网络"
-                        case .cannotFindHost, .cannotConnectToHost: msg = "无法连接到接口地址，请检查配置"
-                        default: msg = "网络请求失败，请检查接口地址"
+                        case .notConnectedToInternet: msg = tr("网络未连接，请检查网络", "No internet connection")
+                        case .timedOut: msg = tr("连接超时，请检查接口地址或网络", "Connection timed out — check Base URL or network")
+                        case .cannotFindHost, .cannotConnectToHost: msg = tr("无法连接到接口地址，请检查配置", "Cannot connect to Base URL — check settings")
+                        default: msg = tr("网络请求失败，请检查接口地址", "Network request failed — check Base URL")
                         }
                     } else {
                         msg = error.localizedDescription
@@ -765,13 +801,14 @@ final class AppState: ObservableObject {
                 if !GlobalHotkeyService.shared.isRecordingShortcut {
                     GlobalHotkeyService.shared.reloadFromAppState()
                 }
-                self.showToast("已开启\(PermissionService.accessibilityShortName())权限")
+                let short = PermissionService.accessibilityShortName()
+                self.showToast(tr("已开启\(short)权限", "\(short) permission enabled"))
             } else {
                 let settingName = PermissionService.accessibilitySettingDisplayName()
                 self.showToast(
                     succeeded
-                    ? "已清理旧记录，请在「\(settingName)」重开开关"
-                    : "已打开「\(settingName)」，请删除旧项并重开开关"
+                    ? tr("已清理旧记录，请在「\(settingName)」重开开关", "Cleared stale entry — re-enable in \(settingName)")
+                    : tr("已打开「\(settingName)」，请删除旧项并重开开关", "Opened \(settingName) — remove old entry and re-enable")
                 )
             }
         }
@@ -792,7 +829,8 @@ final class AppState: ObservableObject {
         }
     }
 
-    func addHistory(image: NSImage, summaryText: String = "桌面截图") {
+    func addHistory(image: NSImage, summaryText: String? = nil) {
+        let finalSummary = summaryText ?? tr("桌面截图", "Screenshot")
         let rep = image.representations.first
         let rawW = max(rep?.pixelsWide ?? 0, Int(image.size.width))
         let rawH = max(rep?.pixelsHigh ?? 0, Int(image.size.height))
@@ -816,7 +854,7 @@ final class AppState: ObservableObject {
             createdAt: Date(),
             pixelWidth: rawW,
             pixelHeight: rawH,
-            summaryText: summaryText
+            summaryText: finalSummary
         )
         historyItems.insert(item, at: 0)
         if historyItems.count > 12 {

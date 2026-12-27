@@ -374,7 +374,7 @@ struct PinWindowView: View {
                                 .clipShape(Circle())
                         }
                         .buttonStyle(.plain)
-                        .help("关闭贴图（双击或 ESC）")
+                        .help(tr("关闭贴图（双击或 ESC）", "Close pin (Double-click or ESC)"))
                         .padding(7)
                     }
                     Spacer()
@@ -386,7 +386,7 @@ struct PinWindowView: View {
                         HStack(spacing: 4) {
                             pinMiniButton(
                                 icon: state.opacity < 0.9 ? "circle.fill" : "circle.lefthalf.filled",
-                                tip: state.opacity < 0.9 ? "恢复不透明（⌥+滚轮微调）" : "半透明对照（⌥+滚轮微调）",
+                                tip: state.opacity < 0.9 ? tr("恢复不透明（⌥+滚轮微调）", "Restore opacity (⌥+Scroll)") : tr("半透明对照（⌥+滚轮微调）", "Semi-transparent (⌥+Scroll)"),
                                 active: state.opacity < 0.9,
                                 theme: theme,
                                 action: onToggleOpacity
@@ -395,7 +395,7 @@ struct PinWindowView: View {
                                 if !state.isScrollableLongPin {
                                     pinMiniButton(
                                         icon: "rotate.right",
-                                        tip: "顺时针旋转 90°",
+                                        tip: tr("顺时针旋转 90°", "Rotate 90° Clockwise"),
                                         active: false,
                                         theme: theme,
                                         action: onRotate
@@ -403,7 +403,7 @@ struct PinWindowView: View {
                                 }
                                 pinMiniButton(
                                     icon: "text.viewfinder",
-                                    tip: "提取文字 OCR",
+                                    tip: tr("提取文字 OCR", "Extract Text (OCR)"),
                                     active: false,
                                     theme: theme,
                                     action: onOpenOCR
@@ -411,7 +411,7 @@ struct PinWindowView: View {
                             }
                             pinMiniButton(
                                 icon: "doc.on.doc",
-                                tip: "复制无损图片",
+                                tip: tr("复制无损图片", "Copy lossless image"),
                                 active: false,
                                 theme: theme,
                                 action: onCopy
@@ -444,7 +444,7 @@ struct PinWindowView: View {
         }
         .onAppear {
             if state.isScrollableLongPin {
-                state.flashBadge("滚轮上下阅读 · ⌘+滚轮缩放", duration: 2.0)
+                state.flashBadge(tr("滚轮上下阅读 · ⌘+滚轮缩放", "Scroll to read · ⌘+Scroll to zoom"), duration: 2.0)
             }
         }
     }

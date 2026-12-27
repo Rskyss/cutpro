@@ -56,7 +56,7 @@ enum AnnotationRenderer {
 
         case .text:
             let font = NSFont.systemFont(ofSize: item.effectiveTextFontSize, weight: .semibold)
-            let display = item.text.isEmpty ? "双击编辑文字" : item.text
+            let display = item.text.isEmpty ? tr("双击编辑文字", "Double-click to edit") : item.text
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: font,
                 .foregroundColor: item.color

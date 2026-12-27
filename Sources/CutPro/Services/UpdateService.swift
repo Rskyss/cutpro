@@ -131,11 +131,11 @@ final class UpdateService: NSObject, ObservableObject {
                     if let urlErr = error as? URLError {
                         switch urlErr.code {
                         case .notConnectedToInternet:
-                            msg = "网络未连接，请检查网络后重试"
+                            msg = tr("网络未连接，请检查网络后重试", "No internet connection — check network and retry")
                         case .timedOut:
-                            msg = "连接 GitHub 超时，请稍后重试或浏览器查看"
+                            msg = tr("连接 GitHub 超时，请稍后重试或浏览器查看", "GitHub timed out — retry later or open in browser")
                         default:
-                            msg = "暂时无法连接 GitHub，请稍后重试"
+                            msg = tr("暂时无法连接 GitHub，请稍后重试", "Cannot reach GitHub — please try again later")
                         }
                     } else {
                         msg = error.localizedDescription
@@ -155,17 +155,19 @@ final class UpdateService: NSObject, ObservableObject {
 
         let (data, response) = try await URLSession.shared.data(for: req)
         guard let http = response as? HTTPURLResponse else {
-            throw NSError(domain: "CutProUpdate", code: -1, userInfo: [NSLocalizedDescriptionKey: "版本接口返回异常"])
+            throw NSError(domain: "CutProUpdate", code: -1, userInfo: [NSLocalizedDescriptionKey: tr("版本接口返回异常", "Unexpected response from update server")])
         }
         guard (200..<300).contains(http.statusCode) else {
-            let reason = http.statusCode == 403 ? "请求过于频繁，请稍后再试" : "检查更新失败（状态码 \(http.statusCode)）"
+            let reason = http.statusCode == 403
+                ? tr("请求过于频繁，请稍后再试", "Rate limit reached — please try again later")
+                : tr("检查更新失败（状态码 \(http.statusCode)）", "Update check failed (HTTP \(http.statusCode))")
             throw NSError(domain: "CutProUpdate", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: reason])
         }
 
         guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let tagName = obj["tag_name"] as? String,
               let version = SemanticVersion(tagName) else {
-            throw NSError(domain: "CutProUpdate", code: -2, userInfo: [NSLocalizedDescriptionKey: "无法解析最新版本号"])
+            throw NSError(domain: "CutProUpdate", code: -2, userInfo: [NSLocalizedDescriptionKey: tr("无法解析最新版本号", "Failed to parse latest version")])
         }
 
         let title = (obj["name"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? tagName
@@ -207,7 +209,10 @@ final class UpdateService: NSObject, ObservableObject {
 
         var results: [String] = []
         for line in lines {
-            if line.hasPrefix("#") || line.hasPrefix("解决问题") || line.hasPrefix("新增功能") || line.hasPrefix("优化功能") || line.hasPrefix("修复bug") {
+            let lowerLine = line.lowercased()
+            if line.hasPrefix("#") || line.hasPrefix("解决问题") || line.hasPrefix("新增功能") || line.hasPrefix("优化功能") || line.hasPrefix("修复bug")
+                || lowerLine.hasPrefix("what's new") || lowerLine.hasPrefix("features") || lowerLine.hasPrefix("improvements")
+                || lowerLine.hasPrefix("bug fixes") || lowerLine.hasPrefix("resolved") {
                 continue
             }
             var clean = line
@@ -237,17 +242,17 @@ final class UpdateService: NSObject, ObservableObject {
         // 预检当前运行包路径是否可原地替换
         let appBundleURL = Bundle.main.bundleURL
         guard appBundleURL.pathExtension == "app" else {
-            state = .failed("当前为开发运行模式，请通过打包版 CutPro.app 使用自动更新", fallbackURL: release.releasePageURL)
+            state = .failed(tr("当前为开发运行模式，请通过打包版 CutPro.app 使用自动更新", "Auto-update requires the packaged CutPro.app"), fallbackURL: release.releasePageURL)
             return
         }
         let appPath = appBundleURL.path
         if appPath.hasPrefix("/Volumes/") {
-            state = .failed("请先将 CutPro 拖入「应用程序」文件夹后再使用自动更新", fallbackURL: release.releasePageURL)
+            state = .failed(tr("请先将 CutPro 拖入「应用程序」文件夹后再使用自动更新", "Move CutPro to Applications before updating"), fallbackURL: release.releasePageURL)
             return
         }
         let parentDir = appBundleURL.deletingLastPathComponent().path
         if !FileManager.default.isWritableFile(atPath: parentDir) {
-            state = .failed("当前安装目录无写入权限，请点击浏览器手动下载更新", fallbackURL: release.releasePageURL)
+            state = .failed(tr("当前安装目录无写入权限，请点击浏览器手动下载更新", "Folder not writable — download via browser"), fallbackURL: release.releasePageURL)
             return
         }
 
@@ -292,7 +297,7 @@ final class UpdateService: NSObject, ObservableObject {
             try FileManager.default.createDirectory(at: mountDir, withIntermediateDirectories: true)
             try FileManager.default.moveItem(at: tempLocation, to: dmgFile)
         } catch {
-            state = .failed("保存更新包失败，请重试或浏览器下载", fallbackURL: release.releasePageURL)
+            state = .failed(tr("保存更新包失败，请重试或浏览器下载", "Failed to save update — retry or use browser"), fallbackURL: release.releasePageURL)
             return
         }
 
@@ -308,7 +313,7 @@ final class UpdateService: NSObject, ObservableObject {
                 try attach.run()
                 attach.waitUntilExit()
                 guard attach.terminationStatus == 0 else {
-                    throw NSError(domain: "CutProUpdate", code: 10, userInfo: [NSLocalizedDescriptionKey: "更新安装包挂载失败，请稍后重试"])
+                    throw NSError(domain: "CutProUpdate", code: 10, userInfo: [NSLocalizedDescriptionKey: tr("更新安装包挂载失败，请稍后重试", "Failed to mount update installer — try again")])
                 }
 
                 // 2. 校验镜像内包含完整的 CutPro.app
@@ -317,7 +322,7 @@ final class UpdateService: NSObject, ObservableObject {
                 guard FileManager.default.fileExists(atPath: sourceExec.path) else {
                     Self.detachDMG(mountPoint: mountDir.path)
                     try? FileManager.default.removeItem(at: workDir)
-                    throw NSError(domain: "CutProUpdate", code: 11, userInfo: [NSLocalizedDescriptionKey: "安装包校验失败，请通过浏览器下载"])
+                    throw NSError(domain: "CutProUpdate", code: 11, userInfo: [NSLocalizedDescriptionKey: tr("安装包校验失败，请通过浏览器下载", "Installer verification failed — use browser")])
                 }
 
                 // 3. 启动脱离当前进程的原子替换重启脚本（失败自动回滚旧版，确保万无一失）
@@ -423,7 +428,7 @@ extension UpdateService: URLSessionDownloadDelegate {
             Task { @MainActor in
                 let fallback = self.downloadingRelease?.releasePageURL ?? Self.releasesPageURL
                 self.downloadingRelease = nil
-                self.state = .failed("读取已下载更新包失败，请重试", fallbackURL: fallback)
+                self.state = .failed(tr("读取已下载更新包失败，请重试", "Failed to read update package — try again"), fallbackURL: fallback)
             }
             return
         }
@@ -453,7 +458,7 @@ extension UpdateService: URLSessionDownloadDelegate {
             self.downloadTask = nil
             self.downloadSession?.invalidateAndCancel()
             self.downloadSession = nil
-            self.state = .failed("下载更新失败，请检查网络或用浏览器下载", fallbackURL: fallback)
+            self.state = .failed(tr("下载更新失败，请检查网络或用浏览器下载", "Download failed — check network or use browser"), fallbackURL: fallback)
         }
     }
 }

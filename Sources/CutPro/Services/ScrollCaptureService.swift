@@ -1534,7 +1534,7 @@ actor RegionCaptureSession {
         }
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let scDisplay = content.displays.first(where: { $0.displayID == displayID }) else {
-            throw NSError(domain: "CutPro.RegionCapture", code: -2, userInfo: [NSLocalizedDescriptionKey: "无法定位目标显示器"])
+            throw NSError(domain: "CutPro.RegionCapture", code: -2, userInfo: [NSLocalizedDescriptionKey: tr("无法定位目标显示器", "Unable to locate target display")])
         }
         let ownPID = ProcessInfo.processInfo.processIdentifier
         let excludedApps = content.applications.filter { $0.processID == ownPID }
@@ -1575,7 +1575,7 @@ enum RegionFrameCaptureService {
         localSelectionBottomLeft: CGRect
     ) async throws -> CGImage {
         guard let displayNum = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
-            throw NSError(domain: "CutPro.RegionCapture", code: -1, userInfo: [NSLocalizedDescriptionKey: "未找到显示器"])
+            throw NSError(domain: "CutPro.RegionCapture", code: -1, userInfo: [NSLocalizedDescriptionKey: tr("未找到显示器", "Display not found")])
         }
         let displayID = CGDirectDisplayID(displayNum.uint32Value)
         let session = RegionCaptureSession()

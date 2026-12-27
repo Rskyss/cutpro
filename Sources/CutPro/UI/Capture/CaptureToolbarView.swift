@@ -15,8 +15,12 @@ final class CaptureToolbarState: ObservableObject {
     @Published var translateLanguage: TranslationTargetLanguage = AppState.shared.translationTargetLanguage
     @Published var isShowingLanguagePicker: Bool = false
     @Published var totalTranslateFieldCount: Int = 0
-    @Published var translateCopyButtonTitle: String = "复制译文"
+    @Published var hasTranslatedTextSelection: Bool = false
     @Published var bottomTipMessage: String? = nil
+
+    var translateCopyButtonTitle: String {
+        hasTranslatedTextSelection ? tr("复制划选", "Copy Selection") : tr("复制译文", "Copy Translation")
+    }
 
     var hasSecondaryBar: Bool {
         (activeTool != nil && activeTool != .select) || isTranslateActive
@@ -107,23 +111,23 @@ struct CaptureToolbarView: View {
                     onDragMoved: { delta in state.onDragMoved?(delta) }
                 )
                 .frame(width: 14, height: 28)
-                .help("按住拖动工具栏位置")
+                .help(tr("按住拖动工具栏位置", "Drag to move toolbar"))
 
                 // 标注工具组
-                toolButton(.rect, icon: "rectangle", tip: "矩形 R")
-                toolButton(.circle, icon: "circle", tip: "圆形 O")
-                toolButton(.arrow, icon: "arrow.up.right", tip: "箭头 A")
-                toolButton(.pen, icon: "pencil", tip: "画笔 P")
-                toolButton(.mosaic, icon: "__MOSAIC_B__", tip: "马赛克 M")
-                toolButton(.text, icon: "__TEXT_T__", tip: "文字 T")
-                toolButton(.step, icon: "1.circle", tip: "序号笔 N")
+                toolButton(.rect, icon: "rectangle", tip: tr("矩形 R", "Rectangle R"))
+                toolButton(.circle, icon: "circle", tip: tr("圆形 O", "Ellipse O"))
+                toolButton(.arrow, icon: "arrow.up.right", tip: tr("箭头 A", "Arrow A"))
+                toolButton(.pen, icon: "pencil", tip: tr("画笔 P", "Pen P"))
+                toolButton(.mosaic, icon: "__MOSAIC_B__", tip: tr("马赛克 M", "Mosaic M"))
+                toolButton(.text, icon: "__TEXT_T__", tip: tr("文字 T", "Text T"))
+                toolButton(.step, icon: "1.circle", tip: tr("序号笔 N", "Step N"))
 
                 toolbarDivider
 
                 // 单步删除（优先删除当前选中标注，无选中时逐个删掉最近一步）
                 iconButton(
                     icon: "trash",
-                    tip: state.hasSelectedAnnotation ? "删除选中 ⌫" : "删除上一步 ⌘Z",
+                    tip: state.hasSelectedAnnotation ? tr("删除选中 ⌫", "Delete Selected ⌫") : tr("删除上一步 ⌘Z", "Undo ⌘Z"),
                     disabled: state.annotationCount == 0,
                     action: state.onDelete
                 )
@@ -131,22 +135,22 @@ struct CaptureToolbarView: View {
                 toolbarDivider
 
                 // 扩展捕获：滚动长截图 / 区域录屏(MP4/GIF)
-                iconButton(icon: "scroll", tip: "滚动长截图", action: state.onLongScreenshot)
-                iconButton(icon: "video", tip: "区域录屏 / GIF", action: state.onScreenRecord)
+                iconButton(icon: "scroll", tip: tr("滚动长截图", "Scrolling Capture"), action: state.onLongScreenshot)
+                iconButton(icon: "video", tip: tr("区域录屏 / GIF", "Screen Record / GIF"), action: state.onScreenRecord)
 
                 toolbarDivider
 
                 // 离线文字识别 + AI 翻译 / 问 AI（必须先在设置中配置并检测通过，图标才会点亮）
                 let aiReady = appState.isAIReady
-                iconButton(icon: state.isRecognizingOCR ? "hourglass" : "text.viewfinder", tip: "提取文字 OCR", action: state.onOCR)
+                iconButton(icon: state.isRecognizingOCR ? "hourglass" : "text.viewfinder", tip: tr("提取文字 OCR", "Extract Text (OCR)"), action: state.onOCR)
                 ToolbarIconButton(
                     systemIcon: "translate",
-                    tip: aiReady ? (state.isTranslateActive ? "关闭原位翻译" : "原位翻译") : "原位翻译（需在设置中配置并检测通过 API）",
+                    tip: aiReady ? (state.isTranslateActive ? tr("关闭原位翻译", "Exit Translation") : tr("原位翻译", "Translate")) : tr("原位翻译（需在设置中配置并检测通过 API）", "Translate (configure & verify API in Settings)"),
                     isActive: state.isTranslateActive,
                     isDisabled: !aiReady,
                     showTipWhenDisabled: true,
                     onDisabledTap: {
-                        state.showBottomTip("请先在「设置 → AI 助手」配置并检测 API 密钥")
+                        state.showBottomTip(tr("请先在「设置 → AI 助手」配置并检测 API 密钥", "Configure & verify an API Key in Settings → AI Assistant"))
                     },
                     theme: theme,
                     action: {
@@ -156,11 +160,11 @@ struct CaptureToolbarView: View {
                 )
                 iconButton(
                     icon: "sparkles",
-                    tip: aiReady ? "问 AI" : "问 AI（需在设置中配置并检测通过 API）",
+                    tip: aiReady ? tr("问 AI", "Ask AI") : tr("问 AI（需在设置中配置并检测通过 API）", "Ask AI (configure & verify API in Settings)"),
                     disabled: !aiReady,
                     showTipWhenDisabled: true,
                     onDisabledTap: {
-                        state.showBottomTip("请先在「设置 → AI 助手」配置并检测 API 密钥")
+                        state.showBottomTip(tr("请先在「设置 → AI 助手」配置并检测 API 密钥", "Configure & verify an API Key in Settings → AI Assistant"))
                     },
                     action: state.onAskAI
                 )
@@ -168,12 +172,12 @@ struct CaptureToolbarView: View {
                 toolbarDivider
 
                 // 终结输出区
-                iconButton(icon: "pin", tip: "贴图", action: state.onPin)
-                iconButton(icon: "square.and.arrow.down", tip: "保存 ⌘S", action: state.onSave)
-                iconButton(icon: "xmark", tip: "取消 ESC", action: state.onCancel)
+                iconButton(icon: "pin", tip: tr("贴图", "Pin"), action: state.onPin)
+                iconButton(icon: "square.and.arrow.down", tip: tr("保存 ⌘S", "Save ⌘S"), action: state.onSave)
+                iconButton(icon: "xmark", tip: tr("取消 ESC", "Cancel ESC"), action: state.onCancel)
 
                 // 唯一高对比主按钮：复制 ✓
-                PrimaryToolbarButton(tip: "复制 ⏎", theme: theme, action: state.onCopy)
+                PrimaryToolbarButton(tip: tr("复制 ⏎", "Copy ⏎"), theme: theme, action: state.onCopy)
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
@@ -196,7 +200,7 @@ struct CaptureToolbarView: View {
 
                     // 粗细选择
                     HStack(spacing: 5) {
-                        Text("粗细")
+                        Text(tr("粗细", "Size"))
                             .font(.system(size: 11))
                             .foregroundColor(.white.opacity(0.56))
                         ForEach(StrokeWeight.allCases, id: \.rawValue) { weight in
@@ -297,7 +301,7 @@ struct CaptureToolbarView: View {
                             .cornerRadius(6)
                     }
                     .buttonStyle(.plain)
-                    .help("返回翻译操作条")
+                    .help(tr("返回翻译操作条", "Back to translation controls"))
 
                     ForEach(TranslationTargetLanguage.allCases) { lang in
                         let selected = state.translateLanguage == lang
@@ -351,7 +355,7 @@ struct CaptureToolbarView: View {
                         HStack(spacing: 4) {
                             Image(systemName: state.isComparingOriginal ? "eye.slash" : "eye")
                                 .font(.system(size: 11, weight: .medium))
-                            Text(state.isComparingOriginal ? "返回译文" : "对比原文")
+                            Text(state.isComparingOriginal ? tr("返回译文", "Show Translation") : tr("对比原文", "Show Original"))
                                 .font(.system(size: 11.5, weight: state.isComparingOriginal ? .semibold : .medium))
                         }
                         .foregroundColor(
@@ -407,11 +411,11 @@ struct CaptureToolbarView: View {
 
     private func shortLanguageLabel(_ lang: TranslationTargetLanguage) -> String {
         switch lang {
-        case .auto: return "自动中英"
-        case .zh:   return "中文"
-        case .en:   return "英文"
-        case .ja:   return "日文"
-        case .ko:   return "韩文"
+        case .auto: return tr("自动中英", "Auto")
+        case .zh:   return tr("中文", "Chinese")
+        case .en:   return tr("英文", "English")
+        case .ja:   return tr("日文", "Japanese")
+        case .ko:   return tr("韩文", "Korean")
         }
     }
 
@@ -472,14 +476,14 @@ struct CaptureToolbarView: View {
 
     private func toolTipDescription(_ tool: AnnotationTool) -> String {
         switch tool {
-        case .select:    return "选择"
-        case .rect:      return "矩形"
-        case .circle:    return "圆形"
-        case .arrow:     return "箭头"
-        case .pen:    return "画笔"
-        case .mosaic: return "马赛克"
-        case .text:      return "文字"
-        case .step:      return "序号"
+        case .select: return tr("选择", "Select")
+        case .rect:   return tr("矩形", "Rect")
+        case .circle: return tr("圆形", "Ellipse")
+        case .arrow:  return tr("箭头", "Arrow")
+        case .pen:    return tr("画笔", "Pen")
+        case .mosaic: return tr("马赛克", "Mosaic")
+        case .text:   return tr("文字", "Text")
+        case .step:   return tr("序号", "Step")
         }
     }
 }

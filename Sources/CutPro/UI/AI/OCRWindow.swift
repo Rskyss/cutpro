@@ -101,7 +101,7 @@ final class OCRWindowManager {
         let state = OCRSessionState(sourceImage: image)
         self.currentState = state
 
-        let winSize = CGSize(width: 500, height: 380)
+        let winSize = CGSize(width: 536, height: 380)
         let origin = preferredOrigin(for: winSize, near: anchorFrame)
 
         let p = OCRPanel(
@@ -118,7 +118,7 @@ final class OCRWindowManager {
         p.isReleasedWhenClosed = false
         p.hasShadow = true
         p.isMovableByWindowBackground = false
-        p.minSize = NSSize(width: 400, height: 280)
+        p.minSize = NSSize(width: 460, height: 280)
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
         let view = OCRWindowView(
@@ -155,7 +155,7 @@ final class OCRWindowManager {
               !text.isEmpty else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
-        AppState.shared.showToast("已复制全部文字到剪贴板")
+        AppState.shared.showToast(tr("已复制全部文字到剪贴板", "Copied all text to clipboard"))
     }
 
     private func switchToTranslate(anchorFrame: CGRect?) {
@@ -198,7 +198,7 @@ private struct OCRWindowView: View {
 
         VStack(spacing: 0) {
             // 顶部控制条
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Color.clear
                     .frame(width: 40, height: 28)
                     .overlay(
@@ -212,17 +212,21 @@ private struct OCRWindowView: View {
                     .contentShape(RoundedRectangle(cornerRadius: 6))
 
                 HStack(spacing: 6) {
-                    Text("提取文字")
+                    Text(tr("提取文字", "Extract Text"))
                         .font(.system(size: 13.5, weight: .semibold))
                         .foregroundColor(.white)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                     if !state.isLoading && state.characterCount > 0 {
-                        Text("\(state.characterCount) 字")
+                        Text(tr("\(state.characterCount) 字", "\(state.characterCount) chars"))
                             .font(.system(size: 11))
                             .foregroundColor(.white.opacity(0.48))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 if !state.isLoading && !state.editableText.isEmpty {
                     Button {
@@ -231,8 +235,10 @@ private struct OCRWindowView: View {
                         HStack(spacing: 4) {
                             Image(systemName: state.isMergedParagraph ? "arrow.uturn.backward" : "text.alignleft")
                                 .font(.system(size: 11))
-                            Text(state.isMergedParagraph ? "恢复分行" : "合并换行")
+                            Text(state.isMergedParagraph ? tr("恢复分行", "Restore Lines") : tr("合并换行", "Merge Lines"))
                                 .font(.system(size: 11.5, weight: .medium))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .foregroundColor(.white.opacity(0.86))
                         .padding(.horizontal, 9)
@@ -241,7 +247,7 @@ private struct OCRWindowView: View {
                         .cornerRadius(7)
                     }
                     .buttonStyle(.plain)
-                    .help(state.isMergedParagraph ? "恢复原始分行" : "去除多余换行合并成完整段落")
+                    .help(state.isMergedParagraph ? tr("恢复原始分行", "Restore original line breaks") : tr("去除多余换行合并成完整段落", "Merge extra line breaks into paragraphs"))
 
                     let aiReady = appState.isAIReady
                     Button {
@@ -256,14 +262,16 @@ private struct OCRWindowView: View {
                             .cornerRadius(7)
                     }
                     .buttonStyle(.plain)
-                    .help(aiReady ? "转为截图翻译" : "需在设置中配置并检测通过 API 后方可使用翻译")
+                    .help(aiReady ? tr("转为截图翻译", "Translate screenshot") : tr("需在设置中配置并检测通过 API 后方可使用翻译", "Configure & verify API Key in Settings to translate"))
 
                     Button(action: onCopyAll) {
                         HStack(spacing: 4) {
                             Image(systemName: "doc.on.doc")
                                 .font(.system(size: 11.5, weight: .medium))
-                            Text("复制全文")
+                            Text(tr("复制全文", "Copy All"))
                                 .font(.system(size: 12, weight: .semibold))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .foregroundColor(theme.primaryForegroundColor)
                         .padding(.horizontal, 10)
@@ -283,7 +291,7 @@ private struct OCRWindowView: View {
                         .cornerRadius(7)
                 }
                 .buttonStyle(.plain)
-                .help("关闭 ESC")
+                .help(tr("关闭 ESC", "Close ESC"))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -297,7 +305,7 @@ private struct OCRWindowView: View {
                         ProgressView()
                             .controlSize(.small)
                             .tint(.white)
-                        Text("正在离线识别文字…")
+                        Text(tr("正在离线识别文字…", "Recognizing text offline…"))
                             .font(.system(size: 12.5))
                             .foregroundColor(.white.opacity(0.66))
                     }
@@ -307,7 +315,7 @@ private struct OCRWindowView: View {
                         Image(systemName: "text.viewfinder")
                             .font(.system(size: 24))
                             .foregroundColor(.white.opacity(0.35))
-                        Text("未在截图中识别到文字")
+                        Text(tr("未在截图中识别到文字", "No text detected in screenshot"))
                             .font(.system(size: 13))
                             .foregroundColor(.white.opacity(0.60))
                     }
@@ -326,7 +334,7 @@ private struct OCRWindowView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minWidth: 400, minHeight: 280)
+        .frame(minWidth: 460, minHeight: 280)
         .background(DesignTokens.readingPanelBackground)
         .overlay(
             RoundedRectangle(cornerRadius: 14)

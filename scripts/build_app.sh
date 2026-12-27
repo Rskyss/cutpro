@@ -139,14 +139,19 @@ done
 iconutil -c icns "$TMP_ICON_DIR/AppIcon.iconset" -o "$RESOURCES_DIR/AppIcon.icns"
 rm -rf "$TMP_ICON_DIR"
 
-# 写入标准 Info.plist
+# 写入标准 Info.plist（声明支持英文与简体中文双语）
 cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key>
-  <string>zh_CN</string>
+  <string>en</string>
+  <key>CFBundleLocalizations</key>
+  <array>
+    <string>en</string>
+    <string>zh-Hans</string>
+  </array>
   <key>CFBundleExecutable</key>
   <string>CutPro</string>
   <key>CFBundleIconFile</key>
@@ -162,7 +167,7 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.2.6</string>
+  <string>0.3</string>
   <key>CFBundleVersion</key>
   <string>1</string>
   <key>LSMinimumSystemVersion</key>
@@ -172,9 +177,20 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSScreenCaptureUsageDescription</key>
-  <string>CutPro 需要屏幕录制权限以捕捉桌面高清截图和窗口边界。</string>
+  <string>CutPro needs Screen Recording access to capture crisp screenshots, scrolling pages, and window bounds.</string>
 </dict>
 </plist>
+EOF
+
+# 写入系统级双语 InfoPlist.strings（让新安装用户的权限弹窗随系统语言自动显示英文或简体中文）
+mkdir -p "$RESOURCES_DIR/en.lproj" "$RESOURCES_DIR/zh-Hans.lproj"
+cat > "$RESOURCES_DIR/en.lproj/InfoPlist.strings" << 'EOF'
+"CFBundleDisplayName" = "CutPro";
+"NSScreenCaptureUsageDescription" = "CutPro needs Screen Recording access to capture crisp screenshots, scrolling pages, and window bounds.";
+EOF
+cat > "$RESOURCES_DIR/zh-Hans.lproj/InfoPlist.strings" << 'EOF'
+"CFBundleDisplayName" = "CutPro";
+"NSScreenCaptureUsageDescription" = "CutPro 需要屏幕录制权限以捕捉桌面高清截图和窗口边界。";
 EOF
 
 # 可选：若本机存在 .env.local（已被 .gitignore 忽略），仅在非公开签名模式下注入默认 AI 配置

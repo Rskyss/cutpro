@@ -2,15 +2,15 @@
 
 # CutPro
 
-**为 macOS 精心打造的原生截图与视觉效率工具（双芯片通用安装包仅 3.9 MB）**
+**为 macOS 精心打造的原生截图与视觉效率工具（双芯片通用安装包仅 4.0 MB）**
 
 免费开源的 macOS 原生 PixPin / Snipaste 替代方案 —— 纯 Swift 原生构建，告别 Electron 臃肿
 
-[**English**](README.md) · [**简体中文**](README_CN.md) · [**直接下载 DMG (v0.2.6)**](https://github.com/Rskyss/cutpro/releases/download/v0.2.6/CutPro-v0.2.6-macOS.dmg) · [**更新记录**](CHANGELOG.md)
+[**中文官网**](https://cp.aisoup.ai/zh/) · [**竞品对比**](https://cp.aisoup.ai/zh/compare/) · [**直接下载 DMG (v0.3)**](https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg) · [**English**](README.md) · [**更新记录**](CHANGELOG.md)
 
 ![macOS](https://img.shields.io/badge/macOS-14.0%2B-111111?style=flat-square&logo=apple&logoColor=white)
 ![Swift](https://img.shields.io/badge/Swift-纯原生开发-6366F1?style=flat-square&logo=swift&logoColor=white)
-![Size](https://img.shields.io/badge/通用包体积-3.9%20MB-0EA5E9?style=flat-square)
+![Size](https://img.shields.io/badge/通用包体积-4.0%20MB-0EA5E9?style=flat-square)
 ![Offline](https://img.shields.io/badge/核心功能-100%25%20离线免费-10B981?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)
 
@@ -31,11 +31,27 @@
 
 ---
 
+## 与主流 Mac 截图工具客观对比
+
+以下基于公开规格核对（2026-12），完整对比与坦诚选型建议详见 [**中文官网竞品对比页**](https://cp.aisoup.ai/zh/compare/)。
+
+| 工具 | 价格与协议 | 滚动长截图 | 离线 OCR | 录屏 / GIF | 原位翻译 / 问 AI | 支持平台 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **CutPro (v0.3)** | **永久免费 · MIT 开源** | 支持（控速，最高 **64,000 px**，自动去固定栏） | 支持（Apple Vision） | MP4 / GIF（暂不录声） | 支持（自备密钥） | macOS 14+ 双芯片；Win 预览版 |
+| **CleanShot X** | 付费买断（约 $29 + 云服务） | 支持 | 支持 | MP4 / GIF + 声音 | 不支持 | 仅 macOS |
+| **PixPin** | 基础免费 + 专业版付费 | 支持 | 支持 | 支持 | 需付费/扩展 | macOS / Windows |
+| **Snipaste** | 基础免费 + 专业版付费 | 不支持 | 不支持 | 不支持 | 不支持 | macOS / Windows / Linux |
+| **macOS 自带截图** | 免费（系统自带） | 不支持 | 仅预览/实况文本 | 仅 MOV（无 GIF） | 不支持 | 仅 macOS |
+
+> **坦诚边界：** 若你需要录屏内录声音或自带云端短链分享，更推荐 CleanShot X；若主力系统是 Windows，PixPin 或 Snipaste 目前更成熟。
+
+---
+
 ## 安装与启动
 
 ### 方式一：直接下载安装（推荐 · 同时支持 M 系列与 Intel 芯片 Mac）
 
-1. 点击下载 [**CutPro-v0.2.6-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.2.6/CutPro-v0.2.6-macOS.dmg)（双芯片通用版约 **3.9 MB**，M 系列与 Intel Mac 通用）。
+1. 点击下载 [**CutPro-v0.3-macOS.dmg**](https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg)（双芯片通用版约 **4.0 MB**，M 系列与 Intel Mac 通用）。
 2. 双击打开后，**务必先将 CutPro 拖入右侧 Applications（应用程序）** 文件夹再打开（直接从安装包里运行会弹出提醒且导致权限无法留存）。
 3. **首次打开提示**：由于开源项目未购买苹果公证证书，如果 macOS 提示“无法打开”或“已损坏”，在终端运行一次以下命令即可正常打开：
    ```bash
@@ -95,10 +111,21 @@ cd cutpro
 
 ## 设计理念
 
-- **纯原生，轻快到底**：100% Swift + AppKit + SwiftUI 原生构建，无 Electron 臃肿体积，双芯片通用安装包仅 3.9 MB，常驻后台几乎零感知，并内置应用内一键自动更新。
+- **纯原生，轻快到底**：100% Swift + AppKit + SwiftUI 原生构建，无 Electron 臃肿体积，双芯片通用安装包仅 4.0 MB，内置跟随系统自动匹配中英双语界面，常驻后台几乎零感知，并内置应用内一键自动更新。
 - **所见即所得**：截图不隐藏桌面窗口，拖动选区时工具栏自动隐去、停稳后再浮现，把视野完整留给屏幕内容。
 - **克制且顺手**：统一单色线性图标、5 款强调色随心切换、原生适配多显示器与刘海屏，拒绝多余弹窗与干扰文案。
 - **隐私边界清晰**：高频核心功能全部本地离线完成；仅在你主动点击「翻译」或「问 AI」时，才会将当前截图发往你自己配置的接口。
+
+---
+
+## 官网深度指南与出品方
+
+- [**CutPro 中文官网（互动演示）**](https://cp.aisoup.ai/zh/) · [**English Website**](https://cp.aisoup.ai/)
+- [**CutPro 与 CleanShot X / PixPin / Snipaste 客观对比**](https://cp.aisoup.ai/zh/compare/)
+- [**滚动长截图深度指南（最高 64,000 px）**](https://cp.aisoup.ai/zh/scrolling-screenshot/)
+- [**离线文字识别、原位翻译与问 AI**](https://cp.aisoup.ai/zh/offline-ocr-translate/)
+- [**安装指南、免公证打开与权限排障**](https://cp.aisoup.ai/zh/install-guide/)
+- 出品方：Rsky · [**AIsoup Lab**](https://www.aisoup.ai/)（原生支持跟随系统自动匹配简体中文与 English 双语界面）
 
 ---
 

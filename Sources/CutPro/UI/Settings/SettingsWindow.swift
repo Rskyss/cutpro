@@ -81,7 +81,7 @@ final class ShortcutRecorderCoordinator: ObservableObject {
                 GlobalHotkeyService.shared.resumeAfterRecording()
                 MenuBarManager.shared.refreshPopoverContent()
             } else {
-                AppState.shared.showToast("请搭配 ⌘ / ⌃ / ⌥ 或使用 F1~F12")
+                AppState.shared.showToast(tr("请搭配 ⌘ / ⌃ / ⌥ 或使用 F1~F12", "Use ⌘ / ⌃ / ⌥ with a key, or F1–F12"))
             }
             return true
         }
@@ -141,6 +141,7 @@ final class SettingsWindowManager {
     func show() {
         AppState.shared.refreshPermissions()
         if let existing = window {
+            refreshWindowTitle()
             existing.makeKeyAndOrderFront(nil)
             NSApplication.shared.activate(ignoringOtherApps: true)
             DispatchQueue.main.async {
@@ -155,7 +156,7 @@ final class SettingsWindowManager {
             backing: .buffered,
             defer: false
         )
-        win.title = "CutPro 设置"
+        win.title = tr("CutPro 设置", "CutPro Settings")
         win.level = .normal
         win.collectionBehavior = [.managed, .participatesInCycle]
         win.isReleasedWhenClosed = false
@@ -169,6 +170,10 @@ final class SettingsWindowManager {
             win.makeFirstResponder(nil)
         }
         self.window = win
+    }
+
+    func refreshWindowTitle() {
+        window?.title = tr("CutPro 设置", "CutPro Settings")
     }
 
     func currentWindow() -> NSWindow? {
@@ -231,7 +236,7 @@ struct SettingsView: View {
                 }
 
                 // 第一区：全局快捷键（截图 / 滚动长截图 / 区域录屏 GIF 全部可一键改键）
-                SettingsGroupCard(title: "快捷键") {
+                SettingsGroupCard(title: tr("快捷键", "Shortcuts")) {
                     ForEach(Array(ShortcutAction.allCases.enumerated()), id: \.element.id) { index, action in
                         ShortcutRecorderRow(action: action, theme: theme)
                         if index < ShortcutAction.allCases.count - 1 {
@@ -240,10 +245,28 @@ struct SettingsView: View {
                     }
                 }
 
-                // 第二区：常规（强调色 / 保存位置 / 权限）
-                SettingsGroupCard(title: "常规") {
+                // 第二区：常规（界面语言 / 强调色 / 保存位置 / 权限 / 软件版本）
+                SettingsGroupCard(title: tr("常规", "General")) {
                     HStack {
-                        Text("强调色")
+                        Text(tr("界面语言", "Language"))
+                            .font(.system(size: 13))
+                        Spacer()
+                        Picker("", selection: $appState.languagePreference) {
+                            ForEach(AppLanguagePreference.allCases) { item in
+                                Text(item.displayName(in: appState.appLanguage)).tag(item)
+                            }
+                        }
+                        .labelsHidden()
+                        .pickerStyle(.menu)
+                        .frame(width: 168)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
+
+                    Divider().padding(.leading, 16)
+
+                    HStack {
+                        Text(tr("强调色", "Accent Color"))
                             .font(.system(size: 13))
                         Spacer()
                         HStack(spacing: 10) {
@@ -276,7 +299,7 @@ struct SettingsView: View {
                     Divider().padding(.leading, 16)
 
                     HStack(spacing: 12) {
-                        Text("保存位置")
+                        Text(tr("保存位置", "Save Location"))
                             .font(.system(size: 13))
                         Spacer()
                         Text(displayPath(appState.saveDirectoryPath))
@@ -284,7 +307,7 @@ struct SettingsView: View {
                             .foregroundColor(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
-                        Button("更改…") {
+                        Button(tr("更改…", "Change…")) {
                             let panel = NSOpenPanel()
                             panel.canChooseDirectories = true
                             panel.canChooseFiles = false
@@ -313,9 +336,9 @@ struct SettingsView: View {
                 }
 
                 // 第三区：AI 助手（支持任意 OpenAI 兼容接口；留空则自动使用本机内置配置）
-                SettingsGroupCard(title: "AI 助手") {
+                SettingsGroupCard(title: tr("AI 助手", "AI Assistant")) {
                     HStack {
-                        Text("默认翻译语言")
+                        Text(tr("默认翻译语言", "Target Language"))
                             .font(.system(size: 13))
                         Spacer()
                         Picker("", selection: $appState.translationTargetLanguage) {
@@ -325,7 +348,7 @@ struct SettingsView: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
-                        .frame(width: 144)
+                        .frame(width: 168)
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 44)
@@ -333,7 +356,7 @@ struct SettingsView: View {
                     Divider().padding(.leading, 16)
 
                     HStack(spacing: 10) {
-                        Text("API 密钥")
+                        Text(tr("API 密钥", "API Key"))
                             .font(.system(size: 13))
                             .frame(width: 78, alignment: .leading)
                         Group {
@@ -354,7 +377,7 @@ struct SettingsView: View {
                                 .foregroundColor(.secondary)
                         }
                         .buttonStyle(.plain)
-                        .help(showAPIKey ? "隐藏密钥" : "显示密钥")
+                        .help(showAPIKey ? tr("隐藏密钥", "Hide API Key") : tr("显示密钥", "Show API Key"))
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 44)
@@ -362,7 +385,7 @@ struct SettingsView: View {
                     Divider().padding(.leading, 16)
 
                     HStack(spacing: 10) {
-                        Text("接口地址")
+                        Text(tr("接口地址", "Base URL"))
                             .font(.system(size: 13))
                             .frame(width: 78, alignment: .leading)
                         TextField(AIService.effectiveDefaultBaseURL, text: $appState.aiBaseURL)
@@ -375,17 +398,17 @@ struct SettingsView: View {
                     Divider().padding(.leading, 16)
 
                     HStack(spacing: 10) {
-                        Text("翻译 / 识图")
+                        Text(tr("翻译 / 识图", "Models"))
                             .font(.system(size: 13))
                             .frame(width: 78, alignment: .leading)
                         TextField(AIService.effectiveDefaultTranslateModel, text: $appState.translateModel)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 12))
-                            .help("翻译模型")
+                            .help(tr("翻译模型", "Translation Model"))
                         TextField(AIService.effectiveDefaultVisionModel, text: $appState.visionModel)
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 12))
-                            .help("视觉识图模型")
+                            .help(tr("视觉识图模型", "Vision Model"))
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 44)
@@ -427,13 +450,13 @@ struct SettingsView: View {
             Image(systemName: "exclamationmark.circle.fill")
                 .font(.system(size: 13))
                 .foregroundColor(.orange)
-            Text("请先拖入「应用程序」再打开")
+            Text(tr("请先拖入「应用程序」再打开", "Move CutPro to Applications first"))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 6)
-            Button("打开文件夹") {
+            Button(tr("打开文件夹", "Open Folder")) {
                 PermissionService.openApplicationsFolder()
             }
             .controlSize(.small)
@@ -446,7 +469,7 @@ struct SettingsView: View {
                     .frame(width: 20, height: 20)
             }
             .buttonStyle(.plain)
-            .help("暂时收起提示")
+            .help(tr("暂时收起提示", "Dismiss notice"))
         }
         .padding(.horizontal, 12)
         .frame(height: 38)
@@ -463,14 +486,14 @@ struct SettingsView: View {
     private func screenPermissionSection(theme: BrandTheme) -> some View {
         if appState.hasScreenPermission {
             HStack {
-                Text("屏幕录制权限")
+                Text(tr("屏幕录制权限", "Screen Recording"))
                     .font(.system(size: 13))
                 Spacer()
                 HStack(spacing: 5) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 12.5))
                         .foregroundColor(.green)
-                    Text("已开启")
+                    Text(tr("已开启", "Enabled"))
                         .font(.system(size: 12.5))
                         .foregroundColor(.secondary)
                 }
@@ -481,26 +504,29 @@ struct SettingsView: View {
             let awaitingRestart = appState.screenPermissionGuideStage == .awaitingRestart
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("屏幕录制权限")
+                    Text(tr("屏幕录制权限", "Screen Recording"))
                         .font(.system(size: 13))
-                    Text(awaitingRestart ? "开启开关后点重启" : "开启后需重启")
+                        .lineLimit(1)
+                    Text(awaitingRestart ? tr("开启开关后点重启", "Turn on switch, then restart") : tr("开启后需重启", "Restart required after enabling"))
                         .font(.system(size: 11.5))
                         .foregroundColor(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.86)
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 if awaitingRestart {
-                    Button("系统设置") {
+                    Button(tr("系统设置", "System Settings")) {
                         PermissionService.openScreenRecordingSettings()
                     }
                     .controlSize(.small)
-                    Button("重启生效") {
+                    Button(tr("重启生效", "Restart")) {
                         PermissionService.relaunchApp()
                     }
                     .controlSize(.small)
                     .buttonStyle(.borderedProminent)
                     .tint(theme.lightSurfacePrimaryColor)
                 } else {
-                    Button(appState.isResettingScreenPermission ? "清理中…" : "已开无效？") {
+                    Button(appState.isResettingScreenPermission ? tr("清理中…", "Resetting…") : tr("已开无效？", "Not working?")) {
                         guard !appState.isResettingScreenPermission else { return }
                         appState.isResettingScreenPermission = true
                         PermissionService.resetStalePermissionAndPrompt { succeeded in
@@ -510,8 +536,8 @@ struct SettingsView: View {
                                 appState.screenPermissionGuideStage = .awaitingRestart
                                 appState.showToast(
                                     succeeded
-                                    ? "已清理旧记录，请重新开启开关后重启"
-                                    : "已打开系统设置，请先删除旧项并重开开关"
+                                    ? tr("已清理旧记录，请重新开启开关后重启", "Cleared stale entry — re-enable and restart")
+                                    : tr("已打开系统设置，请先删除旧项并重开开关", "Opened Settings — remove old entry and re-enable")
                                 )
                             }
                         }
@@ -520,14 +546,16 @@ struct SettingsView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.lightSurfacePrimaryColor)
                     .disabled(appState.isResettingScreenPermission)
-                    .help("清除旧记录并重新开启")
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .help(tr("清除旧记录并重新开启", "Clear stale entry and re-enable"))
 
-                    Button("前往开启") {
+                    Button(tr("前往开启", "Enable")) {
                         PermissionService.requestScreenRecordingPermission()
                         appState.refreshPermissions()
                         if !appState.hasScreenPermission {
                             appState.screenPermissionGuideStage = .awaitingRestart
-                            appState.showToast("开启开关后，点「重启生效」即可截图")
+                            appState.showToast(tr("开启开关后，点「重启生效」即可截图", "Enable switch, then click Restart to capture"))
                         }
                     }
                     .controlSize(.small)
@@ -553,7 +581,7 @@ struct SettingsView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 12.5))
                         .foregroundColor(.green)
-                    Text("已开启")
+                    Text(tr("已开启", "Enabled"))
                         .font(.system(size: 12.5))
                         .foregroundColor(.secondary)
                 }
@@ -564,50 +592,55 @@ struct SettingsView: View {
             let guide = appState.accessibilityPermissionGuide
             let subtitle: String = {
                 switch guide.stage {
-                case .initial:        return "长截图控速滚动"
-                case .awaitingEnable: return "打开开关即生效"
-                case .afterReset:     return "重开开关，未生效点重启"
+                case .initial:        return tr("长截图控速滚动", "Auto-paced scrolling capture")
+                case .awaitingEnable: return tr("打开开关即生效", "Takes effect once enabled")
+                case .afterReset:     return tr("重开开关，未生效点重启", "Re-enable switch, or restart")
                 }
             }()
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(rowTitle)
                         .font(.system(size: 13))
+                        .lineLimit(1)
                     Text(subtitle)
                         .font(.system(size: 11.5))
                         .foregroundColor(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.86)
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 if guide.stage == .afterReset {
-                    Button("系统设置") {
+                    Button(tr("系统设置", "System Settings")) {
                         PermissionService.openAccessibilitySettings()
                     }
                     .controlSize(.small)
-                    Button("重启生效") {
+                    Button(tr("重启生效", "Restart")) {
                         PermissionService.relaunchApp()
                     }
                     .controlSize(.small)
                     .buttonStyle(.borderedProminent)
                     .tint(theme.lightSurfacePrimaryColor)
                 } else {
-                    Button(guide.isResetting ? "清理中…" : "已开无效？") {
+                    Button(guide.isResetting ? tr("清理中…", "Resetting…") : tr("已开无效？", "Not working?")) {
                         appState.resetStaleAccessibilityPermissionFromGuide()
                     }
                     .buttonStyle(.plain)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(theme.lightSurfacePrimaryColor)
                     .disabled(guide.isResetting)
-                    .help("仅清除旧记录（不影响录屏权限）并重新开启")
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .help(tr("仅清除旧记录（不影响录屏权限）并重新开启", "Reset only this entry (Screen Recording unaffected)"))
 
                     if guide.stage == .awaitingEnable {
-                        Button("系统设置") {
+                        Button(tr("系统设置", "System Settings")) {
                             appState.requestAccessibilityPermissionFromGuide()
                         }
                         .controlSize(.small)
                         .buttonStyle(.borderedProminent)
                         .tint(theme.lightSurfacePrimaryColor)
                     } else {
-                        Button("前往开启") {
+                        Button(tr("前往开启", "Enable")) {
                             appState.requestAccessibilityPermissionFromGuide()
                         }
                         .controlSize(.small)
@@ -626,14 +659,14 @@ struct SettingsView: View {
         switch updateService.state {
         case .idle:
             HStack {
-                Text("软件版本")
+                Text(tr("软件版本", "Version"))
                     .font(.system(size: 13))
                 Spacer()
                 Text(updateService.currentVersionString)
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                     .padding(.trailing, 4)
-                Button("检查更新") {
+                Button(tr("检查更新", "Check Updates")) {
                     updateService.checkForUpdates(silent: false)
                 }
                 .controlSize(.small)
@@ -643,12 +676,12 @@ struct SettingsView: View {
 
         case .checking:
             HStack(spacing: 8) {
-                Text("软件版本")
+                Text(tr("软件版本", "Version"))
                     .font(.system(size: 13))
                 Spacer()
                 ProgressView()
                     .controlSize(.mini)
-                Text("正在检查更新…")
+                Text(tr("正在检查更新…", "Checking for updates…"))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
             }
@@ -657,19 +690,19 @@ struct SettingsView: View {
 
         case .upToDate:
             HStack {
-                Text("软件版本")
+                Text(tr("软件版本", "Version"))
                     .font(.system(size: 13))
                 Spacer()
                 HStack(spacing: 5) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 12))
                         .foregroundColor(.green)
-                    Text("已是最新 \(updateService.currentVersionString)")
+                    Text(tr("已是最新 \(updateService.currentVersionString)", "Up to date (\(updateService.currentVersionString))"))
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }
                 .padding(.trailing, 4)
-                Button("检查更新") {
+                Button(tr("检查更新", "Check Updates")) {
                     updateService.checkForUpdates(silent: false)
                 }
                 .controlSize(.small)
@@ -683,17 +716,19 @@ struct SettingsView: View {
                     Circle()
                         .fill(Color(nsColor: .systemRed))
                         .frame(width: 7, height: 7)
-                    Text("发现新版本 \(release.version.rawLabel)")
+                    Text(tr("发现新版本 \(release.version.rawLabel)", "Update \(release.version.rawLabel)"))
                         .font(.system(size: 13, weight: .semibold))
-                    Text("当前 \(updateService.currentVersionString)")
+                        .lineLimit(1)
+                    Text(tr("当前 \(updateService.currentVersionString)", "Current \(updateService.currentVersionString)"))
                         .font(.system(size: 11.5))
                         .foregroundColor(.secondary)
-                    Spacer()
-                    Button("下载页") {
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Button(tr("下载页", "Releases")) {
                         NSWorkspace.shared.open(release.releasePageURL)
                     }
                     .controlSize(.small)
-                    Button("立即更新") {
+                    Button(tr("立即更新", "Update")) {
                         updateService.startDownloadAndInstall(release)
                     }
                     .controlSize(.small)
@@ -719,13 +754,13 @@ struct SettingsView: View {
         case .downloading(let release, let progress, let downloaded, let total):
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
-                    Text("正在下载 \(release.version.rawLabel)… \(Int((progress * 100).rounded()))%")
+                    Text(tr("正在下载 \(release.version.rawLabel)… \(Int((progress * 100).rounded()))%", "Downloading \(release.version.rawLabel)… \(Int((progress * 100).rounded()))%"))
                         .font(.system(size: 12.5, weight: .medium))
                     Spacer()
                     Text(formatByteProgress(downloaded: downloaded, total: total))
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundColor(.secondary)
-                    Button("取消") {
+                    Button(tr("取消", "Cancel")) {
                         updateService.cancelDownload()
                     }
                     .controlSize(.small)
@@ -740,7 +775,7 @@ struct SettingsView: View {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.mini)
-                Text("正在安装 \(release.version.rawLabel) 并重启 CutPro…")
+                Text(tr("正在安装 \(release.version.rawLabel) 并重启 CutPro…", "Installing \(release.version.rawLabel) and relaunching…"))
                     .font(.system(size: 12.5, weight: .medium))
                 Spacer()
             }
@@ -760,12 +795,12 @@ struct SettingsView: View {
                     .help(message)
                 Spacer()
                 if let url = fallbackURL {
-                    Button("浏览器下载") {
+                    Button(tr("浏览器下载", "Browser")) {
                         NSWorkspace.shared.open(url)
                     }
                     .controlSize(.small)
                 }
-                Button("重试") {
+                Button(tr("重试", "Retry")) {
                     updateService.checkForUpdates(silent: false)
                 }
                 .controlSize(.small)
@@ -789,7 +824,7 @@ struct SettingsView: View {
                 Circle()
                     .fill(Color.secondary.opacity(0.45))
                     .frame(width: 7, height: 7)
-                Text("未配置密钥（截图 AI 按钮暂不可用）")
+                Text(tr("未配置密钥（截图 AI 按钮暂不可用）", "No API Key (AI tools disabled)"))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
                     .lineLimit(1)
@@ -799,7 +834,7 @@ struct SettingsView: View {
                 Circle()
                     .fill(Color.orange)
                     .frame(width: 7, height: 7)
-                Text("未检测，点右侧检测通过后开启 AI")
+                Text(tr("未检测，点右侧检测通过后开启 AI", "Unverified — click Verify to enable AI"))
                     .font(.system(size: 12))
                     .foregroundColor(.orange)
                     .lineLimit(1)
@@ -808,7 +843,7 @@ struct SettingsView: View {
             HStack(spacing: 6) {
                 ProgressView()
                     .controlSize(.mini)
-                Text("正在检测接口连接…")
+                Text(tr("正在检测接口连接…", "Testing connection…"))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
             }
@@ -817,7 +852,7 @@ struct SettingsView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 12.5))
                     .foregroundColor(.green)
-                Text("已连接可用")
+                Text(tr("已连接可用", "Connected"))
                     .font(.system(size: 12))
                     .foregroundColor(.secondary)
             }
@@ -838,21 +873,23 @@ struct SettingsView: View {
 
     private var verifyButtonTitle: String {
         switch appState.aiConnectionStatus {
-        case .checking: return "检测中…"
-        case .verified: return "重新检测"
-        case .failed:   return "重试检测"
-        default:        return "检测连接"
+        case .checking: return tr("检测中…", "Checking…")
+        case .verified: return tr("重新检测", "Re-verify")
+        case .failed:   return tr("重试检测", "Retry")
+        default:        return tr("检测连接", "Verify")
         }
     }
 
     private var apiKeyPlaceholder: String {
-        AIService.hasBundledLocalKey ? "已内置本机默认密钥，留空即可" : "填入 OpenAI 兼容 API Key"
+        AIService.hasBundledLocalKey
+            ? tr("已内置本机默认密钥，留空即可", "Built-in local key active (leave blank)")
+            : tr("填入 OpenAI 兼容 API Key", "Enter OpenAI-compatible API Key")
     }
 
     private func displayPath(_ raw: String) -> String {
         let home = NSHomeDirectory()
         if raw == home + "/Desktop" {
-            return "桌面"
+            return tr("桌面", "Desktop")
         }
         if raw.hasPrefix(home) {
             return "~" + raw.dropFirst(home.count)
@@ -879,7 +916,7 @@ private struct ShortcutRecorderRow: View {
         let status = appState.shortcutStatuses[action] ?? .active
         let displayLabel: String = {
             if isRecording {
-                return recorder.liveModifierPreview.isEmpty ? "按下组合键…" : recorder.liveModifierPreview
+                return recorder.liveModifierPreview.isEmpty ? tr("按下组合键…", "Press keys…") : recorder.liveModifierPreview
             }
             return combo.keycapDisplayString
         }()
@@ -928,7 +965,7 @@ private struct ShortcutRecorderRow: View {
             }
             .buttonStyle(.plain)
             .onHover { isHovered = $0 }
-            .help(isRecording ? "按下新快捷键，或按 Esc 取消" : "点击修改快捷键")
+            .help(isRecording ? tr("按下新快捷键，或按 Esc 取消", "Press a new shortcut, or Esc to cancel") : tr("点击修改快捷键", "Click to change shortcut"))
         }
         .padding(.horizontal, 16)
         .frame(height: 44)

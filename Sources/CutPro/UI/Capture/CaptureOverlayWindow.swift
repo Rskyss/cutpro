@@ -46,7 +46,7 @@ final class CaptureSessionManager {
         DispatchQueue.main.asyncAfter(deadline: .now() + 4.5) { [weak self] in
             guard let self, self.isStarting, self.captureAttemptID == currentAttempt else { return }
             self.isStarting = false
-            AppState.shared.showToast("系统抓屏响应超时，请再试一次")
+            AppState.shared.showToast(tr("系统抓屏响应超时，请再试一次", "Screen capture timed out — please try again"))
         }
 
         Task { @MainActor in
@@ -59,7 +59,7 @@ final class CaptureSessionManager {
                 let snapshots = try await ScreenCaptureService.captureAllDisplays()
                 guard self.captureAttemptID == currentAttempt else { return }
                 guard !snapshots.isEmpty else {
-                    AppState.shared.showToast("未检测到可捕获的显示器")
+                    AppState.shared.showToast(tr("未检测到可捕获的显示器", "No display available to capture"))
                     return
                 }
                 AppState.shared.markScreenPermissionVerified()
@@ -69,10 +69,10 @@ final class CaptureSessionManager {
                 AppState.shared.refreshPermissions()
                 if !AppState.shared.hasScreenPermission || PermissionService.isPermissionDeniedError(error) {
                     AppState.shared.markScreenPermissionDenied()
-                    AppState.shared.showToast("录屏权限尚未生效，请在设置页重启或点「已开无效？」")
+                    AppState.shared.showToast(tr("录屏权限尚未生效，请在设置页重启或点「已开无效？」", "Screen Recording not active — restart or click “Not working?” in Settings"))
                     SettingsWindowManager.shared.show()
                 } else {
-                    AppState.shared.showToast("屏幕捕获遇到系统波动，请再点一次重试")
+                    AppState.shared.showToast(tr("屏幕捕获遇到系统波动，请再点一次重试", "Capture interrupted — please try again"))
                 }
             }
         }

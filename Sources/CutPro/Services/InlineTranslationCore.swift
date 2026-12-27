@@ -360,7 +360,7 @@ struct InlineTranslationSelectionModel: Equatable {
     }
 
     var copyButtonTitle: String {
-        hasDraggedText ? "复制划选" : "复制译文"
+        hasDraggedText ? tr("复制划选", "Copy Selection") : tr("复制译文", "Copy Translation")
     }
 
     mutating func setDraggedText(_ text: String) {

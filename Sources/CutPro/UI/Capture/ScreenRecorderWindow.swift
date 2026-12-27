@@ -32,7 +32,7 @@ final class ScreenRecorderState: ObservableObject {
         self.localSelectionRect = localSelectionRect
         engine.onRuntimeError = { [weak self] msg in
             Task { @MainActor in
-                AppState.shared.showToast("录屏中断：\(msg)")
+                AppState.shared.showToast(tr("录屏中断：\(msg)", "Recording stopped: \(msg)"))
                 self?.cancelAndClose()
             }
         }
@@ -66,7 +66,7 @@ final class ScreenRecorderState: ObservableObject {
                 self.onBorderColorChanged?(NSColor(srgbRed: 0.94, green: 0.27, blue: 0.27, alpha: 0.95))
                 self.startTimer()
             } catch {
-                AppState.shared.showToast("无法启动录屏：\(error.localizedDescription)")
+                AppState.shared.showToast(tr("无法启动录屏：\(error.localizedDescription)", "Could not start recording: \(error.localizedDescription)"))
                 self.onCloseRequested?()
             }
         }
@@ -124,7 +124,7 @@ final class ScreenRecorderState: ObservableObject {
                     NSPasteboard.general.writeObjects([fileURL as NSURL])
                     self.phase = .finished(fileURL)
                     self.onBorderColorChanged?(NSColor.clear)
-                    AppState.shared.showToast("已保存 \(fileURL.lastPathComponent) 并复制文件")
+                    AppState.shared.showToast(tr("已保存 \(fileURL.lastPathComponent) 并复制文件", "Saved \(fileURL.lastPathComponent) & copied"))
                 } else {
                     self.onCloseRequested?()
                 }
@@ -214,7 +214,7 @@ final class ScreenRecorderManager {
             self?.closeAll()
         }
 
-        let barSize = CGSize(width: 390, height: 48)
+        let barSize = CGSize(width: 408, height: 48)
         let origin = preferredBarOrigin(for: barSize, around: appKitFrame, on: screen)
 
         let panel = ScreenRecorderPanel(
@@ -280,7 +280,7 @@ private struct ScreenRecorderControlBarView: View {
     var body: some View {
         let theme = appState.theme
 
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             switch state.phase {
             case .ready:
                 // 格式切换胶囊（MP4 / GIF）
@@ -292,6 +292,8 @@ private struct ScreenRecorderControlBarView: View {
                         } label: {
                             Text(fmt.rawValue)
                                 .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                                 .foregroundColor(selected ? theme.primaryForegroundColor : .white.opacity(0.76))
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
@@ -317,11 +319,13 @@ private struct ScreenRecorderControlBarView: View {
                         .cornerRadius(7)
                 }
                 .buttonStyle(.plain)
-                .help(state.showsCursor ? "已开启：录制鼠标指针" : "已关闭：隐藏鼠标指针")
+                .help(state.showsCursor ? tr("已开启：录制鼠标指针", "Cursor visible in recording") : tr("已关闭：隐藏鼠标指针", "Cursor hidden in recording"))
 
                 Text("\(Int(state.localSelectionRect.width))×\(Int(state.localSelectionRect.height))")
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundColor(.white.opacity(0.55))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
 
                 Spacer(minLength: 4)
 
@@ -332,8 +336,10 @@ private struct ScreenRecorderControlBarView: View {
                         Circle()
                             .fill(Color.white)
                             .frame(width: 7, height: 7)
-                        Text("开始录制")
+                        Text(tr("开始录制", "Record"))
                             .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     .foregroundColor(.white)
                     .padding(.horizontal, 12)
@@ -383,7 +389,7 @@ private struct ScreenRecorderControlBarView: View {
                         .cornerRadius(7)
                 }
                 .buttonStyle(.plain)
-                .help(isPaused ? "继续录制" : "暂停录制")
+                .help(isPaused ? tr("继续录制", "Resume recording") : tr("暂停录制", "Pause recording"))
 
                 // 停止并保存
                 Button {
@@ -393,8 +399,9 @@ private struct ScreenRecorderControlBarView: View {
                         RoundedRectangle(cornerRadius: 2)
                             .fill(theme.primaryForegroundColor)
                             .frame(width: 8, height: 8)
-                        Text("完成")
+                        Text(tr("完成", "Done"))
                             .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
                     }
                     .foregroundColor(theme.primaryForegroundColor)
                     .padding(.horizontal, 12)
@@ -404,7 +411,7 @@ private struct ScreenRecorderControlBarView: View {
                 }
                 .buttonStyle(.plain)
 
-                closeIconButton(tip: "放弃录制") {
+                closeIconButton(tip: tr("放弃录制", "Discard recording")) {
                     state.cancelAndClose()
                 }
 
@@ -412,7 +419,7 @@ private struct ScreenRecorderControlBarView: View {
                 ProgressView()
                     .controlSize(.small)
                     .tint(.white)
-                Text(state.format == .gif ? "正在生成 GIF 动图…" : "正在封装视频…")
+                Text(state.format == .gif ? tr("正在生成 GIF 动图…", "Creating GIF…") : tr("正在封装视频…", "Saving video…"))
                     .font(.system(size: 12.5, weight: .medium))
                     .foregroundColor(.white.opacity(0.86))
                 Spacer()
@@ -430,28 +437,34 @@ private struct ScreenRecorderControlBarView: View {
                     Text(fileSizeText(for: fileURL))
                         .font(.system(size: 10.5))
                         .foregroundColor(.white.opacity(0.56))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
                 Spacer(minLength: 6)
-                Button("显示") {
+                Button(tr("显示", "Show")) {
                     NSWorkspace.shared.activateFileViewerSelecting([fileURL])
                     onDismissFinished()
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundColor(.white.opacity(0.9))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)
                 .background(Color.white.opacity(0.11))
                 .cornerRadius(7)
 
-                Button("复制") {
+                Button(tr("复制", "Copy")) {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.writeObjects([fileURL as NSURL])
-                    AppState.shared.showToast("已复制文件，可直接 ⌘V 粘贴发送")
+                    AppState.shared.showToast(tr("已复制文件，可直接 ⌘V 粘贴发送", "Copied file — press ⌘V to paste"))
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 11.5, weight: .semibold))
                 .foregroundColor(theme.primaryForegroundColor)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)
                 .background(theme.primaryColor)
@@ -463,7 +476,7 @@ private struct ScreenRecorderControlBarView: View {
             }
         }
         .padding(.horizontal, 12)
-        .frame(width: 390, height: 48)
+        .frame(width: 408, height: 48)
         .background(DesignTokens.glassDarkBackground)
         .overlay(
             RoundedRectangle(cornerRadius: 12)
@@ -473,7 +486,7 @@ private struct ScreenRecorderControlBarView: View {
         .shadow(color: .black.opacity(0.45), radius: 16, y: 5)
     }
 
-    private func closeIconButton(tip: String = "关闭 ESC", action: @escaping () -> Void) -> some View {
+    private func closeIconButton(tip: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: "xmark")
                 .font(.system(size: 11, weight: .semibold))
@@ -483,14 +496,14 @@ private struct ScreenRecorderControlBarView: View {
                 .cornerRadius(7)
         }
         .buttonStyle(.plain)
-        .help(tip)
+        .help(tip ?? tr("关闭 ESC", "Close ESC"))
     }
 
     private func fileSizeText(for url: URL) -> String {
         guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
               let bytes = attrs[.size] as? Int64 else {
-            return "已保存并复制"
+            return tr("已保存并复制", "Saved & copied")
         }
-        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + " · 已复制到剪贴板"
+        return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + " · " + tr("已复制到剪贴板", "Copied to clipboard")
     }
 }

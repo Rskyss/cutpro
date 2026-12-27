@@ -1,0 +1,22 @@
+{
+  "name": "CutPro — Free Mac Screenshot & Recording",
+  "short_name": "CutPro",
+  "description": "Free, open-source native macOS screenshot, scrolling capture (up to 64,000 px), MP4/GIF recording, offline OCR, and AI translation utility in 4.0 MB.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#544bf2",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

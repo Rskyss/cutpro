@@ -192,7 +192,7 @@ final class LongScreenshotState: ObservableObject {
     func togglePauseOrNotifyLimit() {
         if isAtHeightLimit {
             isPaused = true
-            AppState.shared.showToast("已达单张长图极限长度，请先完成保存")
+            AppState.shared.showToast(tr("已达单张长图极限长度，请先完成保存", "Max height reached — save or copy now"))
             return
         }
         isPaused.toggle()
@@ -258,7 +258,7 @@ final class LongScreenshotState: ObservableObject {
                 self.onAccessibilityGranted?()
             } catch {
                 if !self.isClosed, !self.isExporting, self.sessionGeneration == targetGen {
-                    AppState.shared.showToast("当前画面抓拍失败，请再试一次")
+                    AppState.shared.showToast(tr("当前画面抓拍失败，请再试一次", "Frame capture failed — please try again"))
                 }
             }
         }
@@ -1058,9 +1058,9 @@ final class LongScreenshotManager {
             let pb = NSPasteboard.general
             pb.clearContents()
             pb.setData(artifacts.pngData, forType: .png)
-            AppState.shared.addHistory(image: artifacts.nsImage, summaryText: "滚动长截图")
+            AppState.shared.addHistory(image: artifacts.nsImage, summaryText: tr("滚动长截图", "Scrolling Capture"))
             self.stopAndClose()
-            AppState.shared.showToast("高清长截图已复制到剪贴板")
+            AppState.shared.showToast(tr("高清长截图已复制到剪贴板", "Scrolling screenshot copied"))
         }
     }
 
@@ -1073,7 +1073,7 @@ final class LongScreenshotManager {
                 return
             }
             guard self.state === session, !session.isClosed else { return }
-            AppState.shared.addHistory(image: artifacts.nsImage, summaryText: "滚动长截图")
+            AppState.shared.addHistory(image: artifacts.nsImage, summaryText: tr("滚动长截图", "Scrolling Capture"))
             self.stopAndClose()
             PinWindowManager.shared.pinImage(artifacts.nsImage)
         }
@@ -1103,9 +1103,9 @@ final class LongScreenshotManager {
             if panel.runModal() == .OK, let url = panel.url {
                 guard self.state === session, !session.isClosed else { return }
                 try? artifacts.pngData.write(to: url)
-                AppState.shared.addHistory(image: artifacts.nsImage, summaryText: "滚动长截图")
+                AppState.shared.addHistory(image: artifacts.nsImage, summaryText: tr("滚动长截图", "Scrolling Capture"))
                 self.stopAndClose()
-                AppState.shared.showToast("高清长截图已保存：\(url.lastPathComponent)")
+                AppState.shared.showToast(tr("高清长截图已保存：\(url.lastPathComponent)", "Saved: \(url.lastPathComponent)"))
             } else if self.state === session, !session.isClosed, !session.isAtHeightLimit {
                 session.isPaused = wasPausedBeforeSave
             }
@@ -1146,7 +1146,7 @@ private struct LongScreenshotPreviewView: View {
                 Circle()
                     .fill((state.isDisconnectedWarning || state.isAtHeightLimit || state.isPaused) ? Color.orange : theme.primaryColor)
                     .frame(width: 7, height: 7)
-                Text("滚动长截图")
+                Text(tr("滚动长截图", "Scrolling Capture"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(.white)
                 Spacer()
@@ -1179,7 +1179,7 @@ private struct LongScreenshotPreviewView: View {
                         } else {
                             VStack(spacing: 8) {
                                 ProgressView().controlSize(.small).tint(.white)
-                                Text("正在准备拼接…")
+                                Text(tr("正在准备拼接…", "Preparing stitch…"))
                                     .font(.system(size: 12))
                                     .foregroundColor(.white.opacity(0.60))
                             }
@@ -1206,21 +1206,21 @@ private struct LongScreenshotPreviewView: View {
             HStack(spacing: 5) {
                 barBtn(
                     icon: state.isPaused ? "play" : "pause",
-                    tip: state.isAtHeightLimit ? "已达单张长图极限" : (state.isPaused ? "继续拼接" : "暂停拼接"),
+                    tip: state.isAtHeightLimit ? tr("已达单张长图极限", "Max height reached") : (state.isPaused ? tr("继续拼接", "Resume") : tr("暂停拼接", "Pause")),
                     disabled: state.isExporting
                 ) {
                     state.togglePauseOrNotifyLimit()
                 }
                 barBtn(
                     icon: "arrow.uturn.backward",
-                    tip: "撤销上一段",
+                    tip: tr("撤销上一段", "Undo last segment"),
                     disabled: state.isExporting || state.segmentCount <= 1
                 ) {
                     state.undoLast()
                 }
                 barBtn(
                     icon: "arrow.clockwise",
-                    tip: "重新开始",
+                    tip: tr("重新开始", "Restart"),
                     disabled: state.isExporting
                 ) {
                     state.restartCapture()
@@ -1228,9 +1228,9 @@ private struct LongScreenshotPreviewView: View {
 
                 Spacer()
 
-                barBtn(icon: "pin", tip: "贴到桌面", disabled: state.isExporting || state.isRecoveringContinue, action: onPin)
-                barBtn(icon: "square.and.arrow.down", tip: "保存 PNG", disabled: state.isExporting || state.isRecoveringContinue, action: onSave)
-                barBtn(icon: "xmark", tip: "取消 ESC", disabled: state.isExporting, action: onCancel)
+                barBtn(icon: "pin", tip: tr("贴到桌面", "Pin to screen"), disabled: state.isExporting || state.isRecoveringContinue, action: onPin)
+                barBtn(icon: "square.and.arrow.down", tip: tr("保存 PNG", "Save PNG"), disabled: state.isExporting || state.isRecoveringContinue, action: onSave)
+                barBtn(icon: "xmark", tip: tr("取消 ESC", "Cancel ESC"), disabled: state.isExporting, action: onCancel)
 
                 Button(action: onCopy) {
                     Image(systemName: "checkmark")
@@ -1242,7 +1242,7 @@ private struct LongScreenshotPreviewView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(state.isExporting || state.isRecoveringContinue)
-                .help("完成并复制长图")
+                .help(tr("完成并复制长图", "Finish & copy"))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 9)
@@ -1262,7 +1262,7 @@ private struct LongScreenshotPreviewView: View {
         if state.isExporting {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini).tint(.white)
-                Text("正在合成无损高清长图…")
+                Text(tr("正在合成无损高清长图…", "Rendering lossless image…"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.white.opacity(0.88))
                 Spacer()
@@ -1275,9 +1275,11 @@ private struct LongScreenshotPreviewView: View {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 11))
                     .foregroundColor(.orange)
-                Text("已达单张长图极限，请先完成保存")
+                Text(tr("已达单张长图极限，请先完成保存", "Max height reached — save or copy"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.orange)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.86)
                 Spacer()
             }
             .padding(.horizontal, 12)
@@ -1288,9 +1290,11 @@ private struct LongScreenshotPreviewView: View {
                 Image(systemName: "rectangle.on.rectangle.slash")
                     .font(.system(size: 11))
                     .foregroundColor(.orange)
-                Text("预览窗挡住了截图区域，请把它拖开")
+                Text(tr("预览窗挡住了截图区域，请把它拖开", "Preview overlaps capture area — drag aside"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.orange)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.84)
                 Spacer()
             }
             .padding(.horizontal, 12)
@@ -1302,23 +1306,25 @@ private struct LongScreenshotPreviewView: View {
                     Image(systemName: "exclamationmark.circle.fill")
                         .font(.system(size: 11))
                         .foregroundColor(.orange)
-                    Text("画面变化较大，暂未自动接上")
+                    Text(tr("画面变化较大，暂未自动接上", "Page changed too much to auto-stitch"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.orange)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.86)
                     Spacer(minLength: 0)
                 }
                 HStack(spacing: 6) {
-                    Text("关弹窗或回滚可恢复")
+                    Text(tr("关弹窗或回滚可恢复", "Close popup or scroll back"))
                         .font(.system(size: 9.5))
                         .foregroundColor(.white.opacity(0.56))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                     Spacer(minLength: 2)
                     if state.segmentCount > 1 {
                         Button {
                             state.undoLast()
                         } label: {
-                            Text("撤回上一段")
+                            Text(tr("撤回上一段", "Undo"))
                                 .font(.system(size: 10, weight: .medium))
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
@@ -1334,7 +1340,7 @@ private struct LongScreenshotPreviewView: View {
                     Button {
                         state.continueFromCurrentFrame()
                     } label: {
-                        Text(state.isRecoveringContinue ? "续接中…" : "从这里继续")
+                        Text(state.isRecoveringContinue ? tr("续接中…", "Joining…") : tr("从这里继续", "Continue"))
                             .font(.system(size: 10, weight: .semibold))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
@@ -1356,7 +1362,7 @@ private struct LongScreenshotPreviewView: View {
                 Image(systemName: "pause.circle")
                     .font(.system(size: 11))
                     .foregroundColor(.orange)
-                Text("已暂停拼接")
+                Text(tr("已暂停拼接", "Stitching paused"))
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.75))
                 Spacer()
@@ -1369,9 +1375,11 @@ private struct LongScreenshotPreviewView: View {
                 Image(systemName: "info.circle")
                     .font(.system(size: 11))
                     .foregroundColor(.orange.opacity(0.92))
-                Text("即将达到长图上限，建议适时完成")
+                Text(tr("即将达到长图上限，建议适时完成", "Approaching max height — finish soon"))
                     .font(.system(size: 11))
                     .foregroundColor(.orange.opacity(0.92))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.84)
                 Spacer()
             }
             .padding(.horizontal, 12)
@@ -1386,10 +1394,10 @@ private struct LongScreenshotPreviewView: View {
                     .foregroundColor(.orange)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("框里推不动：可能已在底部，或这里无法自动滚动")
+                    Text(tr("框里推不动：可能已在底部，或这里无法自动滚动", "Cannot auto-scroll (at end or unsupported)"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.orange)
-                    Text("可直接在框里慢慢滚动页面")
+                    Text(tr("可直接在框里慢慢滚动页面", "Scroll slowly inside the frame instead"))
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.62))
                 }
@@ -1401,7 +1409,7 @@ private struct LongScreenshotPreviewView: View {
         } else if state.isCatchingUp {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini).tint(.white)
-                Text("正在截图…")
+                Text(tr("正在截图…", "Capturing…"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundColor(.white.opacity(0.88))
                 Spacer()
@@ -1416,10 +1424,10 @@ private struct LongScreenshotPreviewView: View {
                     .foregroundColor(.orange)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("已到底，框下面还有内容没截进来")
+                    Text(tr("已到底，框下面还有内容没截进来", "At end — more content lies below frame"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.orange)
-                    Text("重新框选到底部即可截全")
+                    Text(tr("重新框选到底部即可截全", "Re-select further down to include all"))
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.62))
                 }
@@ -1433,9 +1441,11 @@ private struct LongScreenshotPreviewView: View {
                 Image(systemName: "checkmark.circle")
                     .font(.system(size: 11))
                     .foregroundColor(theme.softTextColor)
-                Text("已到底部，可点 ✓ 完成")
+                Text(tr("已到底部，可点 ✓ 完成", "Reached bottom — click ✓ to finish"))
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.75))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.86)
                 Spacer()
             }
             .padding(.horizontal, 12)
@@ -1446,9 +1456,11 @@ private struct LongScreenshotPreviewView: View {
                 Image(systemName: state.showStartHint ? "hand.point.down.fill" : "arrow.down.circle")
                     .font(.system(size: 11))
                     .foregroundColor(state.showStartHint ? theme.primaryForegroundColor : theme.softTextColor)
-                Text(state.takeoverActive ? "在这里或框里往下滚，自动截取长图" : "在这里向下滚动，自动截取长图")
+                Text(state.takeoverActive ? tr("在这里或框里往下滚，自动截取长图", "Scroll here or in frame to stitch") : tr("在这里向下滚动，自动截取长图", "Scroll down here to auto-stitch"))
                     .font(.system(size: 11, weight: state.showStartHint ? .semibold : .regular))
                     .foregroundColor(state.showStartHint ? theme.primaryForegroundColor : .white.opacity(0.68))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.86)
                 Spacer()
             }
             .padding(.horizontal, 12)
@@ -1475,17 +1487,21 @@ private struct LongScreenshotPreviewView: View {
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.white.opacity(0.92))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.84)
                     Text(copy.subtitle)
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.56))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                 }
                 Spacer(minLength: 4)
                 Button {
                     state.requestAccessibility()
                 } label: {
-                    Text("去开启")
+                    Text(tr("去开启", "Enable"))
                         .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .foregroundColor(theme.primaryForegroundColor)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
@@ -1516,23 +1532,28 @@ private struct LongScreenshotPreviewView: View {
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.50))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                     Spacer(minLength: 4)
                     Button {
                         state.resetStaleAccessibility()
                     } label: {
-                        Text(guide.isResetting ? "清理中…" : "已开无效？")
+                        Text(guide.isResetting ? tr("清理中…", "Resetting…") : tr("已开无效？", "Not working?"))
                             .font(.system(size: 10.5, weight: .medium))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                             .foregroundColor(theme.softTextColor)
                     }
                     .buttonStyle(.plain)
                     .disabled(guide.isResetting)
-                    .help("仅清理\(PermissionService.accessibilityShortName())旧记录（不影响录屏权限）并重新开启")
+                    .help(tr("仅清理\(PermissionService.accessibilityShortName())旧记录（不影响录屏权限）并重新开启", "Reset only \(PermissionService.accessibilityShortName()) entry (Screen Recording unaffected)"))
 
                     Button {
                         state.requestAccessibility()
                     } label: {
-                        Text("系统设置")
+                        Text(tr("系统设置", "Settings"))
                             .font(.system(size: 10.5, weight: .medium))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                             .foregroundColor(.white.opacity(0.90))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3.5)
@@ -1564,12 +1585,15 @@ private struct LongScreenshotPreviewView: View {
                         .font(.system(size: 10))
                         .foregroundColor(.white.opacity(0.50))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.82)
                     Spacer(minLength: 4)
                     Button {
                         PermissionService.openAccessibilitySettings()
                     } label: {
-                        Text("系统设置")
+                        Text(tr("系统设置", "Settings"))
                             .font(.system(size: 10.5, weight: .medium))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                             .foregroundColor(.white.opacity(0.88))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3.5)
@@ -1581,8 +1605,10 @@ private struct LongScreenshotPreviewView: View {
                     Button {
                         PermissionService.relaunchApp()
                     } label: {
-                        Text("重启生效")
+                        Text(tr("重启生效", "Restart"))
                             .font(.system(size: 10.5, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                             .foregroundColor(theme.primaryForegroundColor)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3.5)

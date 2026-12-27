@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="only light">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-en="CutPro · Free screenshots and screen recording for Mac">CutPro · 免费开源的 Mac 截图、长截图与录屏工具</title>
+  <meta name="description" content="CutPro 是一款约 3.9 MB 的 macOS 原生截图工具。滚动截长图、标注、离线文字识别、区域录屏和 GIF，均可免费使用。" data-en-content="Take scrolling screenshots, annotate images, copy text offline and record videos or GIFs with CutPro, a free, open-source Mac app.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="./assets/cutpro.png">
+  <link rel="stylesheet" href="./site.css">
+  <script src="./demo.js" defer></script>
+</head>
+<body id="top">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-apple" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M17.04 12.61c-.04-2.71 2.21-4.03 2.31-4.09-1.27-1.86-3.24-2.11-3.93-2.13-1.65-.18-3.25.99-4.08.99-.85 0-2.15-.97-3.54-.94-1.8.03-3.48 1.07-4.4 2.69-1.91 3.31-.49 8.18 1.34 10.86.92 1.32 1.98 2.77 3.37 2.72 1.36-.06 1.87-.86 3.51-.86 1.62 0 2.1.86 3.52.82 1.47-.02 2.39-1.32 3.28-2.65a10.8 10.8 0 0 0 1.5-3.06c-.03-.01-2.85-1.09-2.88-4.35zM14.77 4.63C15.51 3.7 16.02 2.44 15.88 1c-1.09.05-2.45.76-3.23 1.67-.7.8-1.32 2.13-1.16 3.45 1.23.1 2.49-.62 3.28-1.49z"/>
+    </symbol>
+    <symbol id="i-github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .65A11.68 11.68 0 0 0 8.31 23.4c.58.1.8-.25.8-.56v-2.2c-3.25.7-3.94-1.38-3.94-1.38-.53-1.35-1.3-1.7-1.3-1.7-1.06-.73.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.8 2.74 1.28 3.41.98.11-.76.41-1.28.74-1.58-2.6-.29-5.32-1.29-5.32-5.77 0-1.27.45-2.32 1.2-3.14-.12-.29-.52-1.48.11-3.09 0 0 .98-.31 3.22 1.2a11 11 0 0 1 5.85 0c2.23-1.51 3.21-1.2 3.21-1.2.64 1.61.24 2.8.12 3.09.75.82 1.2 1.87 1.2 3.14 0 4.49-2.74 5.47-5.34 5.76.42.36.79 1.07.79 2.17v3.23c0 .31.21.67.81.56A11.68 11.68 0 0 0 12 .65z"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 5.3a1.6 1.6 0 0 1 2.45-1.36l11 6.7a1.58 1.58 0 0 1 0 2.72l-11 6.7A1.6 1.6 0 0 1 6 18.7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="i-capture" viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m10-2 3 3M10 10l4 11 2-5 5-2z"/></symbol>
+    <symbol id="i-scroll" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M9 9l3-3 3 3m-6 6 3 3 3-3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21.5 11.5c0 4.9-4.2 8.5-9.5 8.5-1.5 0-3-.3-4.2-.8L3 21l1.4-4.5a8 8 0 0 1-2-5C2.4 6.7 6.7 3 12 3s9.5 3.7 9.5 8.5Z"/><path stroke-width="2.6" d="M8 11.6h.01m4 0h.01m4 0h.01"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="17" rx="2.5"/><path d="M3 9h18M3 14.7h18M9 9v11"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M3 11V9a4 4 0 0 1 4-4h13m-3.5-3.5L20 5l-3.5 3.5M21 13v2a4 4 0 0 1-4 4H4m3.5 3.5L4 19l3.5-3.5"/></symbol>
+    <symbol id="i-poster" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="m4 14 4-4 3 3 4-5 5 6M4 15h16M8 18.5h5"/><circle cx="9" cy="6.5" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 3.8 2 4.5v15c3-.7 7-.5 10 1.4 3-1.9 7-2.1 10-1.4v-15C19 3.8 15 4 12 6Zm0 0v14"/></symbol>
+    <symbol id="i-translate" viewBox="0 0 24 24"><path d="M2 5h12M8 2v3m3.5 0C10 11 7 14 2 16m3-8c1 2.6 3.1 5 6 6.6M12 22l5-12 5 12m-8.3-4h6.6"/></symbol>
+    <symbol id="i-hint" viewBox="0 0 44 24"><path d="M42 4C35 15 20 20 3 11m10-3L3 11l6 9"/></symbol>
+    <symbol id="i-tap" viewBox="0 0 26 28"><path d="M4.5 10A6 6 0 1 1 16 7" fill="none" stroke="currentColor"/><path d="M8 16V7a2 2 0 0 1 4 0v6-2a2 2 0 0 1 4 0v2.5-1a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0V18c0 4.5-2.5 8-7.8 8H14c-3 0-5.4-1.3-7.2-3.8L2 16a2.2 2.2 0 0 1 3.2-3Z" fill="white"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="m15 3 6 6m-5.3-5.3L9.8 8.8 5 9.5l9.5 9.5.7-4.8 5.1-5.9M10 14l-7 7"/></symbol>
+    <symbol id="i-ocr" viewBox="0 0 24 24"><path d="M3 8V5q0-2 2-2h3m8 0h3q2 0 2 2v3m0 8v3q0 2-2 2h-3m-8 0H5q-2 0-2-2v-3M7 8h10M7 12h10M7 16h6"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-4v12l-6-4"/></symbol>
+    <symbol id="i-ai" viewBox="0 0 24 24"><path d="M9.8 4.5C10.9 11 12 12 18 13.1c-6 1-7.1 2.2-8.2 8.5-1.2-6.3-2.1-7.5-8.3-8.5 6.2-1 7.1-2.1 8.3-8.6zM18.8 1v6.4M15.6 4.2H22"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 32 38"><path fill="#11121a" stroke="white" stroke-width="2.2" d="M3 2 28 21H17.2l5.1 11.6-6.4 2.8-5-11.7L3 31z"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16Q3 16 3 14V5q0-2 2-2h9q2 0 2 2"/></symbol>
+    <symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" stroke-width="2.5"/></symbol>
+    <symbol id="i-move" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M7 12H4v9h16v-9h-3"/></symbol>
+    <symbol id="i-play-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M9.5 7.3 17 12l-7.5 4.7z"/></symbol>
+    <symbol id="i-local" viewBox="0 0 24 24"><path d="M12 2 3.7 5.4v6.1c0 5 4.1 8.7 8.3 10.5 4.2-1.8 8.3-5.5 8.3-10.5V5.4Z"/><path d="m8.5 12 2.4 2.5 4.8-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12c5-10 15-10 20 0-5 10-15 10-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  </svg>
+  <header>
+    <div class="reading-line" aria-hidden="true"></div>
+    <div class="nav">
+      <a class="brand" href="#top"><img src="./assets/cutpro.png" width="37" height="37" alt="">CutPro</a>
+      <nav aria-label="主导航" id="links" data-en-label="Main navigation">
+        <div class="nav-group">
+          <button id="features" aria-expanded="false" aria-controls="feature-list" data-en="Features">功能<svg><use href="#i-down"/></svg></button>
+          <div id="feature-list" hidden>
+            <a href="#demo" data-en="Annotations"><svg><use href="#i-capture"/></svg>截图标注</a>
+            <a href="#scroll" data-en="Scrolling capture"><svg><use href="#i-scroll"/></svg>滚动长截图</a>
+            <a href="#video" data-en="Video and GIFs"><svg><use href="#i-video"/></svg>录屏与 GIF</a>
+            <a href="#ocr" data-en="Offline OCR"><svg><use href="#i-ocr"/></svg>离线提字</a>
+            <a href="#ai" data-en="Translate and ask AI"><svg><use href="#i-ai"/></svg>翻译与问 AI</a>
+            <a href="#pin" aria-haspopup="dialog" data-en="Pin to desktop"><svg><use href="#i-pin"/></svg>桌面贴图</a>
+          </div>
+        </div>
+        <a class="github" href="https://github.com/Rskyss/cutpro" target="_blank" rel="noopener">GitHub <svg><use href="#i-github"/></svg></a>
+      </nav>
+      <div class="locale" role="group" aria-label="页面语言" data-en-label="Site language" translate="no">
+        <button type="button" lang="zh-CN" data-lang="zh" aria-pressed="true">中文</button>
+        <button type="button" lang="en" data-lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
+      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.2.6/CutPro-v0.2.6-macOS.dmg" data-en="Download">免费下载</a>
+      <button class="hamburger" aria-controls="links" aria-expanded="false" aria-label="导航菜单" data-en-label="Navigation menu"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div>
+    <div class="tour-control" role="group" aria-label="功能演示" hidden data-en-label="Product tour">
+      <button id="tour-pause" aria-label="暂停自动演示" data-en-label="Pause tour"><svg><use href="#i-pause"/></svg></button>
+      <span aria-live="polite"></span>
+      <button id="tour-next" data-en="Next">下一项</button>
+      <button id="tour-close" aria-label="结束演示" data-en-label="End tour"><svg><use href="#i-close"/></svg></button>
+      <div></div>
+    </div>
+  </header>
+  <main>
+    <section class="hero" id="demo" aria-labelledby="hero-heading">
+      <div class="intro">
+        <h1 id="hero-heading" data-en="Screenshot. Record. ">截图录屏，<b data-en="">还能</b><span data-en="Ask AI.">问 AI</span><i data-en="">。</i></h1>
+        <p data-en="Take scrolling screenshots, record video, make GIFs, extract text and translate images. ">截长图、录视频、做 GIF、识文字、译图片，<span data-en="All in one app.">一个就够。</span></p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.2.6/CutPro-v0.2.6-macOS.dmg" data-en="Download for Mac"><svg><use href="#i-apple"/></svg>免费下载 Mac 版</a>
+          <button class="btn secondary" id="tour" data-en="Watch demo"><svg><use href="#i-play-ring"/></svg>观看演示</button>
+        </div>
+        <div class="facts" data-en="Just 3.9 MB">仅 3.9 MB<span data-en="Free and open source">免费开源</span><span>macOS 14+</span><span class="ai-setup" data-en="AI requires your own API key">AI 需自备 API 密钥</span></div>
+      </div>
+      <div class="shore" role="img" aria-label="截图标注演示。俯拍海浪涌上沙滩，冲浪者趴在橙色冲浪板上交替划水。鼠标框选冲浪者，画出箭头。往下滚动，截图会落到下一屏的聊天记录里。" data-en-label="A cursor captures a surfer on an orange board and draws an arrow. Scroll down to see the screenshot appear in a chat.">
+        <div class="shore-art" aria-hidden="true">
+          <img class="coastline" src="./assets/tide.webp" width="1942" height="809" fetchpriority="high" alt="">
+          <video class="wall" width="1942" height="809" preload="none" muted loop playsinline disablepictureinpicture src="./assets/tide.mp4"></video>
+          <div class="hero-shot">
+            <canvas class="ink" width="1360" height="680"></canvas>
+            <div class="crop-outline"><i></i><i></i><i></i><i></i></div>
+            <svg class="pen-cursor" viewBox="0 0 32 38"><path fill="currentColor" stroke="white" stroke-width="2.35" d="M3 2 28 21H17.2l5.1 11.6-6.4 2.8-5-11.7L3 31z"/></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <canvas class="carry" aria-hidden="true" hidden></canvas>
+    <div class="capture-track">
+    <div class="capture-panels">
+    <section id="scroll" class="feature" aria-labelledby="long-title">
+      <div class="chapter wrap">
+        <div class="copy">
+          <div class="eyebrow" data-en="Scrolling capture"><svg><use href="#i-scroll"/></svg>滚动长截图</div>
+          <h2 id="long-title">再长的对话，<br>一张截完。</h2>
+          <p id="long-note">框住聊天窗口，向下滚动。CutPro 会把消息和图片自动拼成一张长图。</p>
+          <div class="segments" aria-label="长截图示例" role="group" id="long-types" data-en-label="Scrolling capture examples">
+            <button aria-pressed="true" aria-controls="long-demo" data-en="Chat"><svg aria-hidden="true"><use href="#i-chat"/></svg>聊天记录</button>
+            <button aria-pressed="false" aria-controls="long-demo" data-en="Table"><svg aria-hidden="true"><use href="#i-table"/></svg>长表格</button>
+          </div>
+          <div class="metric" data-en="Maximum image height"><strong>64,000 <span>px</span></strong>单张长图最大高度</div>
+        </div>
+        <div class="stitch stage" id="long-demo">
+          <div class="pair">
+            <div class="strip" tabindex="0" role="slider" aria-label="拖动预览查看长图" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-en-label="Drag to scroll through the capture"><div class="mini"></div><div class="seen"></div></div>
+            <div class="reader window">
+              <div class="mac"><i></i><b>小满</b><span>•••</span></div>
+              <div class="viewport">
+                <article class="chat" aria-label="和小满讨论冲浪节海报的聊天记录" data-en-label="Chat with Mia about the surf festival poster">
+                  <div class="messages">
+                    <time datetime="10:24" data-en="10:24 AM">上午 10:24</time>
+                    <div class="message"><p data-en="Which photo for Surf Fest?">冲浪节的海报用哪张图呀？</p></div>
+                    <div class="message mine">
+                      <div class="chat-photo"><canvas aria-label="白色箭头指向海面上的橙色冲浪板" data-en-label="A white arrow points to an orange surfboard."></canvas></div>
+                    </div>
+                    <div class="message mine"><p data-en="This one! Love the orange.">这张！橙色的板子很抢眼</p></div>
+                    <div class="message"><p data-en="Great, room on the left for the title.">好，左边刚好可以放标题</p></div>
+                    <div class="message mine"><p data-en="Let’s call it Swell 🌊">大字就写「逐浪」吧 🌊</p></div>
+                    <time datetime="10:31" data-en="10:31 AM">上午 10:31</time>
+                    <div class="message"><p data-en="Still August 16?">日期还是 8 月 16 号吗？</p></div>
+                    <div class="message mine"><p data-en="Yep, 3 PM at East Bay Beach.">对，下午三点，东湾沙滩</p></div>
+                    <div class="message mine"><p data-en="Put the time and place together in large type.">时间和地点放一起，字大一点</p></div>
+                    <div class="message"><p data-en="Got it. I’ll send a draft.">明白，我排一版给你看</p></div>
+                    <time datetime="10:48" data-en="10:48 AM">上午 10:48</time>
+                    <div class="message">
+                      <div class="chat-art" role="img" aria-label="逐浪冲浪节海报，8 月 16 日下午三点，东湾沙滩" data-en-label="Swell Surf Fest poster, August 16 at 3 PM, East Bay Beach">
+                        <canvas aria-hidden="true"></canvas>
+                        <b data-en="Swell">逐浪</b><span>SURF FEST</span>
+                        <div><strong>08.16</strong><span data-en="3 PM · East Bay Beach">15:00　东湾沙滩</span></div>
+                      </div>
+                    </div>
+                    <div class="message mine"><p data-en="Perfect! Can I get the print file?">就这版！发我一份印刷稿吧</p></div>
+                    <div class="message">
+                      <div class="chat-file">
+                        <span data-en="Swell poster.pdf">逐浪海报.pdf<small>6.2 MB</small></span><b aria-hidden="true">PDF</b>
+                      </div>
+                    </div>
+                    <div class="message mine"><p data-en="Got it, thanks! 🙌">收到啦，辛苦！🙌</p></div>
+                  </div>
+                </article>
+                <article class="ledger" hidden>
+                  <b>STUDIO / INVENTORY</b><h3 data-en="Equipment order">设备采购清单</h3>
+                  <table>
+                    <thead><tr><th data-en="Item">设备名称</th><th data-en="Qty">数量</th><th data-en="Total (¥)">金额（元）</th></tr></thead>
+                    <tbody>
+                      <tr><td data-en="Wireless mic">无线麦克风</td><td data-en="2">2 套</td><td>900</td></tr>
+                      <tr><td data-en="Fill light">补光灯</td><td data-en="2">2 台</td><td>480</td></tr>
+                      <tr><td data-en="Softbox">柔光箱</td><td data-en="2">2 套</td><td>340</td></tr>
+                      <tr><td data-en="Voice recorder">录音笔</td><td data-en="1">1 支</td><td>620</td></tr>
+                      <tr><td data-en="Headphones">监听耳机</td><td data-en="2">2 副</td><td>780</td></tr>
+                      <tr><td data-en="Desk stand">桌面支架</td><td data-en="3">3 个</td><td>240</td></tr>
+                      <tr><td data-en="Tripod">三脚架</td><td data-en="2">2 个</td><td>560</td></tr>
+                      <tr><td data-en="Phone clamp">手机夹</td><td data-en="3">3 个</td><td>135</td></tr>
+                      <tr><td data-en="Diffuser">柔光伞</td><td data-en="1">1 把</td><td>85</td></tr>
+                      <tr><td data-en="Gear case">收纳箱</td><td data-en="2">2 个</td><td>260</td></tr>
+                      <tr><td data-en="Backdrop">背景布</td><td data-en="2">2 块</td><td>380</td></tr>
+                      <tr><td data-en="Memory card">存储卡</td><td data-en="4">4 张</td><td>520</td></tr>
+                      <tr><td data-en="Card reader">读卡器</td><td data-en="2">2 个</td><td>130</td></tr>
+                      <tr><td data-en="Extension cord">延长线</td><td data-en="3">3 根</td><td>150</td></tr>
+                      <tr><td data-en="Adapter">转接头</td><td data-en="6">6 个</td><td>180</td></tr>
+                      <tr><td data-en="Windscreen">防风罩</td><td data-en="2">2 个</td><td>90</td></tr>
+                      <tr><td data-en="Reflector">反光板</td><td data-en="1">1 块</td><td>120</td></tr>
+                      <tr><td data-en="Charger">充电器</td><td data-en="2">2 个</td><td>320</td></tr>
+                      <tr><td data-en="Portable drive">移动硬盘</td><td data-en="2">2 块</td><td>1,380</td></tr>
+                      <tr><td data-en="Capture card">采集卡</td><td data-en="1">1 个</td><td>680</td></tr>
+                    </tbody>
+                  </table>
+                </article>
+                <button id="open-long" aria-label="打开长图预览" aria-haspopup="dialog" aria-controls="long-result" data-en-label="Preview the full screenshot"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="long-result" aria-labelledby="result-heading">
+      <div class="result-bar"><strong id="result-heading" data-en="Screenshot preview">长截图预览</strong><button id="fit-long" aria-pressed="false" data-en="Fit to view">查看全图</button><button id="close-long" aria-label="关闭长图" data-en-label="Close preview"><svg><use href="#i-close"/></svg></button></div>
+      <div class="long-paper" tabindex="0"><div class="long-body"></div></div>
+    </dialog>
+
+    <section id="video" class="feature" aria-labelledby="record-title">
+      <div class="chapter wrap reverse">
+        <div class="copy">
+          <div class="eyebrow" data-en="Screen recording"><svg><use href="#i-video"/></svg>区域录屏</div>
+          <h2 id="record-title"><span data-en="Draw a box. ">像截图一样，</span><br><span data-en="Start recording.">轻松录屏。</span></h2>
+          <p><span data-en="Drag to select part of your screen. ">拖动鼠标，框住想录的部分。</span><br><span data-en="Save it as an MP4 or a looping GIF.">录成 MP4 视频，或做成循环 GIF。</span></p>
+          <div class="segments" id="formats" aria-label="选择录屏格式" role="group" data-en-label="Recording format">
+            <button aria-pressed="true" aria-controls="record-demo" data-en="Video"><svg aria-hidden="true"><use href="#i-video"/></svg>录制视频</button>
+            <button aria-pressed="false" aria-controls="record-demo" data-en="GIF"><svg aria-hidden="true"><use href="#i-loop"/></svg>录制 GIF</button>
+          </div>
+        </div>
+        <div class="theater">
+          <div class="movie stage" id="record-demo">
+            <div class="movie-border" role="group" aria-label="Mac 桌面框选演示" data-en-label="Selecting a region on a Mac desktop">
+              <div class="desktop-content">
+                <div class="desktop-menu" aria-hidden="true">
+                  <svg><use href="#i-apple"/></svg><strong>QuickTime Player</strong>
+                  <span data-en="File">文件</span><span data-en="Edit">编辑</span><span data-en="View">显示</span><span data-en="Window">窗口</span><span data-en="Help">帮助</span>
+                  <div class="desktop-status">
+                    <img src="./assets/cutpro.png" alt="">
+                    <svg viewBox="0 0 24 24"><rect x="1" y="6" width="19" height="12" rx="3"/><rect x="4" y="9" width="11" height="6" rx=".8" fill="currentColor"/><path d="M23 10v4"/></svg>
+                    <svg viewBox="0 0 24 24" stroke-width="3"><path d="M2 8q10-9 20 0M6 12q6-6 12 0M10 16q2-2 4 0M12 19h0"/></svg>
+                    <svg viewBox="0 0 24 24" stroke-width="2.4"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
+                    <span data-en="Fri 2:28 PM">周五 14:28</span>
+                  </div>
+                </div>
+                <div class="desktop-files" aria-hidden="true">
+                  <div data-en="Projects"><i></i>项目</div>
+                </div>
+                <div class="desktop-app">
+                  <div class="movie-window window">
+                    <div class="mac"><i></i><b>CutPro.mov</b></div>
+                    <div class="clip-surface" role="img" aria-label="正在播放的 CutPro 图标动画" data-en-label="Animated CutPro icon">
+                      <div class="waves" aria-hidden="true"><i></i><i></i><i></i></div>
+                      <div class="signature" aria-hidden="true">
+                        <div class="mark"><img src="./assets/cutpro.png" alt=""></div>
+                        <strong>CutPro</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="desktop-dock" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                  <img src="./assets/cutpro.png" alt="">
+                </div>
+              </div>
+              <div class="outside" aria-hidden="true"></div>
+              <div class="capture-outline" aria-hidden="true"><i></i><i></i><i></i><i></i><output></output></div>
+              <div class="desk-input" aria-hidden="true"></div>
+              <div class="recorder" role="group" aria-label="CutPro 录屏工具栏演示" data-en-label="CutPro recording toolbar demo">
+                <div class="recorder-art" role="img" aria-label="MP4，准备录制"></div>
+                <span class="rec-size" aria-hidden="true" hidden></span>
+                <button id="rec-mp4" aria-label="选择 MP4 格式" data-en-label="Select MP4"></button>
+                <button id="rec-gif" aria-label="选择 GIF 格式" data-en-label="Select GIF"></button>
+                <button id="media-pointer" aria-label="演示中录制鼠标指针" aria-pressed="true" data-en-label="Include the pointer in the recording"></button>
+                <button id="rec-start" aria-label="演示开始录制" data-en-label="Start recording"></button>
+                <button id="rec-toggle" aria-label="暂停演示" hidden></button>
+                <button id="rec-done" aria-label="演示完成录制" hidden data-en-label="Finish recording"></button>
+                <button id="show-sample" aria-label="显示选区回放" hidden data-en-label="Replay the selected region"></button>
+              <button id="copy-sample" aria-label="了解复制录屏文件" hidden data-en-label="How to copy a recording"></button>
+              <button id="rec-close" aria-label="退出录制示例，回到准备状态" data-en-label="Reset the demo"></button>
+              </div>
+              <div class="film-pointer" aria-hidden="true">
+                <svg><use href="#i-mouse"/></svg>
+                <svg class="crosshair" viewBox="0 0 28 28"><path d="M2 14h24M14 2v24" stroke="white" stroke-width="4"/><path d="M2 14h24M14 2v24" stroke="#11121a" stroke-width="2"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </div>
+    </div>
+
+    <section id="ocr" class="feature" aria-labelledby="ocr-title">
+      <div class="chapter wrap">
+        <div class="copy">
+          <div class="eyebrow" data-en="Offline text recognition"><svg><use href="#i-ocr"/></svg>离线文字识别</div>
+          <h2 id="ocr-title"><span data-en="Copy text ">图片里的字，</span><br><span data-en="from images.">也能复制。</span></h2>
+          <p data-en="Select text in an image, edit it, remove line breaks and copy it anywhere.">框住一段文字，改字、合并换行，再复制到需要的地方。</p>
+          <div class="segments" id="ocr-modes" role="group" aria-label="提字示例" data-en-label="Text recognition examples">
+            <button aria-pressed="true" aria-controls="ocr-demo" data-en="Poster"><svg aria-hidden="true"><use href="#i-poster"/></svg>活动海报</button>
+            <button aria-pressed="false" aria-controls="ocr-demo" data-en="Book page"><svg aria-hidden="true"><use href="#i-book"/></svg>书页摘录</button>
+          </div>
+          <small class="local-note" data-en="Works offline, right on your Mac."><svg><use href="#i-local"/></svg>在 Mac 本机识别，断网也能用。</small>
+        </div>
+        <div class="ocr-stage stage" id="ocr-demo">
+          <button class="source-art" id="scan" aria-label="重新演示框选提字">
+            <span class="poster-art" aria-hidden="true">
+              <span class="record"><span>Side A</span></span>
+              <span class="event-series" data-en="LISTENING PARTY"><i></i>SUNSET SESSIONS</span>
+              <b data-en="Sunset Sessions">落日听歌会</b>
+            </span>
+            <span class="book-art" aria-hidden="true" hidden>
+              <span data-en="Chapter 3　Keeping Time">第三章　听见时间</span><i>047</i>
+            </span>
+            <span class="sample-area"><span class="source-lines">8 月 16 日 19:30
+西岸仓库 · 3 号厅</span><span class="scan-frame"><i></i><i></i><i></i><i></i></span><svg class="scan-cursor"><use href="#i-mouse"/></svg></span>
+            <span class="reopen" hidden data-en="Extract text"><svg><use href="#i-ocr"/></svg>提取文字</span>
+          </button>
+          <div class="extracted native-panel">
+            <div class="read-toolbar">
+              <span class="read-thumb" aria-hidden="true"></span>
+              <strong data-en="Extract text">提取文字</strong><span id="letter-count"></span>
+              <button id="join">合并换行</button>
+              <button id="copy-text" class="native-action" data-en="Copy all"><svg><use href="#i-copy"/></svg>复制全文</button>
+              <button class="dismiss" id="close-ocr" aria-label="关闭提字结果" data-en-label="Close extracted text"><svg><use href="#i-close"/></svg></button>
+            </div>
+            <textarea rows="3" spellcheck="false" aria-label="可编辑的提字示例" data-en-label="Edit the extracted text"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ai" class="feature" aria-labelledby="ai-title">
+      <div class="chapter wrap reverse">
+        <div class="copy">
+          <div class="eyebrow" data-en="Translation and AI"><svg><use href="#i-ai"/></svg>截图翻译 · 问 AI</div>
+          <h2 id="ai-title"><span data-en="Translate it. ">原地翻译，</span><br><span data-en="Ask about it.">圈起来问 AI。</span></h2>
+          <p id="ai-note">译文就在原文的位置。随时切回原文对照，也能直接选中译文复制。</p>
+          <div class="segments" id="ai-modes" role="group" aria-label="AI 示例" data-en-label="Translation and AI examples">
+            <button aria-pressed="true" aria-controls="ai-demo" data-en="Translate"><svg aria-hidden="true"><use href="#i-translate"/></svg>截图翻译</button>
+            <button aria-pressed="false" aria-controls="ai-demo" data-en="Ask AI"><svg aria-hidden="true"><use href="#i-ai"/></svg>圈选问 AI</button>
+          </div>
+          <small data-en="Requires your own API key. CutPro sends the selected text or image to your provider.">需自备 API 密钥。相关文字或截图会发送给你配置的服务商。</small>
+        </div>
+        <div class="ask stage" id="ai-demo">
+          <div class="gig">
+            <div class="gig-page">
+              <div class="gig-cover"><b></b><span></span></div>
+              <div class="gig-info">
+                <div class="gig-time"><svg><use href="#i-clock"/></svg><span></span></div>
+                <div class="gig-price"><span></span><b>¥180</b></div>
+                <div class="gig-price"><span></span><b>¥220</b></div>
+              </div>
+            </div>
+            <svg class="price-ring" viewBox="0 0 100 110" aria-hidden="true"><path d="M82 12C58 -3 11 9 6 48C-1 91 27 106 57 103C92 100 101 62 92 32C87 14 66 4 46 10" pathLength="1"/></svg>
+          </div>
+          <div class="translate-tools native-panel" role="group" aria-label="翻译操作" data-en-label="Translation tools">
+            <label><select id="language" aria-label="目标语言" data-en-label="Translate into">
+              <option value="auto" data-en="Auto">自动中英互译</option><option value="zh" selected data-en="Chinese">简体中文</option><option value="en" data-en="English">英文</option><option value="ja" data-en="Japanese">日文</option><option value="ko" data-en="Korean">韩文</option>
+            </select><svg><use href="#i-down"/></svg></label>
+            <button id="compare" aria-pressed="false"><svg><use href="#i-eye"/></svg><span>对比原文</span></button>
+            <button class="native-action" id="copy-translation" data-en="Copy text"><svg><use href="#i-copy"/></svg>复制译文</button>
+          </div>
+          <div class="answer native-panel" hidden>
+            <div class="read-toolbar">
+              <span class="read-thumb" aria-hidden="true"></span>
+              <strong data-en="Ask AI"><svg><use href="#i-ai"/></svg>问 AI</strong>
+              <span data-en="Sample chat">示例对话</span>
+              <button class="dismiss" id="close-ai" aria-label="返回截图翻译" data-en-label="Back to translation"><svg><use href="#i-close"/></svg></button>
+            </div>
+            <div class="exchange">
+              <b class="question"></b>
+              <p aria-live="polite" aria-atomic="true"></p>
+              <div class="follow"><button id="follow-up"></button><button id="copy-answer" data-en="Copy"><svg><use href="#i-copy"/></svg>复制</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="download" class="download">
+      <div class="app-fan" aria-label="回到功能演示" data-en-label="Explore the features">
+        <a href="#demo" aria-label="截图标注" data-en-label="Annotations"><svg><use href="#i-capture"/></svg></a>
+        <a href="#scroll" aria-label="长截图" data-en-label="Scrolling screenshot"><svg><use href="#i-scroll"/></svg></a>
+        <a href="#video" aria-label="录屏" data-en-label="Screen recording"><svg><use href="#i-video"/></svg></a>
+        <img src="./assets/cutpro.png" alt="CutPro" width="80" height="80">
+        <a href="#pin" aria-haspopup="dialog" aria-label="贴图" data-en-label="Pin a screenshot"><svg><use href="#i-pin"/></svg></a>
+        <a href="#ocr" aria-label="离线提字" data-en-label="Offline OCR"><svg><use href="#i-ocr"/></svg></a>
+        <a href="#ai" aria-label="翻译与问 AI" data-en-label="Translate and ask AI"><svg><use href="#i-ai"/></svg></a>
+      </div>
+      <h2 data-en="All in just ">这一切，只有 <span data-en="3.9 MB.">3.9 MB。</span></h2>
+      <p data-en="Free, open source and built for Mac. Screenshots, recordings and text recognition stay on your device.">Mac 原生应用，免费开源。截图、录屏和文字识别都在本机完成。</p>
+      <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.2.6/CutPro-v0.2.6-macOS.dmg" data-en="Download for Mac"><svg><use href="#i-apple"/></svg>免费下载 Mac 版</a>
+      <div class="facts">v0.2.6 <span>macOS 14+</span><span data-en="Apple silicon and Intel">Apple 芯片和 Intel</span></div>
+      <a class="windows" href="https://github.com/Rskyss/cutpro/releases/tag/v0.2.4" target="_blank" rel="noopener" data-en="Try the Windows preview">查看 Windows 预览版</a>
+    </section>
+
+    <section id="faq" class="wrap faq">
+      <h2 data-en="FAQ">常见问题</h2>
+      <div class="qa">
+        <details id="first-open"><summary data-en="Why can’t macOS verify CutPro when I first open it?">首次打开时，macOS 提示无法验证，怎么办？</summary>
+          <p><span data-en="Apple hasn’t notarized this build. Check that you downloaded it from the ">当前安装包尚未通过 Apple 公证。请先确认安装包来自 </span><a href="https://github.com/Rskyss/cutpro/releases/tag/v0.2.6" target="_blank" rel="noopener" data-en="official CutPro release page">CutPro 官方发布页</a><span data-en=" and moved CutPro into Applications. If you trust the source, follow the ">，并已拖入「应用程序」。确认来源可信后，按</span><a href="https://github.com/Rskyss/cutpro/blob/main/README_CN.md#安装与启动" data-en-href="https://github.com/Rskyss/cutpro/blob/main/README.md#install-no-coding-required" target="_blank" rel="noopener" data-en="installation instructions">项目安装说明</a><span data-en=". Stop if the source is unclear or the checksum doesn’t match.">操作。来源不明或文件校验不一致时，请勿继续安装。</span></p>
+        </details>
+        <details><summary data-en="I allowed screen recording. Why can’t I take screenshots?">已经允许录屏，还是截不了图？</summary><p data-en="Quit CutPro if it’s running from the disk image. Open it from Applications instead. If capture still fails, use the permission troubleshooter in CutPro settings to grant access again, then restart the app.">先退出安装镜像里的 CutPro，从「应用程序」重新启动。若仍未生效，在 CutPro 设置里点「已开无效？」，按照提示重新开启权限并重启应用。</p></details>
+        <details><summary data-en="Can I work offline? Does CutPro upload screenshots?">截图会上传吗？断网能用吗？</summary><p data-en="Screenshots, annotations, pinned images, scrolling captures, text recognition and screen recordings all work offline on your Mac. When you choose translation or Ask AI, CutPro sends the relevant text or image to your chosen provider.">截图、标注、贴图、长截图、文字识别和录屏都在 Mac 本地处理，离线可用。主动使用 AI 翻译或问图时，相关文字或截图会发送到你配置的服务商。</p></details>
+        <details><summary data-en="What’s free? Do I need an API key?">免费版有什么限制？需要 API 密钥吗？</summary><p><span data-en="CutPro is open source under the ">CutPro 按 </span><a href="https://github.com/Rskyss/cutpro/blob/main/LICENSE" target="_blank" rel="noopener" data-en="MIT license">MIT 协议</a><span data-en=". All local features are free and need no key. To use screenshot translation or Ask AI, add your own API key in Settings → AI Assistant and test the connection. Your provider may charge for usage.">开源，所有本地功能免费，无需密钥。可选的截图翻译和问 AI 需在「设置 → AI 助手」填入自己的 API 密钥并检测连接，费用取决于服务商。</span></p></details>
+        <details><summary data-en="Can this demo see my screen?">网页演示会读取我的屏幕吗？</summary><p data-en="No. The demos use sample screenshots, recordings, text and AI conversations. This page never asks for screen access or sends anything you type.">不会。这里的截图、录屏、提字和 AI 对话均使用示例内容。网页不会申请录屏权限，也不会发送你的输入。</p></details>
+        <details><summary data-en="Does screen recording include audio?">录屏能录声音吗？</summary><p data-en="This version records only the selected area, without system or microphone audio. Choose MP4 or GIF before recording. You can pause and resume at any time.">当前版本仅录制框选区域的画面，不录制系统音频和麦克风。录制前可选择 MP4 或 GIF，录制中支持暂停和继续。</p></details>
+        <details><summary data-en="How do I capture an entire chat in one screenshot?">怎样把一整段聊天截成一张图？</summary><p data-en="Press Control + Option + L, then click the chat window. With Accessibility access enabled, scroll down in the left preview. CutPro controls the speed and stitches the sections together. Scroll up to review or undo the last section. A single image can be up to 64,000 pixels tall.">按 Control + Option + L，单击选中整个聊天窗口。开启辅助功能后，在左侧预览窗里向下滚，CutPro 会控制滚动速度并逐段拼接。向上滚可回看，截多了能撤销上一段。单张图片最高 64,000 像素。</p></details>
+      </div>
+    </section>
+    <dialog id="pin" aria-labelledby="pin-title">
+      <div class="result-bar"><strong id="pin-title" data-en="Pin to desktop">桌面贴图</strong><button id="close-pin" aria-label="关闭贴图演示" autofocus data-en-label="Close the pinning demo"><svg><use href="#i-close"/></svg></button></div>
+        <div class="pin-sample">
+          <div class="desk stage">
+            <div class="desk-bg"></div>
+            <div class="sheet window">
+              <div class="mac"><i></i><b data-en="Purchase request">采购申请</b><span>•••</span></div>
+              <div class="fill">
+                <strong data-en="Order details">采购明细</strong>
+                <label data-en="Item">品名<input aria-label="采购品名" value="无线麦克风" maxlength="20" autocomplete="off" data-en-label="Item name" data-en-value="Wireless mic"></label>
+                <label data-en="Qty">数量<input aria-label="采购数量" value="2 套" maxlength="12" autocomplete="off" data-en-label="Quantity" data-en-value="2"></label>
+                <label data-en="Price">单价<input aria-label="采购单价" value="¥ 450.00" maxlength="12" autocomplete="off" data-en-label="Unit price"></label>
+              </div>
+            </div>
+            <div class="ticket" role="group" tabindex="0" aria-label="可拖动的报价单，方向键可微调" data-en-label="Drag the quote or use the arrow keys to move it">
+              <div data-en="Equipment quote"><svg><use href="#i-pin"/></svg>设备报价单 <span>Q-0718</span></div>
+              <div><b data-en="Wireless mic">无线麦克风</b><small data-en="2">2 套</small></div>
+              <div><span data-en="Price">单价<b>¥ 450.00</b></span><span data-en="Total">合计<b>¥ 900.00</b></span></div>
+            </div>
+            <div class="pin-tools">
+              <button id="less" aria-label="缩小贴图" data-en-label="Zoom out">−</button><output id="zoom">100%</output><button id="more" aria-label="放大贴图" data-en-label="Zoom in">+</button>
+              <button id="opacity" aria-pressed="false">半透明</button>
+              <button id="restore" aria-label="重置位置" data-en-label="Reset position"><svg><use href="#i-reset"/></svg></button>
+            </div>
+          </div>
+          <div class="caption" data-en="Drag the quote next to the form as you fill it in."><svg><use href="#i-move"/></svg>拖动报价单，边对照边填表</div>
+        </div>
+    </dialog>
+  </main>
+
+  <footer class="wrap">
+    <a class="brand" href="#top"><img src="./assets/cutpro.png" alt="" width="30" height="30">CutPro</a>
+    <a href="https://github.com/Rskyss/cutpro" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://github.com/Rskyss/cutpro/issues" target="_blank" rel="noopener" data-en="Report an issue">反馈问题</a>
+    <a href="https://github.com/Rskyss/cutpro/releases" target="_blank" rel="noopener" data-en="Releases">更新日志</a>
+  </footer>
+  <div class="toast" role="status" hidden></div>
+</body>
+</html>

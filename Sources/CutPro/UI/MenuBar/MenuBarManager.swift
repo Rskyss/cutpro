@@ -112,9 +112,9 @@ final class MenuBarManager: NSObject {
         let longKey = AppState.shared.longScreenshotShortcut.compactDisplayString
         let recKey = AppState.shared.screenRecordShortcut.compactDisplayString
         if let tag = UpdateService.shared.availableVersionTag {
-            return "CutPro（发现新版本 \(tag) · \(capKey) 截图）"
+            return tr("CutPro（发现新版本 \(tag) · \(capKey) 截图）", "CutPro (Update \(tag) available · \(capKey) Screenshot)")
         }
-        return "CutPro（\(capKey) 截图 · \(longKey) 长截图 · \(recKey) 录屏）"
+        return tr("CutPro（\(capKey) 截图 · \(longKey) 长截图 · \(recKey) 录屏）", "CutPro (\(capKey) Screenshot · \(longKey) Scroll · \(recKey) Record)")
     }
 
     @objc private func togglePopover(_ sender: AnyObject?) {

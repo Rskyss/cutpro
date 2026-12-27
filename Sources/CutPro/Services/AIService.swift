@@ -13,11 +13,11 @@ enum TranslationTargetLanguage: String, CaseIterable, Identifiable, Codable {
 
     var displayName: String {
         switch self {
-        case .auto: return "自动中英互译"
-        case .zh:   return "简体中文"
-        case .en:   return "英文"
-        case .ja:   return "日文"
-        case .ko:   return "韩文"
+        case .auto: return tr("自动中英互译", "Auto (ZH ↔ EN)")
+        case .zh:   return tr("简体中文", "Simplified Chinese")
+        case .en:   return tr("英文", "English")
+        case .ja:   return tr("日文", "Japanese")
+        case .ko:   return tr("韩文", "Korean")
         }
     }
 
@@ -67,13 +67,13 @@ enum AIServiceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingAPIKey:
-            return "请先在「CutPro 设置 → AI 助手」填写 API 密钥"
+            return tr("请先在「CutPro 设置 → AI 助手」填写 API 密钥", "Enter an API Key in CutPro Settings → AI Assistant")
         case .invalidEndpoint:
-            return "AI 接口地址格式无效，请检查设置"
+            return tr("AI 接口地址格式无效，请检查设置", "Invalid AI Base URL — please check Settings")
         case .invalidImage:
-            return "截图图像编码失败"
+            return tr("截图图像编码失败", "Failed to encode screenshot image")
         case .invalidResponse:
-            return "模型返回格式异常"
+            return tr("模型返回格式异常", "Unexpected response format from model")
         case .httpError(_, let msg):
             return msg
         }
@@ -145,31 +145,31 @@ enum AIService {
         return "\(config.completionsURL.absoluteString)|\(config.apiKey)|\(config.translateModel)|\(config.visionModel)"
     }
 
-    /// 将常见 API 报错转换为普通用户一眼能看懂的中文提示
+    /// 将常见 API 报错转换为普通用户一眼能看懂的提示
     static func friendlyErrorMessage(statusCode: Int, rawBody: String) -> String {
         let lower = rawBody.lowercased()
         switch statusCode {
         case 401:
-            return "API 密钥无效或已过期，请检查后重试"
+            return tr("API 密钥无效或已过期，请检查后重试", "Invalid or expired API Key — please check and retry")
         case 403:
-            return "当前密钥没有调用权限或额度不足"
+            return tr("当前密钥没有调用权限或额度不足", "API Key lacks permission or quota")
         case 404:
             if lower.contains("model") {
-                return "指定的模型名称不存在，请检查模型设置"
+                return tr("指定的模型名称不存在，请检查模型设置", "Model not found — please check model settings")
             }
-            return "接口地址有误，请检查接口地址格式"
+            return tr("接口地址有误，请检查接口地址格式", "Invalid Base URL — please check endpoint format")
         case 429:
-            return "请求过于频繁或账号余额不足"
+            return tr("请求过于频繁或账号余额不足", "Rate limit exceeded or insufficient balance")
         case 500...599:
-            return "AI 服务端暂时不可用，请稍后重试"
+            return tr("AI 服务端暂时不可用，请稍后重试", "AI service temporarily unavailable — try again later")
         default:
             if lower.contains("invalid_api_key") || lower.contains("incorrect api key") {
-                return "API 密钥无效，请检查后重试"
+                return tr("API 密钥无效，请检查后重试", "Invalid API Key — please check and retry")
             }
             if lower.contains("model") && (lower.contains("not found") || lower.contains("not exist")) {
-                return "模型名称不可用，请检查模型设置"
+                return tr("模型名称不可用，请检查模型设置", "Model unavailable — please check model settings")
             }
-            return "连接失败（状态码 \(statusCode)），请检查密钥与地址"
+            return tr("连接失败（状态码 \(statusCode)），请检查密钥与地址", "Connection failed (HTTP \(statusCode)) — check key and URL")
         }
     }
 
@@ -384,10 +384,14 @@ enum AIService {
             throw AIServiceError.invalidImage
         }
 
+        let systemContent = tr(
+            "你是集成在 Mac 截图效率工具 CutPro 中的视觉 AI 助手。请始终用清晰、简洁、结构化的简体中文回答用户关于截图的问题；如果截图上有用户手绘的箭头、红框或文字标注，请重点关注标注指向的位置。直接给出高价值结论，不要寒暄废话。",
+            "You are the visual AI assistant built into CutPro for macOS. Respond in clear, concise, well-structured English unless the user explicitly asks in another language. If the screenshot contains user-drawn arrows, boxes, or text callouts, focus on the highlighted areas. Deliver high-value answers directly without filler."
+        )
         var apiMessages: [[String: Any]] = [
             [
                 "role": "system",
-                "content": "你是集成在 Mac 截图效率工具 CutPro 中的视觉 AI 助手。请始终用清晰、简洁、结构化的简体中文回答用户关于截图的问题；如果截图上有用户手绘的箭头、红框或文字标注，请重点关注标注指向的位置。直接给出高价值结论，不要寒暄废话。"
+                "content": systemContent
             ]
         ]
 

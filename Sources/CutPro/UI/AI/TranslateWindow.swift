@@ -3,10 +3,17 @@ import SwiftUI
 
 /// 双模式翻译展示形态
 enum TranslateDisplayMode: String, CaseIterable, Identifiable {
-    case compare = "对照"
-    case overlay = "原图覆盖"
+    case compare = "compare"
+    case overlay = "overlay"
 
     var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .compare: return tr("对照", "Compare")
+        case .overlay: return tr("原图覆盖", "Overlay")
+        }
+    }
 }
 
 /// 单条原文-译文块对照数据
@@ -293,7 +300,7 @@ final class TranslateWindowManager {
         let state = TranslateSessionState(sourceImage: image)
         self.currentState = state
 
-        let winSize = CGSize(width: 560, height: 420)
+        let winSize = CGSize(width: 580, height: 420)
         let origin = preferredOrigin(for: winSize, near: anchorFrame)
 
         let p = TranslatePanel(
@@ -310,7 +317,7 @@ final class TranslateWindowManager {
         p.isReleasedWhenClosed = false
         p.hasShadow = true
         p.isMovableByWindowBackground = false
-        p.minSize = NSSize(width: 440, height: 320)
+        p.minSize = NSSize(width: 530, height: 320)
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
 
         let view = TranslateWindowView(
@@ -346,13 +353,13 @@ final class TranslateWindowManager {
         if state.mode == .overlay, let img = state.overlayImage {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.writeObjects([img])
-            AppState.shared.showToast("已复制译后图片到剪贴板")
+            AppState.shared.showToast(tr("已复制译后图片到剪贴板", "Copied translated image"))
         } else {
             let txt = state.fullTranslatedText.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !txt.isEmpty else { return }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(txt, forType: .string)
-            AppState.shared.showToast("已复制译文到剪贴板")
+            AppState.shared.showToast(tr("已复制译文到剪贴板", "Copied translation"))
         }
     }
 
@@ -395,7 +402,7 @@ private struct TranslateWindowView: View {
 
         VStack(spacing: 0) {
             // 顶部控制条（模式切换 + 目标语言 + 输出按钮）
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 HStack(spacing: 2) {
                     ForEach(TranslateDisplayMode.allCases) { mode in
                         let selected = state.mode == mode
@@ -405,8 +412,10 @@ private struct TranslateWindowView: View {
                                 state.mode = mode
                             }
                         } label: {
-                            Text(mode.rawValue)
+                            Text(mode.title)
                                 .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                                 .foregroundColor(
                                     disabled ? .white.opacity(0.30)
                                     : (selected ? theme.primaryForegroundColor : .white.opacity(0.76))
@@ -444,6 +453,8 @@ private struct TranslateWindowView: View {
                     HStack(spacing: 4) {
                         Text(state.targetLanguage.displayName)
                             .font(.system(size: 11.5, weight: .medium))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 9.5, weight: .semibold))
                     }
@@ -456,7 +467,7 @@ private struct TranslateWindowView: View {
                 .menuStyle(.borderlessButton)
                 .fixedSize()
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 if state.mode == .overlay && state.canRenderOverlay {
                     Button(action: onPinOverlay) {
@@ -468,15 +479,17 @@ private struct TranslateWindowView: View {
                             .cornerRadius(7)
                     }
                     .buttonStyle(.plain)
-                    .help("将译后图片贴到桌面")
+                    .help(tr("将译后图片贴到桌面", "Pin translated image"))
                 }
 
                 Button(action: onCopy) {
                     HStack(spacing: 4) {
                         Image(systemName: "doc.on.doc")
                             .font(.system(size: 11.5, weight: .medium))
-                        Text(state.mode == .overlay ? "复制译图" : "复制译文")
+                        Text(state.mode == .overlay ? tr("复制译图", "Copy Image") : tr("复制译文", "Copy Translation"))
                             .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     .foregroundColor(theme.primaryForegroundColor)
                     .padding(.horizontal, 10)
@@ -496,7 +509,7 @@ private struct TranslateWindowView: View {
                         .cornerRadius(7)
                 }
                 .buttonStyle(.plain)
-                .help("关闭 ESC")
+                .help(tr("关闭 ESC", "Close ESC"))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -510,7 +523,7 @@ private struct TranslateWindowView: View {
                         ProgressView()
                             .controlSize(.small)
                             .tint(.white)
-                        Text("正在翻译…")
+                        Text(tr("正在翻译…", "Translating…"))
                             .font(.system(size: 12.5))
                             .foregroundColor(.white.opacity(0.68))
                     }
@@ -522,7 +535,7 @@ private struct TranslateWindowView: View {
                             .foregroundColor(.orange)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal, 24)
-                        Button("重试") {
+                        Button(tr("重试", "Retry")) {
                             state.startTranslation()
                         }
                         .buttonStyle(.borderedProminent)
@@ -544,7 +557,7 @@ private struct TranslateWindowView: View {
                 }
             }
         }
-        .frame(minWidth: 440, minHeight: 320)
+        .frame(minWidth: 530, minHeight: 320)
         .background(DesignTokens.readingPanelBackground)
         .overlay(
             RoundedRectangle(cornerRadius: 14)
@@ -560,7 +573,7 @@ private struct TranslateWindowView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if !state.fullSourceText.isEmpty {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("原文")
+                        Text(tr("原文", "Original"))
                             .font(.system(size: 11, weight: .medium))
                             .foregroundColor(.white.opacity(0.48))
                         Text(state.fullSourceText)
@@ -575,7 +588,7 @@ private struct TranslateWindowView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("译文")
+                    Text(tr("译文", "Translation"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(.white.opacity(0.48))
                     Text(state.fullTranslatedText)

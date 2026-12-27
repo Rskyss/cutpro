@@ -65,7 +65,7 @@ final class GlobalHotkeyService {
 
         for (id, action, combo) in bindings {
             if let conflictOwner = seenCombos.first(where: { $0.value == combo })?.key {
-                statuses[action] = .conflict("与「\(conflictOwner.title)」按键重复")
+                statuses[action] = .conflict(tr("与「\(conflictOwner.title)」按键重复", "Duplicates “\(conflictOwner.title)”"))
                 continue
             }
             seenCombos[action] = combo
@@ -74,11 +74,11 @@ final class GlobalHotkeyService {
             if status == noErr {
                 statuses[action] = .active
             } else if status == OSStatus(eventHotKeyExistsErr) {
-                statuses[action] = .conflict("已被系统或其他软件占用，请换一组")
+                statuses[action] = .conflict(tr("已被系统或其他软件占用，请换一组", "Already used by macOS or another app"))
             } else if hasAccessibility {
                 statuses[action] = .fallbackOnly
             } else {
-                statuses[action] = .conflict("系统暂不支持此组合(\(status))，建议含 ⌘ 或 ⌃")
+                statuses[action] = .conflict(tr("系统暂不支持此组合(\(status))，建议含 ⌘ 或 ⌃", "Unsupported shortcut (\(status)) — include ⌘ or ⌃"))
             }
         }
 

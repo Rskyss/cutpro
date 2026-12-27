@@ -75,7 +75,8 @@ final class PinPanel: NSPanel {
         if event.modifierFlags.contains(.option) {
             let step: Double = delta > 0 ? 0.05 : -0.05
             itemState.opacity = max(0.25, min(1.0, itemState.opacity + step))
-            itemState.flashBadge("透明度 \(Int((itemState.opacity * 100).rounded()))%")
+            let pct = Int((itemState.opacity * 100).rounded())
+            itemState.flashBadge(tr("透明度 \(pct)%", "Opacity \(pct)%"))
             return
         }
 
@@ -123,27 +124,33 @@ final class PinPanel: NSPanel {
 
     private func showContextMenu(with event: NSEvent, for anchorView: NSView) {
         let menu = NSMenu()
-        menu.addItem(withTitle: "复制图片", action: #selector(menuCopy), keyEquivalent: "").target = self
+        let copyTitle: String
+        if case .text = itemState.content {
+            copyTitle = tr("复制文字", "Copy Text")
+        } else {
+            copyTitle = tr("复制图片", "Copy Image")
+        }
+        menu.addItem(withTitle: copyTitle, action: #selector(menuCopy), keyEquivalent: "").target = self
         if case .image = itemState.content {
-            menu.addItem(withTitle: "提取文字 (OCR)", action: #selector(menuOpenOCR), keyEquivalent: "").target = self
-            menu.addItem(withTitle: "保存为 PNG…", action: #selector(menuSave), keyEquivalent: "").target = self
+            menu.addItem(withTitle: tr("提取文字 (OCR)", "Extract Text (OCR)"), action: #selector(menuOpenOCR), keyEquivalent: "").target = self
+            menu.addItem(withTitle: tr("保存为 PNG…", "Save as PNG…"), action: #selector(menuSave), keyEquivalent: "").target = self
         }
         menu.addItem(.separator())
         menu.addItem(
-            withTitle: itemState.opacity < 0.9 ? "恢复 100% 不透明" : "切换 60% 半透明对照",
+            withTitle: itemState.opacity < 0.9 ? tr("恢复 100% 不透明", "Restore 100% Opacity") : tr("切换 60% 半透明对照", "Switch to 60% Opacity"),
             action: #selector(menuToggleOpacity),
             keyEquivalent: ""
         ).target = self
         if case .image = itemState.content, !itemState.isScrollableLongPin {
-            menu.addItem(withTitle: "顺时针旋转 90°", action: #selector(menuRotate), keyEquivalent: "").target = self
+            menu.addItem(withTitle: tr("顺时针旋转 90°", "Rotate 90° Clockwise"), action: #selector(menuRotate), keyEquivalent: "").target = self
         }
         if abs(itemState.scale - 1.0) > 0.02 || itemState.rotationDegrees != 0 {
-            menu.addItem(withTitle: "还原原始尺寸", action: #selector(menuResetTransform), keyEquivalent: "").target = self
+            menu.addItem(withTitle: tr("还原原始尺寸", "Reset Size & Rotation"), action: #selector(menuResetTransform), keyEquivalent: "").target = self
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: "关闭此贴图（双击 / ESC）", action: #selector(menuClose), keyEquivalent: "").target = self
+        menu.addItem(withTitle: tr("关闭此贴图（双击 / ESC）", "Close Pin (Double-click / ESC)"), action: #selector(menuClose), keyEquivalent: "").target = self
         if AppState.shared.activePinCount > 1 {
-            menu.addItem(withTitle: "关闭全部贴图", action: #selector(menuCloseAll), keyEquivalent: "").target = self
+            menu.addItem(withTitle: tr("关闭全部贴图", "Close All Pins"), action: #selector(menuCloseAll), keyEquivalent: "").target = self
         }
         NSMenu.popUpContextMenu(menu, with: event, for: anchorView)
     }
@@ -155,7 +162,8 @@ final class PinPanel: NSPanel {
 
     private func toggleHalfOpacity() {
         itemState.opacity = itemState.opacity < 0.9 ? 1.0 : 0.60
-        itemState.flashBadge("透明度 \(Int((itemState.opacity * 100).rounded()))%")
+        let pct = Int((itemState.opacity * 100).rounded())
+        itemState.flashBadge(tr("透明度 \(pct)%", "Opacity \(pct)%"))
     }
 
     private func openOCRWindow() {
@@ -174,10 +182,10 @@ final class PinPanel: NSPanel {
             } else {
                 pb.writeObjects([img])
             }
-            AppState.shared.showToast("贴图已无损复制到剪贴板")
+            AppState.shared.showToast(tr("贴图已无损复制到剪贴板", "Pinned image copied"))
         case .text(let str):
             pb.setString(str, forType: .string)
-            AppState.shared.showToast("文本已复制到剪贴板")
+            AppState.shared.showToast(tr("文本已复制到剪贴板", "Text copied to clipboard"))
         }
     }
 
@@ -194,7 +202,7 @@ final class PinPanel: NSPanel {
            let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil),
            let png = LosslessPNGEncoder.encode(cg) {
             try? png.write(to: url)
-            AppState.shared.showToast("贴图已保存：\(url.lastPathComponent)")
+            AppState.shared.showToast(tr("贴图已保存：\(url.lastPathComponent)", "Saved pin: \(url.lastPathComponent)"))
         }
     }
 

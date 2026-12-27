@@ -212,7 +212,7 @@ enum ScreenCaptureService {
                   let cgRect = CGRect(dictionaryRepresentation: boundsDict as CFDictionary) else { continue }
             guard cgRect.width >= 36, cgRect.height >= 36 else { continue }
 
-            let owner = (info[kCGWindowOwnerName as String] as? String) ?? "窗口"
+            let owner = (info[kCGWindowOwnerName as String] as? String) ?? tr("窗口", "Window")
             let title = (info[kCGWindowName as String] as? String) ?? ""
             if excludedSystemOwners.contains(owner) { continue }
 

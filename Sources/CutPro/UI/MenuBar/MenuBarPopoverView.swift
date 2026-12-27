@@ -19,21 +19,21 @@ struct MenuBarPopoverView: View {
             VStack(spacing: 6) {
                 MenuActionRow(
                     systemIcon: "scissors",
-                    title: "截图",
+                    title: tr("截图", "Screenshot"),
                     shortcut: appState.captureShortcut.compactDisplayString,
                     theme: theme,
                     action: onCapture
                 )
                 MenuActionRow(
                     systemIcon: "scroll",
-                    title: "长截图",
+                    title: tr("长截图", "Scroll Capture"),
                     shortcut: appState.longScreenshotShortcut.compactDisplayString,
                     theme: theme,
                     action: onLongScreenshot
                 )
                 MenuActionRow(
                     systemIcon: "video",
-                    title: "录屏 / GIF",
+                    title: tr("录屏 / GIF", "Record / GIF"),
                     shortcut: appState.screenRecordShortcut.compactDisplayString,
                     theme: theme,
                     action: onScreenRecord
@@ -50,8 +50,9 @@ struct MenuBarPopoverView: View {
                     HStack(spacing: 5) {
                         Image(systemName: "gearshape")
                             .font(.system(size: 11.5))
-                        Text("设置")
+                        Text(tr("设置", "Settings"))
                             .font(.system(size: 12))
+                            .lineLimit(1)
                         if updateService.hasAvailableUpdate {
                             Circle()
                                 .fill(Color(nsColor: .systemRed))
@@ -61,31 +62,35 @@ struct MenuBarPopoverView: View {
                     .foregroundColor(.white.opacity(0.84))
                 }
                 .buttonStyle(.plain)
-                .help(updateService.availableVersionTag.map { "发现新版本 \($0)，点击查看更新" } ?? "打开设置")
+                .help(updateService.availableVersionTag.map { tr("发现新版本 \($0)，点击查看更新", "Update \($0) available — click to view") } ?? tr("打开设置", "Open Settings"))
 
-                Spacer()
+                Spacer(minLength: 4)
 
                 if !appState.hasScreenPermission {
-                    Button("开启权限") {
+                    Button(tr("开启权限", "Permissions")) {
                         onOpenSettings()
                     }
                     .buttonStyle(.plain)
                     .font(.system(size: 11.5, weight: .medium))
                     .foregroundColor(.orange)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 }
 
-                Button("退出") {
+                Button(tr("退出", "Quit")) {
                     onQuit()
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 12))
                 .foregroundColor(.white.opacity(0.56))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
             }
             .padding(.horizontal, 4)
             .padding(.top, 1)
         }
         .padding(10)
-        .frame(width: 244)
+        .frame(width: 256)
         .background(DesignTokens.glassDarkBackground)
     }
 }
@@ -110,6 +115,7 @@ private struct MenuActionRow: View {
                 Text(title)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundColor(.white)
+                    .lineLimit(1)
 
                 Spacer()
 

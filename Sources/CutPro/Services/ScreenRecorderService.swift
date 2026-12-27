@@ -39,13 +39,13 @@ enum ScreenRecorderError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .displayNotFound:
-            return "未找到录屏目标显示器"
+            return tr("未找到录屏目标显示器", "Target display not found")
         case .writerInitFailed(let msg):
-            return "无法初始化视频写入器：\(msg)"
+            return tr("无法初始化视频写入器：\(msg)", "Failed to initialize video writer: \(msg)")
         case .noFramesCaptured:
-            return "未采集到有效画面帧，请录制更长时间后重试"
+            return tr("未采集到有效画面帧，请录制更长时间后重试", "No video frames captured — try recording a bit longer")
         case .exportFailed(let msg):
-            return "导出失败：\(msg)"
+            return tr("导出失败：\(msg)", "Export failed: \(msg)")
         }
     }
 }
@@ -222,7 +222,7 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate {
         }
 
         guard let finalURL else {
-            throw ScreenRecorderError.exportFailed("缺少输出文件路径")
+            throw ScreenRecorderError.exportFailed(tr("缺少输出文件路径", "Missing output file path"))
         }
 
         if finalFormat == .mp4 {
@@ -245,7 +245,7 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate {
                 self.pixelBufferAdaptor = nil
             }
             if status != .completed {
-                throw ScreenRecorderError.exportFailed(errMsg ?? "视频封装未完成")
+                throw ScreenRecorderError.exportFailed(errMsg ?? tr("视频封装未完成", "Video finalization failed"))
             }
             return finalURL
         } else {
@@ -341,11 +341,11 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate {
         )
 
         guard writer.canAdd(input) else {
-            throw ScreenRecorderError.writerInitFailed("无法添加视频轨道")
+            throw ScreenRecorderError.writerInitFailed(tr("无法添加视频轨道", "Cannot add video track"))
         }
         writer.add(input)
         guard writer.startWriting() else {
-            throw ScreenRecorderError.writerInitFailed(writer.error?.localizedDescription ?? "启动写入失败")
+            throw ScreenRecorderError.writerInitFailed(writer.error?.localizedDescription ?? tr("启动写入失败", "Failed to start writing"))
         }
 
         captureQueue.sync {
@@ -414,7 +414,7 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate {
             frames.count,
             nil
         ) else {
-            throw ScreenRecorderError.exportFailed("无法创建 GIF 文件")
+            throw ScreenRecorderError.exportFailed(tr("无法创建 GIF 文件", "Failed to create GIF file"))
         }
 
         let fileProps: [CFString: Any] = [
@@ -435,7 +435,7 @@ final class ScreenRecorderEngine: NSObject, SCStreamOutput, SCStreamDelegate {
             CGImageDestinationAddImage(dest, cg, frameProps as CFDictionary)
         }
         guard CGImageDestinationFinalize(dest) else {
-            throw ScreenRecorderError.exportFailed("GIF 写入未完成")
+            throw ScreenRecorderError.exportFailed(tr("GIF 写入未完成", "Failed to finalize GIF"))
         }
     }
 

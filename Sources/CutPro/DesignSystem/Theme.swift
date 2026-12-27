@@ -13,11 +13,11 @@ enum BrandTheme: String, CaseIterable, Identifiable, Codable {
 
     var displayName: String {
         switch self {
-        case .indigo: return "极光靛紫"
-        case .cobalt: return "苹果钴蓝"
-        case .teal: return "青岚翡翠"
-        case .coral: return "炽焰暖橙"
-        case .mono: return "石墨极简"
+        case .indigo: return tr("极光靛紫", "Aurora Indigo")
+        case .cobalt: return tr("苹果钴蓝", "Cobalt Blue")
+        case .teal: return tr("青岚翡翠", "Emerald Teal")
+        case .coral: return tr("炽焰暖橙", "Warm Coral")
+        case .mono: return tr("石墨极简", "Graphite Mono")
         }
     }
 

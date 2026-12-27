@@ -8,12 +8,30 @@ private struct AIQuickPrompt: Identifiable {
     let title: String
     let prompt: String
 
-    static let presets: [AIQuickPrompt] = [
-        AIQuickPrompt(icon: "list.bullet.rectangle", title: "总结要点", prompt: "请简明扼要地总结这张截图的核心要点。"),
-        AIQuickPrompt(icon: "lightbulb", title: "解释内容", prompt: "请清晰通俗地解释这张截图里的核心信息或问题。"),
-        AIQuickPrompt(icon: "checklist", title: "提取待办", prompt: "请从这张截图中提取出可执行的待办事项或行动建议。"),
-        AIQuickPrompt(icon: "character.bubble", title: "翻译润色", prompt: "请将截图中的主要文字准确翻译并润色为自然流畅的简体中文。")
-    ]
+    static var presets: [AIQuickPrompt] {
+        [
+            AIQuickPrompt(
+                icon: "list.bullet.rectangle",
+                title: tr("总结要点", "Summarize"),
+                prompt: tr("请简明扼要地总结这张截图的核心要点。", "Summarize the key points of this screenshot clearly and concisely.")
+            ),
+            AIQuickPrompt(
+                icon: "lightbulb",
+                title: tr("解释内容", "Explain"),
+                prompt: tr("请清晰通俗地解释这张截图里的核心信息或问题。", "Explain what is shown in this screenshot in clear, simple terms.")
+            ),
+            AIQuickPrompt(
+                icon: "checklist",
+                title: tr("提取待办", "Action Items"),
+                prompt: tr("请从这张截图中提取出可执行的待办事项或行动建议。", "Extract actionable to-dos or next steps from this screenshot.")
+            ),
+            AIQuickPrompt(
+                icon: "character.bubble",
+                title: tr("翻译润色", "Translate"),
+                prompt: tr("请将截图中的主要文字准确翻译并润色为自然流畅的简体中文。", "Translate the main text in this screenshot into natural, polished English.")
+            )
+        ]
+    }
 }
 
 /// 截图问 AI 会话状态管理器
@@ -61,7 +79,7 @@ final class AskAISessionState: ObservableObject {
             } catch {
                 if let idx = self.messages.firstIndex(where: { $0.id == assistantID }) {
                     self.messages[idx].isStreaming = false
-                    self.messages[idx].content = "请求失败：\(error.localizedDescription)"
+                    self.messages[idx].content = tr("请求失败：\(error.localizedDescription)", "Request failed: \(error.localizedDescription)")
                 }
             }
             self.isGenerating = false
@@ -216,7 +234,7 @@ private struct AskAIWindowView: View {
                     Image(systemName: "sparkles")
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundColor(theme.primaryColor)
-                    Text("问 AI")
+                    Text(tr("问 AI", "Ask AI"))
                         .font(.system(size: 13.5, weight: .semibold))
                         .foregroundColor(.white)
                 }
@@ -235,7 +253,7 @@ private struct AskAIWindowView: View {
                             .cornerRadius(7)
                     }
                     .buttonStyle(.plain)
-                    .help("清空对话")
+                    .help(tr("清空对话", "Clear chat"))
                 }
 
                 Button(action: onClose) {
@@ -247,7 +265,7 @@ private struct AskAIWindowView: View {
                         .cornerRadius(7)
                 }
                 .buttonStyle(.plain)
-                .help("关闭 ESC")
+                .help(tr("关闭 ESC", "Close ESC"))
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
@@ -295,7 +313,7 @@ private struct AskAIWindowView: View {
                                 .frame(maxHeight: 230)
                                 .cornerRadius(9)
                                 .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white.opacity(0.14), lineWidth: 1))
-                            Text("点击上方快捷指令，或在下方直接针对截图提问")
+                            Text(tr("点击上方快捷指令，或在下方直接针对截图提问", "Pick a quick action above or ask anything about this screenshot"))
                                 .font(.system(size: 12))
                                 .foregroundColor(.white.opacity(0.50))
                         }
@@ -325,7 +343,7 @@ private struct AskAIWindowView: View {
 
             // 底部输入框（强制暗色外观 + 清晰占位提示）
             HStack(spacing: 8) {
-                TextField("", text: $state.inputText, prompt: Text("针对截图提问…").foregroundColor(.white.opacity(0.45)))
+                TextField("", text: $state.inputText, prompt: Text(tr("针对截图提问…", "Ask about this screenshot…")).foregroundColor(.white.opacity(0.45)))
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .foregroundColor(.white)
@@ -399,7 +417,7 @@ private struct AskAIWindowView: View {
                         ProgressView()
                             .controlSize(.small)
                             .tint(.white)
-                        Text("正在看图分析…")
+                        Text(tr("正在看图分析…", "Analyzing screenshot…"))
                             .font(.system(size: 12))
                             .foregroundColor(.white.opacity(0.60))
                     }
@@ -417,12 +435,12 @@ private struct AskAIWindowView: View {
                                     let clean = MarkdownTextCleaner.toCleanPlainText(msg.content)
                                     NSPasteboard.general.clearContents()
                                     NSPasteboard.general.setString(clean, forType: .string)
-                                    AppState.shared.showToast("已复制干净纯文本")
+                                    AppState.shared.showToast(tr("已复制干净纯文本", "Copied clean text"))
                                 } label: {
                                     HStack(spacing: 4) {
                                         Image(systemName: "doc.on.doc")
                                             .font(.system(size: 10.5))
-                                        Text("复制")
+                                        Text(tr("复制", "Copy"))
                                             .font(.system(size: 11))
                                     }
                                     .foregroundColor(.white.opacity(0.68))

@@ -71,18 +71,18 @@ enum AccessibilityGuideCopy {
         switch stage {
         case .initial:
             return BannerText(
-                title: "先在框内慢慢滚动截图",
-                subtitle: "开启\(shortName)可自动控速"
+                title: tr("先在框内慢慢滚动截图", "Scroll slowly inside the frame"),
+                subtitle: tr("开启\(shortName)可自动控速", "Enable \(shortName) for auto-pacing")
             )
         case .awaitingEnable:
             return BannerText(
-                title: "打开「\(settingName)」开关即生效",
-                subtitle: "可先在框内慢滚"
+                title: tr("打开「\(settingName)」开关即生效", "Turn on “\(settingName)”"),
+                subtitle: tr("可先在框内慢滚", "Scroll manually")
             )
         case .afterReset:
             return BannerText(
-                title: "重开开关即生效，若仍无效点重启",
-                subtitle: "不影响录屏权限"
+                title: tr("重开开关即生效，若仍无效点重启", "Re-enable switch, or click Restart"),
+                subtitle: tr("不影响录屏权限", "Screen Recording unaffected")
             )
         }
     }
@@ -94,21 +94,27 @@ enum PermissionService {
     static func accessibilitySettingDisplayName(
         osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
     ) -> String {
-        osMajorVersion >= 27 ? "设备控制和数据访问" : "辅助功能"
+        osMajorVersion >= 27
+            ? tr("设备控制和数据访问", "Device Control & Data Access")
+            : tr("辅助功能", "Accessibility")
     }
 
     /// 短名称（用于紧凑提示文案）
     static func accessibilityShortName(
         osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
     ) -> String {
-        osMajorVersion >= 27 ? "设备控制" : "辅助功能"
+        osMajorVersion >= 27
+            ? tr("设备控制", "Device Control")
+            : tr("辅助功能", "Accessibility")
     }
 
     /// 设置页常规分组单行标题（与「屏幕录制权限」保持 6 字等宽对齐）
     static func accessibilityPermissionRowTitle(
         osMajorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
     ) -> String {
-        osMajorVersion >= 27 ? "设备控制权限" : "辅助功能权限"
+        osMajorVersion >= 27
+            ? tr("设备控制权限", "Device Control")
+            : tr("辅助功能权限", "Accessibility")
     }
 
     /// 检测屏幕录制权限（用于截图与窗口捕获）

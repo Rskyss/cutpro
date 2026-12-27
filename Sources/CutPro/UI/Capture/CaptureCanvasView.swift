@@ -108,6 +108,8 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         annotationOverlayView?.setNeedsDisplay(invalidRect)
     }
 
+    private var languageObserver: NSObjectProtocol?
+
     init(frame: NSRect, snapshot: CapturedDisplaySnapshot, intent: CaptureStartIntent = .standard) {
         self.snapshot = snapshot
         self.intent = intent
@@ -116,10 +118,24 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         self.wantsLayer = true
         setupAnnotationOverlayView()
         setupToolbarState()
+        languageObserver = NotificationCenter.default.addObserver(
+            forName: .cutProLanguageDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.showOrUpdateToolbar()
+                self.needsDisplay = true
+            }
+        }
     }
 
     deinit {
         activeTranslateTask?.cancel()
+        if let observer = languageObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
     }
 
     required init?(coder: NSCoder) {
@@ -576,11 +592,11 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         let bannerTitle: String
         switch intent {
         case .standard:
-            bannerTitle = "拖拽框选或单击窗口  ·  C 取色  ·  ESC 退出"
+            bannerTitle = tr("拖拽框选或单击窗口  ·  C 取色  ·  ESC 退出", "Drag to select or click a window  ·  C Copy Color  ·  ESC Cancel")
         case .longScreenshot:
-            bannerTitle = "单击窗口自动框选整个窗口（推荐）  ·  或拖拽框选  ·  ESC 退出"
+            bannerTitle = tr("单击窗口自动框选整个窗口（推荐）  ·  或拖拽框选  ·  ESC 退出", "Click a window to capture full view (recommended)  ·  or drag  ·  ESC Cancel")
         case .screenRecord:
-            bannerTitle = "拖拽框选或单击需要录屏 / GIF 的区域  ·  ESC 退出"
+            bannerTitle = tr("拖拽框选或单击需要录屏 / GIF 的区域  ·  ESC 退出", "Drag or click an area to record Video / GIF  ·  ESC Cancel")
         }
         let text = bannerTitle as NSString
         let attrs: [NSAttributedString.Key: Any] = [
@@ -689,7 +705,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     }
 
     private func drawInlineTranslatingPill(above sel: CGRect, brandColor: NSColor) {
-        let nsLabel = "正在翻译…" as NSString
+        let nsLabel = tr("正在翻译…", "Translating…") as NSString
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 11.5, weight: .medium),
             .foregroundColor: NSColor.white
@@ -1275,7 +1291,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             case "c":
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(currentHexColor, forType: .string)
-                AppState.shared.showToast("已复制色值 \(currentHexColor)")
+                AppState.shared.showToast(tr("已复制色值 \(currentHexColor)", "Copied color \(currentHexColor)"))
             case "r": selectShortcutTool(.rect)
             case "o": selectShortcutTool(.circle)
             case "a": selectShortcutTool(.arrow)
@@ -1379,7 +1395,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
         let placeholderColor = activeTextColor.withAlphaComponent(0.45)
         field.placeholderAttributedString = NSAttributedString(
-            string: "输入文字",
+            string: tr("输入文字", "Type text"),
             attributes: [.font: font, .foregroundColor: placeholderColor]
         )
 
@@ -1401,7 +1417,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
     private func layoutActiveTextEditor(in sel: CGRect, font: NSFont) {
         guard let container = activeTextContainer, let field = activeTextField else { return }
         let currentText = field.stringValue
-        let measureStr = (currentText.isEmpty ? "输入文字" : currentText) as NSString
+        let measureStr = (currentText.isEmpty ? tr("输入文字", "Type text") : currentText) as NSString
         let textSize = measureStr.size(withAttributes: [.font: font])
 
         // 与 AnnotationRenderer 的 bgRect(x - 4, y - 3, w + 8, h + 6) 严丝合缝对齐
@@ -1802,7 +1818,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         }
         AppState.shared.addHistory(image: image)
         onCloseRequested?(false)
-        AppState.shared.showToast("已复制到剪贴板，可直接 ⌘V 粘贴")
+        AppState.shared.showToast(tr("已复制到剪贴板，可直接 ⌘V 粘贴", "Copied to clipboard — press ⌘V to paste"))
     }
 
     private func finishWithPin() {
@@ -1910,9 +1926,9 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         NSPasteboard.general.setString(payload, forType: .string)
 
         if translateSelection.hasDraggedText {
-            AppState.shared.showToast("已复制划选文字到剪贴板")
+            AppState.shared.showToast(tr("已复制划选文字到剪贴板", "Copied selected text"))
         } else {
-            AppState.shared.showToast("已复制译文到剪贴板")
+            AppState.shared.showToast(tr("已复制译文到剪贴板", "Copied translation"))
         }
     }
 
@@ -1936,7 +1952,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
 
         guard let sourceImage = (reuseOCR ? cachedTranslateSourceImage : nil) ?? exportRawSelectionImage() else {
             resetInlineTranslation(keepActive: false)
-            toolbarState.showBottomTip("无法获取选区画面，请重试")
+            toolbarState.showBottomTip(tr("无法获取选区画面，请重试", "Could not capture selection — retry"))
             return
         }
         cachedTranslateSourceImage = sourceImage
@@ -2013,7 +2029,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
                     if cleanDst.isEmpty {
                         self.resetInlineTranslation(keepActive: false)
                         self.showOrUpdateToolbar()
-                        self.toolbarState.showBottomTip("未在选区内识别到文字")
+                        self.toolbarState.showBottomTip(tr("未在选区内识别到文字", "No text detected in selection"))
                         self.needsDisplay = true
                         return
                     }
@@ -2070,7 +2086,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         toolbarState.isComparingOriginal = isComparingOriginal
         toolbarState.translateLanguage = translateLanguage
         toolbarState.totalTranslateFieldCount = translateFields.count
-        toolbarState.translateCopyButtonTitle = translateSelection.copyButtonTitle
+        toolbarState.hasTranslatedTextSelection = translateSelection.hasDraggedText
     }
 
     private func syncInlineTranslationOverlay() {
@@ -2140,7 +2156,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         activeTranslateTask = nil
         guard let image = exportFinalImage() else { return }
         let appKitFrame = selectionOriginAppKit
-        AppState.shared.addHistory(image: image, summaryText: "截图问 AI")
+        AppState.shared.addHistory(image: image, summaryText: tr("截图问 AI", "Ask AI"))
         onCloseRequested?(false)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
             SettingsWindowManager.shared.sendToBackIfVisible()
@@ -2170,7 +2186,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
             activeTranslateTask = nil
             try? pngData.write(to: url)
             onCloseRequested?(false)
-            AppState.shared.showToast("已保存到 \(url.lastPathComponent)")
+            AppState.shared.showToast(tr("已保存到 \(url.lastPathComponent)", "Saved to \(url.lastPathComponent)"))
         }
     }
 
@@ -2179,7 +2195,7 @@ final class CaptureCanvasView: NSView, NSTextFieldDelegate {
         activeTranslateTask = nil
         guard let image = exportFinalImage() else { return }
         let appKitFrame = selectionOriginAppKit
-        AppState.shared.addHistory(image: image, summaryText: "OCR 取字")
+        AppState.shared.addHistory(image: image, summaryText: tr("OCR 取字", "OCR Extract"))
         onCloseRequested?(false)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
             SettingsWindowManager.shared.sendToBackIfVisible()

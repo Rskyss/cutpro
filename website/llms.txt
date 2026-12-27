@@ -1,0 +1,43 @@
+# CutPro
+
+> CutPro is a free, MIT-licensed open-source native macOS screenshot, scrolling capture (up to 64,000 px), MP4/GIF screen recording, offline Apple Vision OCR, floating pin, and optional BYOK in-place AI translation utility in just 4.0 MB. Built by Rsky (AIsoup Lab: https://www.aisoup.ai/).
+
+## Key Facts (Verified 2026-12-27)
+
+- Latest version: v0.3 (released 2026-12-27)
+- Package size: 4.0 MB universal DMG (Apple Silicon & Intel)
+- Minimum OS: macOS 14.0+
+- Tech stack: 100% native Swift, AppKit & SwiftUI (no Electron)
+- Pricing & license: Free forever, MIT open source (no account, no watermark, no telemetry)
+- Scrolling screenshot limit: Up to 64,000 px with paced scrolling, fixed-bar auto crop, animated sticker protection & lazy-load ad recovery
+- Offline privacy: Screenshots, annotations, scrolling capture, pins, MP4/GIF recording & Apple Vision OCR run 100% offline on device
+- Optional AI (BYOK): In-place overlay translation & multi-turn Ask AI require your own OpenAI-compatible API key (OpenAI, Qwen/DashScope, DeepSeek, etc.)
+- App UI languages: Native English & Simplified Chinese (auto-matches macOS language, defaults to English on non-Chinese systems, instant switch in Settings)
+- Known limitations: Video recording has no system/mic audio yet; no cloud link hosting; Windows has only an early preview (https://github.com/Rskyss/cutpro/releases/tag/v0.2.4)
+- Full AI knowledge base: https://cp.aisoup.ai/llms-full.txt
+
+## Official English Pages
+
+- [Home & Interactive Demos](https://cp.aisoup.ai/): Product overview, interactive demos, download link (v0.3, 4.0 MB) and core FAQ.
+- [Compare Alternatives](https://cp.aisoup.ai/compare/): Objective comparison of CutPro vs CleanShot X, PixPin, Snipaste, and macOS Screenshot.
+- [Scrolling Screenshot Guide](https://cp.aisoup.ai/scrolling-screenshot/): How paced scrolling capture works up to 64,000 px, smart fixed-bar cropping and ad recovery.
+- [Offline OCR & AI Translation](https://cp.aisoup.ai/offline-ocr-translate/): 100% offline Apple Vision OCR, opaque in-place screenshot translation, Ask AI and privacy boundaries.
+- [Install & Permissions Guide](https://cp.aisoup.ai/install-guide/): DMG install, safe first launch (xattr -cr), permission troubleshooting, bilingual UI setup & shortcuts.
+
+## Official Chinese Pages (简体中文)
+
+- [中文首页与互动演示](https://cp.aisoup.ai/zh/): 产品总览、交互演示、官方下载（v0.3，4.0 MB）与常见问题。
+- [竞品客观对比](https://cp.aisoup.ai/zh/compare/): CutPro 与 CleanShot X、PixPin、Snipaste、macOS 自带截图的客观规格横评。
+- [滚动长截图指南](https://cp.aisoup.ai/zh/scrolling-screenshot/): 最高 64,000 px 控速滚动、整窗去固定栏与抗懒加载广告断层详解。
+- [离线提字与原位翻译/问 AI](https://cp.aisoup.ai/zh/offline-ocr-translate/): Apple Vision 本机离线 OCR、零弹窗原位翻译与自带 API 密钥隐私边界。
+- [安装与权限排障指南](https://cp.aisoup.ai/zh/install-guide/): 拖入应用程序、免公证首次打开、录屏与辅助功能/设备控制自救及快捷键全表。
+
+## Downloads, Source & Studio
+
+- [Direct macOS DMG Download (v0.3, 4.0 MB)](https://github.com/Rskyss/cutpro/releases/download/v0.3/CutPro-v0.3-macOS.dmg)
+- [Release Notes (v0.3)](https://github.com/Rskyss/cutpro/releases/tag/v0.3)
+- [GitHub Repository (MIT Source Code)](https://github.com/Rskyss/cutpro)
+- [Windows Preview (v0.2.4)](https://github.com/Rskyss/cutpro/releases/tag/v0.2.4)
+- [All Releases & Changelog](https://github.com/Rskyss/cutpro/releases)
+- [Issue Tracker](https://github.com/Rskyss/cutpro/issues)
+- [AIsoup Lab (Author Studio & Product Index)](https://www.aisoup.ai/)
