@@ -5,7 +5,7 @@
   <meta name="color-scheme" content="only light">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Install CutPro on Mac — First Launch, Permissions &amp; Shortcuts Guide</title>
-  <meta name="description" content="Install CutPro v0.3.1 on macOS 14.0+, clear unnotarized warnings safely, fix Screen Recording &amp; Accessibility permissions, and learn shortcuts.">
+  <meta name="description" content="Install CutPro v0.4 on macOS 14.0+, clear unnotarized warnings safely, fix Screen Recording &amp; Accessibility permissions, and learn shortcuts.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#ffffff">
   <meta name="author" content="Rsky (AIsoup Lab)">
@@ -22,7 +22,7 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
   <meta property="og:title" content="Install CutPro on Mac — First Launch, Permissions &amp; Shortcuts Guide">
-  <meta property="og:description" content="Install CutPro v0.3.1 on macOS 14.0+, clear unnotarized warnings safely, fix Screen Recording &amp; Accessibility permissions, and learn shortcuts.">
+  <meta property="og:description" content="Install CutPro v0.4 on macOS 14.0+, clear unnotarized warnings safely, fix Screen Recording &amp; Accessibility permissions, and learn shortcuts.">
   <meta property="og:url" content="https://cp.aisoup.ai/install-guide/">
   <meta property="og:image" content="https://cp.aisoup.ai/assets/og-en.png">
   <meta property="og:image:secure_url" content="https://cp.aisoup.ai/assets/og-en.png">
@@ -32,14 +32,14 @@
   <meta property="og:image:alt" content="Install CutPro on Mac — First Launch, Permissions &amp; Shortcuts Guide">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Install CutPro on Mac — First Launch, Permissions &amp; Shortcuts Guide">
-  <meta name="twitter:description" content="Install CutPro v0.3.1 on macOS 14.0+, clear unnotarized warnings safely, fix Screen Recording &amp; Accessibility permissions, and learn shortcuts.">
+  <meta name="twitter:description" content="Install CutPro v0.4 on macOS 14.0+, clear unnotarized warnings safely, fix Screen Recording &amp; Accessibility permissions, and learn shortcuts.">
   <meta name="twitter:image" content="https://cp.aisoup.ai/assets/og-en.png">
   <meta name="twitter:image:alt" content="Install CutPro on Mac — First Launch, Permissions &amp; Shortcuts Guide">
   <meta name="google-site-verification" content="HZgtCIyJ85ftexihCemJOWOEM96ltyco6r1KM3uV_YA">
   <meta name="msvalidate.01" content="77A25FE3C1002FEC200DBA0D5FBA1D3F">
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-XGL1TBZZEP"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-XGL1TBZZEP');</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.aisoup.ai/#organization","name":"AIsoup Lab","url":"https://www.aisoup.ai/","founder":{"@type":"Person","name":"Rsky"},"sameAs":["https://github.com/Rskyss/cutpro"]},{"@type":"WebSite","@id":"https://cp.aisoup.ai/#website","name":"CutPro","url":"https://cp.aisoup.ai/","inLanguage":"en","publisher":{"@id":"https://www.aisoup.ai/#organization"}},{"@type":"BreadcrumbList","@id":"https://cp.aisoup.ai/install-guide/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://cp.aisoup.ai/"},{"@type":"ListItem","position":2,"name":"Install Guide","item":"https://cp.aisoup.ai/install-guide/"}]},{"@type":"FAQPage","@id":"https://cp.aisoup.ai/install-guide/#faq","mainEntity":[{"@type":"Question","name":"Is running xattr -cr safe on CutPro?","acceptedAnswer":{"@type":"Answer","text":"Yes, provided you downloaded the DMG directly from the official github.com/Rskyss/cutpro/releases page. That command only removes macOS’s downloaded quarantine attribute for an unnotarized open-source app—it never disables System Integrity Protection or Gatekeeper globally."}},{"@type":"Question","name":"I enabled Screen Recording, why does CutPro still fail to capture?","acceptedAnswer":{"@type":"Answer","text":"First verify you are running CutPro from /Applications and not from the mounted DMG. Next restart CutPro once (macOS requires a restart after Screen Recording changes). If it still fails after upgrading from an old build, click the built-in permission reset helper once and re-enable the switch."}},{"@type":"Question","name":"Will updates erase my macOS permissions?","acceptedAnswer":{"@type":"Answer","text":"Not since v0.2.4. Releases use a stable signing identity so future in-app updates preserve your Screen Recording and Accessibility permissions automatically."}},{"@type":"Question","name":"Where can I check if a Windows version exists?","acceptedAnswer":{"@type":"Answer","text":"An early Windows preview is linked from the footer and release page (v0.2.4). macOS remains the flagship native Swift build."}},{"@type":"Question","name":"Does CutPro support native English menus?","acceptedAnswer":{"@type":"Answer","text":"Yes. Starting in v0.3, CutPro automatically matches your macOS system language—showing native English on English and any non-Chinese system, and Simplified Chinese on Chinese systems. You can also switch languages manually in Settings → General → Language without restarting."}}]},{"@type":"HowTo","@id":"https://cp.aisoup.ai/install-guide/#howto","name":"How to install CutPro and enable macOS permissions","description":"Install CutPro v0.3.1 from the official GitHub DMG, clear the unnotarized warning if needed, and enable Screen Recording and Accessibility permissions.","step":[{"@type":"HowToStep","position":1,"name":"Download and move to Applications","text":"Download CutPro-v0.3.1-macOS.dmg from the official GitHub release page (4.0 MB). Open it and drag CutPro into your Applications folder before launching so macOS can persist your permissions and support in-app updates."},{"@type":"HowToStep","position":2,"name":"Allow first launch (open-source unnotarized build)","text":"Because this free MIT project does not pay for an Apple notarization certificate, macOS may warn that the developer cannot be verified. Only if you downloaded from the official GitHub release, run this single Terminal command to clear the quarantine flag:"},{"@type":"HowToStep","position":3,"name":"Enable Screen Recording permission","text":"Open CutPro Settings, click the button to open System Settings → Privacy & Security → Screen & System Audio Recording, toggle CutPro ON, and restart CutPro. If you upgraded from an older ad-hoc build (v0.2.3 or earlier) and an enabled switch still fails, click the permission reset helper once and restart."},{"@type":"HowToStep","position":4,"name":"Enable Accessibility for paced scrolling screenshots","text":"For hands-free paced scrolling capture, turn CutPro ON in Accessibility (called “Device Control & Data Access” on macOS 27+). CutPro automatically re-checks the toggle in the background and activates paced scrolling the moment you switch back."}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.aisoup.ai/#organization","name":"AIsoup Lab","url":"https://www.aisoup.ai/","founder":{"@type":"Person","name":"Rsky"},"sameAs":["https://github.com/Rskyss/cutpro"]},{"@type":"WebSite","@id":"https://cp.aisoup.ai/#website","name":"CutPro","url":"https://cp.aisoup.ai/","inLanguage":"en","publisher":{"@id":"https://www.aisoup.ai/#organization"}},{"@type":"BreadcrumbList","@id":"https://cp.aisoup.ai/install-guide/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://cp.aisoup.ai/"},{"@type":"ListItem","position":2,"name":"Install Guide","item":"https://cp.aisoup.ai/install-guide/"}]},{"@type":"FAQPage","@id":"https://cp.aisoup.ai/install-guide/#faq","mainEntity":[{"@type":"Question","name":"Is running xattr -cr safe on CutPro?","acceptedAnswer":{"@type":"Answer","text":"Yes, provided you downloaded the DMG directly from the official github.com/Rskyss/cutpro/releases page. That command only removes macOS’s downloaded quarantine attribute for an unnotarized open-source app—it never disables System Integrity Protection or Gatekeeper globally."}},{"@type":"Question","name":"I enabled Screen Recording, why does CutPro still fail to capture?","acceptedAnswer":{"@type":"Answer","text":"First verify you are running CutPro from /Applications and not from the mounted DMG. Next restart CutPro once (macOS requires a restart after Screen Recording changes). If it still fails after upgrading from an old build, click the built-in permission reset helper once and re-enable the switch."}},{"@type":"Question","name":"Will updates erase my macOS permissions?","acceptedAnswer":{"@type":"Answer","text":"Not since v0.2.4. Releases use a stable signing identity so future in-app updates preserve your Screen Recording and Accessibility permissions automatically."}},{"@type":"Question","name":"Where can I check if a Windows version exists?","acceptedAnswer":{"@type":"Answer","text":"An early Windows preview is linked from the footer and release page (v0.2.4). macOS remains the flagship native Swift build."}},{"@type":"Question","name":"Does CutPro support native English menus?","acceptedAnswer":{"@type":"Answer","text":"Yes. Starting in v0.3, CutPro automatically matches your macOS system language—showing native English on English and any non-Chinese system, and Simplified Chinese on Chinese systems. You can also switch languages manually in Settings → General → Language without restarting."}}]},{"@type":"HowTo","@id":"https://cp.aisoup.ai/install-guide/#howto","name":"How to install CutPro and enable macOS permissions","description":"Install CutPro v0.4 from the official GitHub DMG, clear the unnotarized warning if needed, and enable Screen Recording and Accessibility permissions.","step":[{"@type":"HowToStep","position":1,"name":"Download and move to Applications","text":"Download CutPro-v0.4-macOS.dmg from the official GitHub release page (4.1 MB). Open it and drag CutPro into your Applications folder before launching so macOS can persist your permissions and support in-app updates."},{"@type":"HowToStep","position":2,"name":"Allow first launch (open-source unnotarized build)","text":"Because this free MIT project does not pay for an Apple notarization certificate, macOS may warn that the developer cannot be verified. Only if you downloaded from the official GitHub release, run this single Terminal command to clear the quarantine flag:"},{"@type":"HowToStep","position":3,"name":"Enable Screen Recording permission","text":"Open CutPro Settings, click the button to open System Settings → Privacy & Security → Screen & System Audio Recording, toggle CutPro ON, and restart CutPro. System audio in MP4 recordings reuses this permission with no virtual driver needed; Microphone access is only requested the first time you click the mic button. If you upgraded from an older ad-hoc build (v0.2.3 or earlier) and an enabled switch still fails, click the permission reset helper once and restart."},{"@type":"HowToStep","position":4,"name":"Enable Accessibility for paced scrolling screenshots","text":"For hands-free paced scrolling capture, turn CutPro ON in Accessibility (called “Device Control & Data Access” on macOS 27+). CutPro automatically re-checks the toggle in the background and activates paced scrolling the moment you switch back."}]}]}</script>
   <link rel="stylesheet" href="../site.css">
   <link rel="stylesheet" href="../subpage.css">
   <script src="../subpage.js" defer></script>
@@ -105,7 +105,7 @@
         <a lang="en" hreflang="en" href="/install-guide/" data-lang="en" aria-current="page">EN</a>
         <a lang="zh-CN" hreflang="zh-CN" href="/zh/install-guide/" data-lang="zh">中文</a>
       </div>
-      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">Download</a>
+      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.4/CutPro-v0.4-macOS.dmg">Download</a>
       <button class="hamburger" type="button" aria-controls="links" aria-expanded="false" aria-label="Navigation menu"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
     </div>
     
@@ -119,18 +119,18 @@
       </nav>
       <section class="sub-hero">
         <div class="sub-eyebrow">Install &amp; troubleshooting</div>
-        <h1>Install CutPro v0.3.1, fix permissions &amp; master shortcuts</h1>
-        <p class="sub-lead">Everything you need after downloading the 4.0 MB universal DMG: safe first-launch setup for an open-source build, one-click permission recovery, and a complete shortcut &amp; UI quick-reference.</p>
-        <div class="sub-meta"><span>Latest: v0.3.1</span><span>4.0 MB Universal</span><span>macOS 14.0+</span></div>
+        <h1>Install CutPro v0.4, fix permissions &amp; master shortcuts</h1>
+        <p class="sub-lead">Everything you need after downloading the 4.1 MB universal DMG: safe first-launch setup for an open-source build, one-click permission recovery, and a complete shortcut &amp; UI quick-reference.</p>
+        <div class="sub-meta"><span>Latest: v0.4</span><span>4.1 MB Universal</span><span>macOS 14.0+</span></div>
         <div class="sub-actions">
-          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>Download for Mac (4.0 MB)</a>
+          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.4/CutPro-v0.4-macOS.dmg"><svg><use href="#i-apple"/></svg>Download for Mac (4.1 MB)</a>
           <a class="btn outline" href="/">Try interactive demo</a>
         </div>
       </section>
 
       <section class="tldr-card" aria-label="Quick install summary">
         <h2>Quick install summary</h2>
-        <p>Download CutPro-v0.3.1-macOS.dmg, drag CutPro into /Applications before launching, clear macOS Gatekeeper quarantine once if prompted (xattr -cr /Applications/CutPro.app), then grant Screen Recording and Accessibility (Device Control &amp; Data Access on macOS 27+).</p>
+        <p>Download CutPro-v0.4-macOS.dmg, drag CutPro into /Applications before launching, clear macOS Gatekeeper quarantine once if prompted (xattr -cr /Applications/CutPro.app), then grant Screen Recording and Accessibility (Device Control &amp; Data Access on macOS 27+).</p>
         <ul class="tldr-list">
           <li>Always drag CutPro into Applications—never run directly from the read-only DMG.</li>
           <li>Builds from v0.2.4 onward use a stable signing certificate so future updates preserve permissions.</li>
@@ -151,7 +151,7 @@
           <div class="step-num" aria-hidden="true">1</div>
           <div>
             <h3>Download and move to Applications</h3>
-            <p>Download CutPro-v0.3.1-macOS.dmg from the official GitHub release page (4.0 MB). Open it and drag CutPro into your Applications folder before launching so macOS can persist your permissions and support in-app updates.</p>
+            <p>Download CutPro-v0.4-macOS.dmg from the official GitHub release page (4.1 MB). Open it and drag CutPro into your Applications folder before launching so macOS can persist your permissions and support in-app updates.</p>
             
           </div>
         </li>
@@ -167,7 +167,7 @@
           <div class="step-num" aria-hidden="true">3</div>
           <div>
             <h3>Enable Screen Recording permission</h3>
-            <p>Open CutPro Settings, click the button to open System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording, toggle CutPro ON, and restart CutPro. If you upgraded from an older ad-hoc build (v0.2.3 or earlier) and an enabled switch still fails, click the permission reset helper once and restart.</p>
+            <p>Open CutPro Settings, click the button to open System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording, toggle CutPro ON, and restart CutPro. System audio in MP4 recordings reuses this permission with no virtual driver needed; Microphone access is only requested the first time you click the mic button. If you upgraded from an older ad-hoc build (v0.2.3 or earlier) and an enabled switch still fails, click the permission reset helper once and restart.</p>
             
           </div>
         </li>
@@ -208,7 +208,7 @@
         <tr>
           <th scope="row">Region video / GIF</th>
           <td class="col-cutpro"><kbd>⌃ ⌥ R</kbd></td>
-          <td>Record selected screen area as MP4 or looping GIF</td>
+          <td>Record MP4 (system & mic audio, live mute) or looping GIF</td>
         </tr>
         <tr>
           <th scope="row">Annotation tools</th>
@@ -242,6 +242,10 @@
     <section class="sub-section">
       <h2>Recent release highlights</h2>
       <div class="release-list">
+        <div class="release-row">
+          <div><span class="ver">v0.4</span><span class="date">2026-12-28</span></div>
+          <p>Added system audio and microphone recording for MP4 screen captures with live single-track stereo mixing, soft limiting, real-time mute/unmute during recording, smart mic permission fallback, and extra crash hardening.</p>
+        </div>
         <div class="release-row">
           <div><span class="ver">v0.3.1</span><span class="date">2026-12-27</span></div>
           <p>Fixed an intermittent macOS 27 crash in the screenshot pixel magnifier and hardened all canvas text rendering with cached, null-safe typography fallback.</p>
@@ -282,17 +286,17 @@
 
       <section class="sub-cta">
         <img src="../assets/cutpro.png" width="64" height="64" alt="CutPro">
-        <h2>Ready to install CutPro v0.3.1?</h2>
-        <p>Download the official 4.0 MB universal DMG or inspect the full release history on GitHub.</p>
-        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>Download for Mac</a>
-        <div class="facts">v0.3.1<span>macOS 14.0+</span><span>Apple Silicon &amp; Intel</span></div>
+        <h2>Ready to install CutPro v0.4?</h2>
+        <p>Download the official 4.1 MB universal DMG or inspect the full release history on GitHub.</p>
+        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.4/CutPro-v0.4-macOS.dmg"><svg><use href="#i-apple"/></svg>Download for Mac</a>
+        <div class="facts">v0.4<span>macOS 14.0+</span><span>Apple Silicon &amp; Intel</span></div>
       </section>
     </div>
   </main>
   <footer class="wrap site-footer">
     <div class="footer-brand">
       <a class="brand" href="/"><img src="../assets/cutpro.png" alt="" width="30" height="30">CutPro</a>
-      <p class="footer-note">Free, open-source native macOS capture utility (4.0 MB universal, MIT license).</p>
+      <p class="footer-note">Free, open-source native macOS capture utility (4.1 MB universal, MIT license).</p>
     </div>
     <div class="footer-col">
       <h3>Guides</h3>
@@ -303,7 +307,7 @@
     </div>
     <div class="footer-col">
       <h3>Resources</h3>
-      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">Download v0.3.1 (.dmg)</a>
+      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.4/CutPro-v0.4-macOS.dmg">Download v0.4 (.dmg)</a>
       <a href="https://github.com/Rskyss/cutpro/releases" target="_blank" rel="noopener">Releases &amp; changelog</a>
       <a href="https://github.com/Rskyss/cutpro/releases/tag/v0.2.4" target="_blank" rel="noopener">Windows preview</a>
       <a href="/llms.txt">llms.txt (AI docs)</a>
@@ -316,7 +320,7 @@
       <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a>
     </div>
     <div class="footer-meta">
-      <span>© 2026 CutPro · v0.3.1 · Built by <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
+      <span>© 2026 CutPro · v0.4 · Built by <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
       <a href="/zh/" hreflang="zh-CN">简体中文版本</a>
     </div>
   </footer>

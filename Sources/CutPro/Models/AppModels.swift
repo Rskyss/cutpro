@@ -519,6 +519,13 @@ final class AppState: ObservableObject {
     }() {
         didSet { UserDefaults.standard.set(saveDirectoryPath, forKey: "cutpro.save_dir") }
     }
+    /// 区域录屏声音偏好：默认开启电脑声音、关闭麦克风（首次使用不弹授权也不误录杂音）
+    @Published var recordSystemAudio: Bool = true {
+        didSet { UserDefaults.standard.set(recordSystemAudio, forKey: "cutpro.recorder.system_audio") }
+    }
+    @Published var recordMicrophone: Bool = false {
+        didSet { UserDefaults.standard.set(recordMicrophone, forKey: "cutpro.recorder.mic_audio") }
+    }
 
     @Published var historyItems: [CaptureHistoryItem] = []
     @Published var activePinCount: Int = 0
@@ -603,6 +610,12 @@ final class AppState: ObservableObject {
         }
         if let dir = UserDefaults.standard.string(forKey: "cutpro.save_dir") {
             self.saveDirectoryPath = dir
+        }
+        if UserDefaults.standard.object(forKey: "cutpro.recorder.system_audio") != nil {
+            self.recordSystemAudio = UserDefaults.standard.bool(forKey: "cutpro.recorder.system_audio")
+        }
+        if UserDefaults.standard.object(forKey: "cutpro.recorder.mic_audio") != nil {
+            self.recordMicrophone = UserDefaults.standard.bool(forKey: "cutpro.recorder.mic_audio")
         }
         if let cap = Self.loadShortcut(forKey: "cutpro.shortcut.capture") {
             self.captureShortcut = cap

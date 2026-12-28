@@ -5,7 +5,7 @@
   <meta name="color-scheme" content="only light">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CutPro Mac 安装指南、免公证打开与权限排障教程</title>
-  <meta name="description" content="手把手教你安装 CutPro v0.3.1（4.0 MB 双芯片通用版）：拖入应用程序、首次打开无法验证安全处理、录屏与辅助功能/设备控制权限一键自救及全部默认快捷键表。">
+  <meta name="description" content="手把手教你安装 CutPro v0.4（4.1 MB 双芯片通用版）：拖入应用程序、首次打开无法验证安全处理、录屏与辅助功能/设备控制权限一键自救及全部默认快捷键表。">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <meta name="theme-color" content="#ffffff">
   <meta name="author" content="Rsky (AIsoup Lab)">
@@ -22,7 +22,7 @@
   <meta property="og:locale" content="zh_CN">
   <meta property="og:locale:alternate" content="en_US">
   <meta property="og:title" content="CutPro Mac 安装指南、免公证打开与权限排障教程">
-  <meta property="og:description" content="手把手教你安装 CutPro v0.3.1（4.0 MB 双芯片通用版）：拖入应用程序、首次打开无法验证安全处理、录屏与辅助功能/设备控制权限一键自救及全部默认快捷键表。">
+  <meta property="og:description" content="手把手教你安装 CutPro v0.4（4.1 MB 双芯片通用版）：拖入应用程序、首次打开无法验证安全处理、录屏与辅助功能/设备控制权限一键自救及全部默认快捷键表。">
   <meta property="og:url" content="https://cp.aisoup.ai/zh/install-guide/">
   <meta property="og:image" content="https://cp.aisoup.ai/assets/og-zh.png">
   <meta property="og:image:secure_url" content="https://cp.aisoup.ai/assets/og-zh.png">
@@ -32,14 +32,14 @@
   <meta property="og:image:alt" content="CutPro Mac 安装指南、免公证打开与权限排障教程">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="CutPro Mac 安装指南、免公证打开与权限排障教程">
-  <meta name="twitter:description" content="手把手教你安装 CutPro v0.3.1（4.0 MB 双芯片通用版）：拖入应用程序、首次打开无法验证安全处理、录屏与辅助功能/设备控制权限一键自救及全部默认快捷键表。">
+  <meta name="twitter:description" content="手把手教你安装 CutPro v0.4（4.1 MB 双芯片通用版）：拖入应用程序、首次打开无法验证安全处理、录屏与辅助功能/设备控制权限一键自救及全部默认快捷键表。">
   <meta name="twitter:image" content="https://cp.aisoup.ai/assets/og-zh.png">
   <meta name="twitter:image:alt" content="CutPro Mac 安装指南、免公证打开与权限排障教程">
   <meta name="google-site-verification" content="HZgtCIyJ85ftexihCemJOWOEM96ltyco6r1KM3uV_YA">
   <meta name="msvalidate.01" content="77A25FE3C1002FEC200DBA0D5FBA1D3F">
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-XGL1TBZZEP"></script>
   <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-XGL1TBZZEP');</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.aisoup.ai/#organization","name":"AIsoup Lab","url":"https://www.aisoup.ai/","founder":{"@type":"Person","name":"Rsky"},"sameAs":["https://github.com/Rskyss/cutpro"]},{"@type":"WebSite","@id":"https://cp.aisoup.ai/#website","name":"CutPro","url":"https://cp.aisoup.ai/","inLanguage":"zh-CN","publisher":{"@id":"https://www.aisoup.ai/#organization"}},{"@type":"BreadcrumbList","@id":"https://cp.aisoup.ai/zh/install-guide/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://cp.aisoup.ai/zh/"},{"@type":"ListItem","position":2,"name":"安装与权限指南","item":"https://cp.aisoup.ai/zh/install-guide/"}]},{"@type":"FAQPage","@id":"https://cp.aisoup.ai/zh/install-guide/#faq","mainEntity":[{"@type":"Question","name":"执行 xattr -cr 这条命令安全吗？","acceptedAnswer":{"@type":"Answer","text":"只要确认安装包来自官方 GitHub 发布页就完全安全。它只清除 CutPro 这一个开源应用上的“网络下载隔离标记”，不会关闭或削弱 macOS 任何全局安全机制。"}},{"@type":"Question","name":"我已经在系统设置里开了录屏权限，为什么还是截不了图？","acceptedAnswer":{"@type":"Answer","text":"先确认是否误在 DMG 安装镜像里直接运行（必须先拖入「应用程序」），并重启一次 CutPro。若仍未生效，直接点设置页的「已开无效？」，按引导重新打开开关并点「重启生效」即可。"}},{"@type":"Question","name":"以后通过软件内自动更新升级，权限会失效吗？","acceptedAnswer":{"@type":"Answer","text":"从 v0.2.4 起不会了。公开版已使用固定代码签名证书打包，后续版本升级会自动延续你的录屏和辅助功能权限。"}},{"@type":"Question","name":"如何验证下载的安装包没有被篡改？","acceptedAnswer":{"@type":"Answer","text":"务必只从官方发布页 github.com/Rskyss/cutpro/releases 下载，不下载来源不明的第三方搬运包；有疑问也可以随时查看开源代码或本地自编译。"}},{"@type":"Question","name":"客户端支持英文界面吗？","acceptedAnswer":{"@type":"Answer","text":"支持。自 v0.3 起，CutPro 默认跟随 macOS 系统语言自动切换简体中文与 English（非中文系统自动兜底英文），你也可以随时在「设置 → 常规 → 界面语言」中手动切换，无需重启。"}}]},{"@type":"HowTo","@id":"https://cp.aisoup.ai/zh/install-guide/#howto","name":"如何安装 CutPro 并正确开启 macOS 录屏与辅助功能权限","description":"从官方发布页下载 CutPro v0.3.1 并拖入应用程序，安全处理首次打开提示后完成录屏与长截图权限开启。","step":[{"@type":"HowToStep","position":1,"name":"下载并拖入「应用程序」文件夹","text":"从 GitHub 官方发布页下载 CutPro-v0.3.1-macOS.dmg（仅 4.0 MB），打开后务必先将 CutPro 拖到右侧 Applications（应用程序）再启动，避免在只读镜像里运行。"},{"@type":"HowToStep","position":2,"name":"首次打开提示「无法验证」的安全处理","text":"开源免费项目暂未购买苹果公证证书，macOS 首次会弹出拦截提醒。请先确认下载来源为官方 GitHub 发布页，再在终端执行一次以下命令即可正常启动："},{"@type":"HowToStep","position":3,"name":"开启「屏幕录制」权限并重启生效","text":"在 CutPro 设置页点击「前往开启」，到系统设置 → 隐私与安全性 → 录屏与系统录音打开 CutPro 开关，再点「重启生效」。若是 v0.2.3 及更早临时签名版升级后开关已开却截不了图，点一次「已开无效？」按引导重开即可。"},{"@type":"HowToStep","position":4,"name":"开启「辅助功能 / 设备控制」权限解锁控速长截图","text":"macOS 14～26 在「辅助功能」里开启 CutPro，macOS 27+ 在「设备控制和数据访问」里开启。开关拨好切回软件后，底部引导条会自动收起并立刻激活控速滚动，无需退出长截图。"}]}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.aisoup.ai/#organization","name":"AIsoup Lab","url":"https://www.aisoup.ai/","founder":{"@type":"Person","name":"Rsky"},"sameAs":["https://github.com/Rskyss/cutpro"]},{"@type":"WebSite","@id":"https://cp.aisoup.ai/#website","name":"CutPro","url":"https://cp.aisoup.ai/","inLanguage":"zh-CN","publisher":{"@id":"https://www.aisoup.ai/#organization"}},{"@type":"BreadcrumbList","@id":"https://cp.aisoup.ai/zh/install-guide/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://cp.aisoup.ai/zh/"},{"@type":"ListItem","position":2,"name":"安装与权限指南","item":"https://cp.aisoup.ai/zh/install-guide/"}]},{"@type":"FAQPage","@id":"https://cp.aisoup.ai/zh/install-guide/#faq","mainEntity":[{"@type":"Question","name":"执行 xattr -cr 这条命令安全吗？","acceptedAnswer":{"@type":"Answer","text":"只要确认安装包来自官方 GitHub 发布页就完全安全。它只清除 CutPro 这一个开源应用上的“网络下载隔离标记”，不会关闭或削弱 macOS 任何全局安全机制。"}},{"@type":"Question","name":"我已经在系统设置里开了录屏权限，为什么还是截不了图？","acceptedAnswer":{"@type":"Answer","text":"先确认是否误在 DMG 安装镜像里直接运行（必须先拖入「应用程序」），并重启一次 CutPro。若仍未生效，直接点设置页的「已开无效？」，按引导重新打开开关并点「重启生效」即可。"}},{"@type":"Question","name":"以后通过软件内自动更新升级，权限会失效吗？","acceptedAnswer":{"@type":"Answer","text":"从 v0.2.4 起不会了。公开版已使用固定代码签名证书打包，后续版本升级会自动延续你的录屏和辅助功能权限。"}},{"@type":"Question","name":"如何验证下载的安装包没有被篡改？","acceptedAnswer":{"@type":"Answer","text":"务必只从官方发布页 github.com/Rskyss/cutpro/releases 下载，不下载来源不明的第三方搬运包；有疑问也可以随时查看开源代码或本地自编译。"}},{"@type":"Question","name":"客户端支持英文界面吗？","acceptedAnswer":{"@type":"Answer","text":"支持。自 v0.3 起，CutPro 默认跟随 macOS 系统语言自动切换简体中文与 English（非中文系统自动兜底英文），你也可以随时在「设置 → 常规 → 界面语言」中手动切换，无需重启。"}}]},{"@type":"HowTo","@id":"https://cp.aisoup.ai/zh/install-guide/#howto","name":"如何安装 CutPro 并正确开启 macOS 录屏与辅助功能权限","description":"从官方发布页下载 CutPro v0.4 并拖入应用程序，安全处理首次打开提示后完成录屏与长截图权限开启。","step":[{"@type":"HowToStep","position":1,"name":"下载并拖入「应用程序」文件夹","text":"从 GitHub 官方发布页下载 CutPro-v0.4-macOS.dmg（仅 4.1 MB），打开后务必先将 CutPro 拖到右侧 Applications（应用程序）再启动，避免在只读镜像里运行。"},{"@type":"HowToStep","position":2,"name":"首次打开提示「无法验证」的安全处理","text":"开源免费项目暂未购买苹果公证证书，macOS 首次会弹出拦截提醒。请先确认下载来源为官方 GitHub 发布页，再在终端执行一次以下命令即可正常启动："},{"@type":"HowToStep","position":3,"name":"开启「屏幕录制」权限并重启生效","text":"在 CutPro 设置页点击「前往开启」，到系统设置 → 隐私与安全性 → 录屏与系统录音打开 CutPro 开关，再点「重启生效」。录屏的电脑内部原声直接复用此权限免装虚拟声卡；仅在首次主动点开麦克风开关时才申请麦克风权限。若是 v0.2.3 及更早临时签名版升级后开关已开却截不了图，点一次「已开无效？」按引导重开即可。"},{"@type":"HowToStep","position":4,"name":"开启「辅助功能 / 设备控制」权限解锁控速长截图","text":"macOS 14～26 在「辅助功能」里开启 CutPro，macOS 27+ 在「设备控制和数据访问」里开启。开关拨好切回软件后，底部引导条会自动收起并立刻激活控速滚动，无需退出长截图。"}]}]}</script>
   <link rel="stylesheet" href="../../site.css">
   <link rel="stylesheet" href="../../subpage.css">
   <script src="../../subpage.js" defer></script>
@@ -105,7 +105,7 @@
         <a lang="en" hreflang="en" href="/install-guide/" data-lang="en">EN</a>
         <a lang="zh-CN" hreflang="zh-CN" href="/zh/install-guide/" data-lang="zh" aria-current="page">中文</a>
       </div>
-      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">免费下载</a>
+      <a class="primary small" href="https://github.com/Rskyss/cutpro/releases/download/v0.4/CutPro-v0.4-macOS.dmg">免费下载</a>
       <button class="hamburger" type="button" aria-controls="links" aria-expanded="false" aria-label="导航菜单"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
     </div>
     
@@ -119,18 +119,18 @@
       </nav>
       <section class="sub-hero">
         <div class="sub-eyebrow">安装与权限排障</div>
-        <h1>CutPro v0.3.1 安装、首次打开与权限自救指南</h1>
-        <p class="sub-lead">下载好仅 4.0 MB 的双芯片通用安装包后，按下面 4 步即可在 1 分钟内顺畅启用截图、长截图、录屏和离线提字，顺带把常见问题一次讲透。</p>
-        <div class="sub-meta"><span>最新版：v0.3.1</span><span>4.0 MB 双芯片通用</span><span>macOS 14.0+</span></div>
+        <h1>CutPro v0.4 安装、首次打开与权限自救指南</h1>
+        <p class="sub-lead">下载好仅 4.1 MB 的双芯片通用安装包后，按下面 4 步即可在 1 分钟内顺畅启用截图、长截图、录屏和离线提字，顺带把常见问题一次讲透。</p>
+        <div class="sub-meta"><span>最新版：v0.4</span><span>4.1 MB 双芯片通用</span><span>macOS 14.0+</span></div>
         <div class="sub-actions">
-          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版（4.0 MB）</a>
+          <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.4/CutPro-v0.4-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版（4.1 MB）</a>
           <a class="btn outline" href="/zh/">返回首页看互动演示</a>
         </div>
       </section>
 
       <section class="tldr-card" aria-label="极简安装摘要">
         <h2>极简安装摘要</h2>
-        <p>下载官方 CutPro-v0.3.1-macOS.dmg → 务必先拖进「应用程序」再打开 → 若提示无法验证执行一次官方放行命令 → 按指引开启屏幕录制与辅助功能（macOS 27 称「设备控制和数据访问」）并点「重启生效」即可使用。</p>
+        <p>下载官方 CutPro-v0.4-macOS.dmg → 务必先拖进「应用程序」再打开 → 若提示无法验证执行一次官方放行命令 → 按指引开启屏幕录制与辅助功能（macOS 27 称「设备控制和数据访问」）并点「重启生效」即可使用。</p>
         <ul class="tldr-list">
           <li>切勿直接在只读 DMG 安装镜像里双击运行，否则权限无法保存且无法自动更新。</li>
           <li>从 v0.2.4 起公开包已启用固定证书签名，后续升级将自动保留系统权限。</li>
@@ -151,7 +151,7 @@
           <div class="step-num" aria-hidden="true">1</div>
           <div>
             <h3>下载并拖入「应用程序」文件夹</h3>
-            <p>从 GitHub 官方发布页下载 CutPro-v0.3.1-macOS.dmg（仅 4.0 MB），打开后务必先将 CutPro 拖到右侧 Applications（应用程序）再启动，避免在只读镜像里运行。</p>
+            <p>从 GitHub 官方发布页下载 CutPro-v0.4-macOS.dmg（仅 4.1 MB），打开后务必先将 CutPro 拖到右侧 Applications（应用程序）再启动，避免在只读镜像里运行。</p>
             
           </div>
         </li>
@@ -167,7 +167,7 @@
           <div class="step-num" aria-hidden="true">3</div>
           <div>
             <h3>开启「屏幕录制」权限并重启生效</h3>
-            <p>在 CutPro 设置页点击「前往开启」，到系统设置 → 隐私与安全性 → 录屏与系统录音打开 CutPro 开关，再点「重启生效」。若是 v0.2.3 及更早临时签名版升级后开关已开却截不了图，点一次「已开无效？」按引导重开即可。</p>
+            <p>在 CutPro 设置页点击「前往开启」，到系统设置 → 隐私与安全性 → 录屏与系统录音打开 CutPro 开关，再点「重启生效」。录屏的电脑内部原声直接复用此权限免装虚拟声卡；仅在首次主动点开麦克风开关时才申请麦克风权限。若是 v0.2.3 及更早临时签名版升级后开关已开却截不了图，点一次「已开无效？」按引导重开即可。</p>
             
           </div>
         </li>
@@ -208,7 +208,7 @@
         <tr>
           <th scope="row">区域录屏 / GIF</th>
           <td class="col-cutpro"><kbd>⌃ ⌥ R</kbd></td>
-          <td>自由框选区域录制高清 MP4 视频或循环 GIF 动图</td>
+          <td>录制高清 MP4（电脑原声 + 麦克风混音，中途可静音）或 GIF</td>
         </tr>
         <tr>
           <th scope="row">画布标注工具切换</th>
@@ -242,6 +242,10 @@
     <section class="sub-section">
       <h2>近期核心版本演进</h2>
       <div class="release-list">
+        <div class="release-row">
+          <div><span class="ver">v0.4</span><span class="date">2026-12-28</span></div>
+          <p>上线 MP4 区域录屏「电脑声音 + 麦克风」双源独立开关与单轨实时混音（默认开电脑声音、关麦克风），支持录制中途一键静音/闭麦、无麦/拒权优雅降级及极端边界防闪退加固。</p>
+        </div>
         <div class="release-row">
           <div><span class="ver">v0.3.1</span><span class="date">2026-12-27</span></div>
           <p>根治 macOS 27 下截图像素放大镜偶发闪退，并为全软件画布文字渲染建立统一预缓存与防空保护层。</p>
@@ -282,17 +286,17 @@
 
       <section class="sub-cta">
         <img src="../../assets/cutpro.png" width="64" height="64" alt="CutPro">
-        <h2>准备好安装 CutPro v0.3.1 了吗？</h2>
-        <p>点击下载官方 4.0 MB 双芯片通用安装包，也可前往 GitHub 查看完整更新日志。</p>
-        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版</a>
-        <div class="facts">v0.3.1<span>macOS 14.0+</span><span>Apple 芯片与 Intel 通用</span></div>
+        <h2>准备好安装 CutPro v0.4 了吗？</h2>
+        <p>点击下载官方 4.1 MB 双芯片通用安装包，也可前往 GitHub 查看完整更新日志。</p>
+        <a class="btn primary" href="https://github.com/Rskyss/cutpro/releases/download/v0.4/CutPro-v0.4-macOS.dmg"><svg><use href="#i-apple"/></svg>免费下载 Mac 版</a>
+        <div class="facts">v0.4<span>macOS 14.0+</span><span>Apple 芯片与 Intel 通用</span></div>
       </section>
     </div>
   </main>
   <footer class="wrap site-footer">
     <div class="footer-brand">
       <a class="brand" href="/zh/"><img src="../../assets/cutpro.png" alt="" width="30" height="30">CutPro</a>
-      <p class="footer-note">免费开源的 macOS 原生截图工具（4.0 MB 双芯片通用，MIT 协议）。</p>
+      <p class="footer-note">免费开源的 macOS 原生截图工具（4.1 MB 双芯片通用，MIT 协议）。</p>
     </div>
     <div class="footer-col">
       <h3>功能与对比</h3>
@@ -303,7 +307,7 @@
     </div>
     <div class="footer-col">
       <h3>下载与文档</h3>
-      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.3.1/CutPro-v0.3.1-macOS.dmg">下载 v0.3.1（.dmg）</a>
+      <a href="https://github.com/Rskyss/cutpro/releases/download/v0.4/CutPro-v0.4-macOS.dmg">下载 v0.4（.dmg）</a>
       <a href="https://github.com/Rskyss/cutpro/releases" target="_blank" rel="noopener">更新日志</a>
       <a href="https://github.com/Rskyss/cutpro/releases/tag/v0.2.4" target="_blank" rel="noopener">Windows 预览版</a>
       <a href="/llms.txt">llms.txt (AI docs)</a>
@@ -316,7 +320,7 @@
       <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a>
     </div>
     <div class="footer-meta">
-      <span>© 2026 CutPro · v0.3.1 · 出品方 <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
+      <span>© 2026 CutPro · v0.4 · 出品方 <a href="https://www.aisoup.ai/" target="_blank" rel="noopener">AIsoup Lab</a></span>
       <a href="/" hreflang="en">English version</a>
     </div>
   </footer>

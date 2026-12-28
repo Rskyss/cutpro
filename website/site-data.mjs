@@ -10,15 +10,15 @@ export const LICENSE_URL = `${GITHUB_REPO_URL}/blob/main/LICENSE`;
 export const WINDOWS_PREVIEW_URL = `${GITHUB_REPO_URL}/releases/tag/v0.2.4`;
 
 export const APP_NAME = 'CutPro';
-export const APP_VERSION = '0.3.1';
+export const APP_VERSION = '0.4';
 export const APP_TAG = `v${APP_VERSION}`;
-export const APP_SIZE = '4.0 MB';
+export const APP_SIZE = '4.1 MB';
 export const APP_MIN_OS = 'macOS 14.0+';
 export const APP_ARCH = 'Apple Silicon & Intel';
 export const APP_ARCH_ZH = 'Apple 芯片与 Intel 通用';
 export const MAX_SCROLL_HEIGHT = '64,000 px';
-export const RELEASE_DATE = '2026-12-27';
-export const SITE_UPDATED_DATE = '2026-12-27';
+export const RELEASE_DATE = '2026-12-28';
+export const SITE_UPDATED_DATE = '2026-12-28';
 export const COMPARE_VERIFIED_DATE = '2026-12';
 
 // 谷歌统计（GA4）与 Google / Bing 站长验证开关位（未填写时零外部脚本请求、零报错）
@@ -162,8 +162,8 @@ export function buildSoftwareEntity(lang) {
     author: { '@id': `${STUDIO_URL}#organization` },
     publisher: { '@id': `${STUDIO_URL}#organization` },
     description: isEn
-      ? `CutPro is a free, open-source native macOS screenshot, scrolling capture (up to ${MAX_SCROLL_HEIGHT}), MP4/GIF screen recording, offline Apple Vision OCR, in-place translation, and Ask AI utility in ${APP_SIZE}.`
-      : `CutPro 是一款约 ${APP_SIZE} 的免费开源 macOS 原生截图工具，集成了最高 ${MAX_SCROLL_HEIGHT} 控速滚动长截图、MP4/GIF 区域录屏、离线 Apple Vision 文字识别、原位实底覆盖翻译与圈选问 AI。`,
+      ? `CutPro is a free, open-source native macOS screenshot, scrolling capture (up to ${MAX_SCROLL_HEIGHT}), MP4/GIF screen recording with system & mic audio mixing, offline Apple Vision OCR, in-place translation, and Ask AI utility in ${APP_SIZE}.`
+      : `CutPro 是一款约 ${APP_SIZE} 的免费开源 macOS 原生截图工具，集成了最高 ${MAX_SCROLL_HEIGHT} 控速滚动长截图、支持电脑原声与麦克风混音的 MP4/GIF 区域录屏、离线 Apple Vision 文字识别、原位实底覆盖翻译与圈选问 AI。`,
     offers: {
       '@type': 'Offer',
       price: '0',
@@ -174,7 +174,7 @@ export function buildSoftwareEntity(lang) {
           'Editable screenshot annotations (rectangle, circle, arrow, pen, mosaic, text, step numbers)',
           `Paced retina scrolling screenshots up to ${MAX_SCROLL_HEIGHT}`,
           'Automatic fixed toolbar/sidebar cropping and lazy-load ad recovery',
-          'Region screen recording to H.264 MP4 or looping GIF',
+          'Region screen recording to H.264 MP4 (with system audio & microphone voiceover mixing and live mute) or looping GIF',
           '100% offline OCR powered by Apple Vision',
           'Floating pin windows with scroll zoom and opacity control',
           'Zero-popup in-place overlay screenshot translation (BYOK)',
@@ -185,7 +185,7 @@ export function buildSoftwareEntity(lang) {
           '7 大可二次编辑标注工具（矩形、圆形、箭头、画笔、马赛克、文字、序号笔）',
           `最高 ${MAX_SCROLL_HEIGHT} 控速滚动高清长截图`,
           '整窗智能去固定栏、抗懒加载广告断层与动态表情防重拼',
-          '区域录屏导出高清 MP4 视频或循环 GIF 动图',
+          '区域录屏导出高清 MP4 视频（支持电脑内部原声与麦克风讲解混音及录制中途实时静音）或循环 GIF 动图',
           '基于 Apple Vision 的 100% 本机离线文字识别（OCR）',
           '桌面悬浮贴图（滚轮缩放、调透明与超长图滚动阅读）',
           '零弹窗原位实底覆盖截图翻译（自带 API 密钥）',

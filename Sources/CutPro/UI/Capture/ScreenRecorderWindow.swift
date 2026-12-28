@@ -19,10 +19,15 @@ final class ScreenRecorderState: ObservableObject {
     @Published var phase: Phase = .ready
     @Published var format: RecordingFormat = .mp4
     @Published var showsCursor: Bool = true
+    @Published var recordSystemAudio: Bool
+    @Published var recordMicrophone: Bool
+    @Published private(set) var isRequestingMicPermission: Bool = false
     @Published var elapsedSeconds: Int = 0
 
     private let engine = ScreenRecorderEngine()
     private var timerCancellable: AnyCancellable?
+    private var isStarting = false
+    private var isCancelled = false
 
     var onBorderColorChanged: ((NSColor) -> Void)?
     var onCloseRequested: (() -> Void)?
@@ -30,10 +35,24 @@ final class ScreenRecorderState: ObservableObject {
     init(screen: NSScreen, localSelectionRect: CGRect) {
         self.screen = screen
         self.localSelectionRect = localSelectionRect
+        self.recordSystemAudio = AppState.shared.recordSystemAudio
+        let savedMic = AppState.shared.recordMicrophone
+        // 静默核验麦克风硬件与授权，不满足时自动回退关闭且绝不主动弹权限窗
+        if savedMic && PermissionService.hasAvailableMicrophoneDevice() && PermissionService.microphoneAuthorizationStatus() == .authorized {
+            self.recordMicrophone = true
+        } else {
+            self.recordMicrophone = false
+        }
         engine.onRuntimeError = { [weak self] msg in
             Task { @MainActor in
                 AppState.shared.showToast(tr("录屏中断：\(msg)", "Recording stopped: \(msg)"))
                 self?.cancelAndClose()
+            }
+        }
+        engine.onMicrophoneUnavailable = { [weak self] msg in
+            Task { @MainActor in
+                self?.recordMicrophone = false
+                AppState.shared.showToast(msg)
             }
         }
     }
@@ -44,11 +63,95 @@ final class ScreenRecorderState: ObservableObject {
         return String(format: "%02d:%02d", m, s)
     }
 
+    func toggleSystemAudio() {
+        guard format == .mp4 else { return }
+        recordSystemAudio.toggle()
+        AppState.shared.recordSystemAudio = recordSystemAudio
+        switch phase {
+        case .recording, .paused:
+            engine.setSystemAudioEnabled(recordSystemAudio)
+        default:
+            break
+        }
+    }
+
+    func toggleMicrophone() {
+        guard format == .mp4, !isRequestingMicPermission else { return }
+        if recordMicrophone {
+            recordMicrophone = false
+            AppState.shared.recordMicrophone = false
+            switch phase {
+            case .recording, .paused:
+                engine.setMicrophoneEnabled(false)
+            default:
+                break
+            }
+            return
+        }
+
+        guard PermissionService.hasAvailableMicrophoneDevice() else {
+            AppState.shared.showToast(tr("未检测到可用麦克风设备", "No microphone device found"))
+            return
+        }
+
+        let status = PermissionService.microphoneAuthorizationStatus()
+        switch status {
+        case .authorized:
+            recordMicrophone = true
+            AppState.shared.recordMicrophone = true
+            switch phase {
+            case .recording, .paused:
+                engine.setMicrophoneEnabled(true)
+            default:
+                break
+            }
+        case .notDetermined:
+            isRequestingMicPermission = true
+            Task { @MainActor [weak self] in
+                let granted = await PermissionService.requestMicrophoneAccess()
+                guard let self else { return }
+                self.isRequestingMicPermission = false
+                // 弹窗期间若会话已取消、已进入导出/完成态，或已切回 GIF，则不错误改写开关与启动硬件
+                guard !self.isCancelled, self.format == .mp4 else { return }
+                switch self.phase {
+                case .exporting, .finished:
+                    return
+                case .ready, .recording, .paused:
+                    break
+                }
+                if granted {
+                    self.recordMicrophone = true
+                    AppState.shared.recordMicrophone = true
+                    switch self.phase {
+                    case .recording, .paused:
+                        self.engine.setMicrophoneEnabled(true)
+                    default:
+                        break
+                    }
+                } else {
+                    self.recordMicrophone = false
+                    AppState.shared.recordMicrophone = false
+                    AppState.shared.showToast(tr("未开启麦克风权限，可在系统设置中开启", "Microphone access denied — enable in System Settings"))
+                }
+            }
+        case .denied, .restricted:
+            recordMicrophone = false
+            AppState.shared.recordMicrophone = false
+            AppState.shared.showToast(tr("请先在系统设置 → 麦克风中开启 CutPro", "Enable CutPro in System Settings → Microphone"))
+            PermissionService.openMicrophoneSettings()
+        @unknown default:
+            break
+        }
+    }
+
     func start() {
-        guard case .ready = phase else { return }
+        guard case .ready = phase, !isStarting, !isCancelled else { return }
+        isStarting = true
         elapsedSeconds = 0
         let chosenFormat = format
         let chosenCursor = showsCursor
+        let chosenSystemAudio = (chosenFormat == .mp4) && recordSystemAudio
+        let chosenMic = (chosenFormat == .mp4) && recordMicrophone
         let saveDir = AppState.shared.saveDirectoryPath
 
         Task { @MainActor [weak self] in
@@ -60,13 +163,26 @@ final class ScreenRecorderState: ObservableObject {
                     format: chosenFormat,
                     fps: chosenFormat.defaultFPS,
                     showsCursor: chosenCursor,
+                    recordSystemAudio: chosenSystemAudio,
+                    recordMicrophone: chosenMic,
                     saveDirectoryPath: saveDir
                 )
+                self.isStarting = false
+                if self.isCancelled {
+                    self.performStop(discard: true)
+                    return
+                }
                 self.phase = .recording
                 self.onBorderColorChanged?(NSColor(srgbRed: 0.94, green: 0.27, blue: 0.27, alpha: 0.95))
                 self.startTimer()
+            } catch is CancellationError {
+                self.isStarting = false
+                self.onCloseRequested?()
             } catch {
-                AppState.shared.showToast(tr("无法启动录屏：\(error.localizedDescription)", "Could not start recording: \(error.localizedDescription)"))
+                self.isStarting = false
+                if !self.isCancelled {
+                    AppState.shared.showToast(tr("无法启动录屏：\(error.localizedDescription)", "Could not start recording: \(error.localizedDescription)"))
+                }
                 self.onCloseRequested?()
             }
         }
@@ -98,7 +214,13 @@ final class ScreenRecorderState: ObservableObject {
     }
 
     func cancelAndClose() {
+        isCancelled = true
         stopTimer()
+        if isStarting {
+            engine.cancelPendingStart()
+            onCloseRequested?()
+            return
+        }
         switch phase {
         case .recording, .paused:
             performStop(discard: true)
@@ -214,7 +336,7 @@ final class ScreenRecorderManager {
             self?.closeAll()
         }
 
-        let barSize = CGSize(width: 408, height: 48)
+        let barSize = CGSize(width: 476, height: 48)
         let origin = preferredBarOrigin(for: barSize, around: appKitFrame, on: screen)
 
         let panel = ScreenRecorderPanel(
@@ -272,7 +394,7 @@ final class ScreenRecorderManager {
 }
 
 /// 极简深色毛玻璃录屏控制胶囊（准备态 / 录制态 / 导出态 / 完成态）
-private struct ScreenRecorderControlBarView: View {
+struct ScreenRecorderControlBarView: View {
     @ObservedObject var state: ScreenRecorderState
     @ObservedObject var appState = AppState.shared
     let onDismissFinished: () -> Void
@@ -320,6 +442,16 @@ private struct ScreenRecorderControlBarView: View {
                 }
                 .buttonStyle(.plain)
                 .help(state.showsCursor ? tr("已开启：录制鼠标指针", "Cursor visible in recording") : tr("已关闭：隐藏鼠标指针", "Cursor hidden in recording"))
+
+                // 电脑声音 & 麦克风独立开关（GIF 格式自动置灰禁用）
+                audioToggleButton(
+                    toggle: RecorderAudioToggleState.systemAudio(format: state.format, enabled: state.recordSystemAudio),
+                    action: { state.toggleSystemAudio() }
+                )
+                audioToggleButton(
+                    toggle: RecorderAudioToggleState.microphone(format: state.format, enabled: state.recordMicrophone),
+                    action: { state.toggleMicrophone() }
+                )
 
                 Text("\(Int(state.localSelectionRect.width))×\(Int(state.localSelectionRect.height))")
                     .font(.system(size: 11, design: .monospaced))
@@ -376,6 +508,18 @@ private struct ScreenRecorderControlBarView: View {
                 }
 
                 Spacer(minLength: 8)
+
+                // MP4 录制进行中保留实时声音开关，随时可一键静音/恢复收音
+                if state.format == .mp4 {
+                    audioToggleButton(
+                        toggle: RecorderAudioToggleState.systemAudio(format: state.format, enabled: state.recordSystemAudio),
+                        action: { state.toggleSystemAudio() }
+                    )
+                    audioToggleButton(
+                        toggle: RecorderAudioToggleState.microphone(format: state.format, enabled: state.recordMicrophone),
+                        action: { state.toggleMicrophone() }
+                    )
+                }
 
                 // 暂停 / 继续
                 Button {
@@ -476,7 +620,7 @@ private struct ScreenRecorderControlBarView: View {
             }
         }
         .padding(.horizontal, 12)
-        .frame(width: 408, height: 48)
+        .frame(width: 476, height: 48)
         .background(DesignTokens.glassDarkBackground)
         .overlay(
             RoundedRectangle(cornerRadius: 12)
@@ -484,6 +628,29 @@ private struct ScreenRecorderControlBarView: View {
         )
         .cornerRadius(12)
         .shadow(color: .black.opacity(0.45), radius: 16, y: 5)
+    }
+
+    private func audioToggleButton(toggle: RecorderAudioToggleState, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: toggle.iconName)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(
+                    !toggle.isInteractive
+                        ? .white.opacity(0.22)
+                        : (toggle.isActive ? .white : .white.opacity(0.42))
+                )
+                .frame(width: 28, height: 28)
+                .background(
+                    !toggle.isInteractive
+                        ? Color.white.opacity(0.03)
+                        : (toggle.isActive ? Color.white.opacity(0.14) : Color.white.opacity(0.05))
+                )
+                .cornerRadius(7)
+        }
+        .buttonStyle(.plain)
+        .disabled(!toggle.isInteractive)
+        .help(toggle.tooltip)
+        .accessibilityLabel(toggle.tooltip)
     }
 
     private func closeIconButton(tip: String? = nil, action: @escaping () -> Void) -> some View {

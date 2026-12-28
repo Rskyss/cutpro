@@ -167,7 +167,7 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.3.1</string>
+  <string>0.4</string>
   <key>CFBundleVersion</key>
   <string>1</string>
   <key>LSMinimumSystemVersion</key>
@@ -177,7 +177,9 @@ cat > "$CONTENTS_DIR/Info.plist" << 'EOF'
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSScreenCaptureUsageDescription</key>
-  <string>CutPro needs Screen Recording access to capture crisp screenshots, scrolling pages, and window bounds.</string>
+  <string>CutPro needs Screen Recording access to capture crisp screenshots, scrolling pages, window bounds, screen recordings, and system audio.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>CutPro needs Microphone access when you enable microphone voiceover during screen recording.</string>
 </dict>
 </plist>
 EOF
@@ -186,11 +188,13 @@ EOF
 mkdir -p "$RESOURCES_DIR/en.lproj" "$RESOURCES_DIR/zh-Hans.lproj"
 cat > "$RESOURCES_DIR/en.lproj/InfoPlist.strings" << 'EOF'
 "CFBundleDisplayName" = "CutPro";
-"NSScreenCaptureUsageDescription" = "CutPro needs Screen Recording access to capture crisp screenshots, scrolling pages, and window bounds.";
+"NSScreenCaptureUsageDescription" = "CutPro needs Screen Recording access to capture crisp screenshots, scrolling pages, window bounds, screen recordings, and system audio.";
+"NSMicrophoneUsageDescription" = "CutPro needs Microphone access when you enable microphone voiceover during screen recording.";
 EOF
 cat > "$RESOURCES_DIR/zh-Hans.lproj/InfoPlist.strings" << 'EOF'
 "CFBundleDisplayName" = "CutPro";
-"NSScreenCaptureUsageDescription" = "CutPro 需要屏幕录制权限以捕捉桌面高清截图和窗口边界。";
+"NSScreenCaptureUsageDescription" = "CutPro 需要屏幕录制权限以捕捉高清截图、窗口边界、区域录屏与电脑内部声音。";
+"NSMicrophoneUsageDescription" = "开启录屏麦克风开关时，CutPro 需要麦克风权限以录制你的讲解声音。";
 EOF
 
 # 可选：若本机存在 .env.local（已被 .gitignore 忽略），仅在非公开签名模式下注入默认 AI 配置

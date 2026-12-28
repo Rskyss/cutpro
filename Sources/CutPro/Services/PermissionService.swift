@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import AVFoundation
 import CoreGraphics
 import ScreenCaptureKit
 
@@ -162,6 +163,28 @@ enum PermissionService {
 
     static func openAccessibilitySettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// 检测当前电脑是否存在可用的麦克风音频输入设备
+    static func hasAvailableMicrophoneDevice() -> Bool {
+        AVCaptureDevice.default(for: .audio) != nil
+    }
+
+    /// 查询麦克风隐私授权状态
+    static func microphoneAuthorizationStatus() -> AVAuthorizationStatus {
+        AVCaptureDevice.authorizationStatus(for: .audio)
+    }
+
+    /// 异步请求系统麦克风使用权限
+    static func requestMicrophoneAccess() async -> Bool {
+        await AVCaptureDevice.requestAccess(for: .audio)
+    }
+
+    /// 打开「系统设置 → 隐私与安全性 → 麦克风」
+    static func openMicrophoneSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
             NSWorkspace.shared.open(url)
         }
     }

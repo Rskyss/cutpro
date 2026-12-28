@@ -29,7 +29,7 @@ export const SUBPAGES = {
         'Free forever & MIT open source — no trial timer, no watermark, no account required.',
         `Pure native Swift universal binary (${APP_SIZE}) for Apple Silicon and Intel Macs.`,
         'Core features stay 100% offline on your Mac; AI features use your own API key.',
-        'Trade-off: no built-in system audio recording, cloud link hosting, or stable Windows build yet.',
+        'Trade-off: no webcam overlay, built-in cloud link hosting, or stable Windows build yet.',
       ],
       sections: [
         {
@@ -88,7 +88,7 @@ export const SUBPAGES = {
             {
               feature: 'MP4 / GIF recording',
               cells: [
-                { badge: 'yes', text: 'MP4 & GIF (video only, no audio yet)' },
+                { badge: 'yes', text: 'MP4 (system + mic audio, live mute) & GIF' },
                 { badge: 'yes', text: 'MP4 & GIF + system/mic audio' },
                 { badge: 'yes', text: 'Screen & GIF recording' },
                 { badge: 'no', text: 'Not built in' },
@@ -166,7 +166,7 @@ export const SUBPAGES = {
             {
               title: 'Choose an alternative instead if you need…',
               bullets: [
-                '<strong>Audio inside screen recordings or webcam overlays:</strong> CleanShot X is built for narrated video demos and instant cloud links.',
+                '<strong>Webcam overlays or instant cloud share links:</strong> CleanShot X is built for camera-in-corner demos and hosted team links.',
                 '<strong>A single paid license synced across Windows and macOS:</strong> PixPin or Snipaste are stronger cross-platform daily drivers today.',
                 '<strong>Zero third-party installs:</strong> macOS built-in Screenshot (⌘⇧4 / ⌘⇧5) handles quick static captures out of the box.',
               ],
@@ -177,7 +177,7 @@ export const SUBPAGES = {
       faqs: [
         {
           q: 'Is CutPro really a free alternative to CleanShot X?',
-          a: 'Yes for core workflows. CutPro covers annotations, scrolling screenshots, floating pins, offline OCR, and MP4/GIF region recording completely free under the MIT license. You only pay a commercial tool like CleanShot X if you specifically need built-in system audio recording, webcam overlays, or hosted cloud sharing links.',
+          a: 'Yes for core workflows. CutPro covers annotations, scrolling screenshots, floating pins, offline OCR, and MP4 region recording (with system audio & microphone mixing and live mute) plus GIF completely free under the MIT license. You only pay a commercial tool like CleanShot X if you specifically need webcam overlays or hosted cloud sharing links.',
         },
         {
           q: 'How does CutPro compare to PixPin and Snipaste on macOS?',
@@ -212,7 +212,7 @@ export const SUBPAGES = {
         '永久免费 + MIT 开源，无试用倒计时、无水印、无需注册登录。',
         `纯 Swift 原生双芯片通用包（仅 ${APP_SIZE}），Apple 芯片与 Intel Mac 一包通吃。`,
         '所有高频核心功能 100% 本机离线运行；可选 AI 功能由你自己填写 API 密钥。',
-        '坦诚短板：目前不支持录制系统内录声音、无自带云端图床短链、Windows 仅预览版。',
+        '坦诚短板：目前暂不含摄像头人像画中画、无自带云端图床短链、Windows 仅预览版。',
       ],
       sections: [
         {
@@ -271,7 +271,7 @@ export const SUBPAGES = {
             {
               feature: '区域录屏 / GIF',
               cells: [
-                { badge: 'yes', text: '支持 MP4 与 GIF（暂不录声音）' },
+                { badge: 'yes', text: '支持 MP4（电脑声音 + 麦克风混音，中途可静音）与 GIF' },
                 { badge: 'yes', text: 'MP4/GIF + 系统与麦克风声音' },
                 { badge: 'yes', text: '支持录屏与 GIF' },
                 { badge: 'no', text: '不支持' },
@@ -349,7 +349,7 @@ export const SUBPAGES = {
             {
               title: '这些情况建议选其他工具',
               bullets: [
-                '<strong>需要边录屏边录人声/内录音频，或生成云端分享短链：</strong>CleanShot X 更适合制作带解说视频与团队异步分享。',
+                '<strong>需要摄像头人像画中画，或一键生成云端分享短链：</strong>CleanShot X 更适合带真人出镜与云端托管的团队分享。',
                 '<strong>主力系统是 Windows 且追求双端完全一致体验：</strong>PixPin 或 Snipaste 在 Windows 端目前更成熟。',
                 '<strong>只需偶尔静帧截图、不想装任何第三方软件：</strong>系统自带截图（⌘⇧4 / ⌘⇧5）就足够。',
               ],
@@ -360,7 +360,7 @@ export const SUBPAGES = {
       faqs: [
         {
           q: 'CutPro 能免费替代 CleanShot X 吗？',
-          a: '对日常高频截图、标注、长截图、贴图、离线提字和无声录屏/GIF 来说完全可以。只有当你明确需要系统内录音频、摄像头画中画或官方云端短链托管时，才更值得付费购买 CleanShot X。',
+          a: '对日常高频截图、标注、长截图、贴图、离线提字以及带电脑原声和麦克风讲解的 MP4 录屏 / GIF 来说完全可以。只有当你明确需要摄像头画中画或官方云端短链托管时，才更值得付费购买 CleanShot X。',
         },
         {
           q: 'CutPro 和 PixPin、Snipaste 相比核心优势在哪？',
@@ -826,7 +826,7 @@ export const SUBPAGES = {
             },
             {
               title: 'Enable Screen Recording permission',
-              text: 'Open CutPro Settings, click the button to open System Settings → Privacy & Security → Screen & System Audio Recording, toggle CutPro ON, and restart CutPro. If you upgraded from an older ad-hoc build (v0.2.3 or earlier) and an enabled switch still fails, click the permission reset helper once and restart.',
+              text: 'Open CutPro Settings, click the button to open System Settings → Privacy & Security → Screen & System Audio Recording, toggle CutPro ON, and restart CutPro. System audio in MP4 recordings reuses this permission with no virtual driver needed; Microphone access is only requested the first time you click the mic button. If you upgraded from an older ad-hoc build (v0.2.3 or earlier) and an enabled switch still fails, click the permission reset helper once and restart.',
             },
             {
               title: 'Enable Accessibility for paced scrolling screenshots',
@@ -847,7 +847,7 @@ export const SUBPAGES = {
           rows: [
             { feature: 'Screenshot & annotations', cells: ['<kbd>⌃ ⌥ A</kbd>', 'Select a region, annotate, pin, OCR, translate or ask AI'] },
             { feature: 'Scrolling screenshot', cells: ['<kbd>⌃ ⌥ L</kbd>', `Click a window and scroll to stitch up to ${MAX_SCROLL_HEIGHT}`] },
-            { feature: 'Region video / GIF', cells: ['<kbd>⌃ ⌥ R</kbd>', 'Record selected screen area as MP4 or looping GIF'] },
+            { feature: 'Region video / GIF', cells: ['<kbd>⌃ ⌥ R</kbd>', 'Record MP4 (system & mic audio, live mute) or looping GIF'] },
             { feature: 'Annotation tools', cells: ['<kbd>R</kbd> <kbd>O</kbd> <kbd>A</kbd> <kbd>P</kbd> <kbd>M</kbd> <kbd>T</kbd> <kbd>N</kbd>', 'Rect, Circle, Arrow, Pen, Mosaic, Text, Step Number'] },
             { feature: 'Copy / Cancel / Delete', cells: ['<kbd>Return</kbd> / <kbd>Esc</kbd> / <kbd>Delete</kbd>', 'Copy lossless PNG, exit capture, or delete selected/last step'] },
           ],
@@ -868,6 +868,7 @@ export const SUBPAGES = {
           type: 'releases',
           h2: 'Recent release highlights',
           items: [
+            { ver: 'v0.4', date: '2026-12-28', text: 'Added system audio and microphone recording for MP4 screen captures with live single-track stereo mixing, soft limiting, real-time mute/unmute during recording, smart mic permission fallback, and extra crash hardening.' },
             { ver: 'v0.3.1', date: '2026-12-27', text: 'Fixed an intermittent macOS 27 crash in the screenshot pixel magnifier and hardened all canvas text rendering with cached, null-safe typography fallback.' },
             { ver: 'v0.3', date: '2026-12-27', text: 'Native system-matched English & Simplified Chinese UI across all windows, menus, and toolbars (auto-fallbacks to English on non-Chinese systems, with instant manual switch in Settings), plus full bilingual website & AI knowledge base.' },
             { ver: 'v0.2.6', date: '2026-12-13', text: 'Local stable-band alignment for lazy-loaded ad recovery, gentle Undo / Continue recovery bar, removed blocking permission overlay in scrolling preview, and added Accessibility / Device Control self-healing.' },
@@ -940,7 +941,7 @@ export const SUBPAGES = {
             },
             {
               title: '开启「屏幕录制」权限并重启生效',
-              text: '在 CutPro 设置页点击「前往开启」，到系统设置 → 隐私与安全性 → 录屏与系统录音打开 CutPro 开关，再点「重启生效」。若是 v0.2.3 及更早临时签名版升级后开关已开却截不了图，点一次「已开无效？」按引导重开即可。',
+              text: '在 CutPro 设置页点击「前往开启」，到系统设置 → 隐私与安全性 → 录屏与系统录音打开 CutPro 开关，再点「重启生效」。录屏的电脑内部原声直接复用此权限免装虚拟声卡；仅在首次主动点开麦克风开关时才申请麦克风权限。若是 v0.2.3 及更早临时签名版升级后开关已开却截不了图，点一次「已开无效？」按引导重开即可。',
             },
             {
               title: '开启「辅助功能 / 设备控制」权限解锁控速长截图',
@@ -961,7 +962,7 @@ export const SUBPAGES = {
           rows: [
             { feature: '智能截图与标注', cells: ['<kbd>⌃ ⌥ A</kbd>', '框选截图、7 大标注、贴图、离线提字、原位翻译与问 AI'] },
             { feature: '滚动长截图', cells: ['<kbd>⌃ ⌥ L</kbd>', `单击整窗自动去固定栏，控速滚动最高拼接 ${MAX_SCROLL_HEIGHT}`] },
-            { feature: '区域录屏 / GIF', cells: ['<kbd>⌃ ⌥ R</kbd>', '自由框选区域录制高清 MP4 视频或循环 GIF 动图'] },
+            { feature: '区域录屏 / GIF', cells: ['<kbd>⌃ ⌥ R</kbd>', '录制高清 MP4（电脑原声 + 麦克风混音，中途可静音）或 GIF'] },
             { feature: '画布标注工具切换', cells: ['<kbd>R</kbd> <kbd>O</kbd> <kbd>A</kbd> <kbd>P</kbd> <kbd>M</kbd> <kbd>T</kbd> <kbd>N</kbd>', '依次为矩形、圆形、箭头、画笔、马赛克、文字、序号笔'] },
             { feature: '完成 / 取消 / 删除', cells: ['<kbd>Return</kbd> / <kbd>Esc</kbd> / <kbd>Delete</kbd>', '双击或回车无损复制、取消退出、删除选中或最近一步标注'] },
           ],
@@ -982,6 +983,7 @@ export const SUBPAGES = {
           type: 'releases',
           h2: '近期核心版本演进',
           items: [
+            { ver: 'v0.4', date: '2026-12-28', text: '上线 MP4 区域录屏「电脑声音 + 麦克风」双源独立开关与单轨实时混音（默认开电脑声音、关麦克风），支持录制中途一键静音/闭麦、无麦/拒权优雅降级及极端边界防闪退加固。' },
             { ver: 'v0.3.1', date: '2026-12-27', text: '根治 macOS 27 下截图像素放大镜偶发闪退，并为全软件画布文字渲染建立统一预缓存与防空保护层。' },
             { ver: 'v0.3', date: '2026-12-27', text: '上线客户端跟随系统自动匹配中英双语界面（非中文系统自动兜底英文，设置页支持零重启即时切换，问 AI 快捷指令与回答语言同步联动），并完成双语多页官网与 AI 知识库升级。' },
             { ver: 'v0.2.6', date: '2026-12-13', text: '根治长截图懒加载广告断层与「漏截了」回滚死锁，新增温和恢复条；去掉预览区居中黑卡并补齐辅助功能 / 设备控制一键自救。' },
