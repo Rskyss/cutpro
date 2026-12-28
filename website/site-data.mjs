@@ -52,7 +52,7 @@ export const README_ZH_INSTALL_URL = `${GITHUB_REPO_URL}/blob/main/README_CN.md#
 export const OG_IMAGE_EN = `${SITE_ORIGIN}/assets/og-en.png`;
 export const OG_IMAGE_ZH = `${SITE_ORIGIN}/assets/og-zh.png`;
 
-// 全站 5 对共 10 个核心双语规范路由
+// 全站 6 对共 12 个核心双语规范路由
 export const ROUTES = [
   {
     id: 'home',
@@ -93,6 +93,14 @@ export const ROUTES = [
     priority: '0.8',
     changefreq: 'monthly',
     label: { en: 'Install Guide', zh: '安装与权限指南' },
+  },
+  {
+    id: 'changelog',
+    enPath: '/changelog/',
+    zhPath: '/zh/changelog/',
+    priority: '0.8',
+    changefreq: 'weekly',
+    label: { en: 'Changelog', zh: '更新日志' },
   },
 ];
 

@@ -91,4 +91,22 @@
     <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cp.aisoup.ai/zh/install-guide/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://cp.aisoup.ai/install-guide/" />
   </url>
+  <url>
+    <loc>https://cp.aisoup.ai/changelog/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cp.aisoup.ai/changelog/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cp.aisoup.ai/zh/changelog/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cp.aisoup.ai/changelog/" />
+  </url>
+  <url>
+    <loc>https://cp.aisoup.ai/zh/changelog/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://cp.aisoup.ai/changelog/" />
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://cp.aisoup.ai/zh/changelog/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://cp.aisoup.ai/changelog/" />
+  </url>
 </urlset>

@@ -23,6 +23,7 @@
 - [Scrolling Screenshot Guide](https://cp.aisoup.ai/scrolling-screenshot/): How paced scrolling capture works up to 64,000 px, smart fixed-bar cropping and ad recovery.
 - [Offline OCR & AI Translation](https://cp.aisoup.ai/offline-ocr-translate/): 100% offline Apple Vision OCR, opaque in-place screenshot translation, Ask AI and privacy boundaries.
 - [Install & Permissions Guide](https://cp.aisoup.ai/install-guide/): DMG install, safe first launch (xattr -cr), permission troubleshooting, bilingual UI setup & shortcuts.
+- [Changelog & Release History](https://cp.aisoup.ai/changelog/): Complete chronological release notes from v0.1 to v0.4.
 
 ## Official Chinese Pages (简体中文)
 
@@ -31,6 +32,7 @@
 - [滚动长截图指南](https://cp.aisoup.ai/zh/scrolling-screenshot/): 最高 64,000 px 控速滚动、整窗去固定栏与抗懒加载广告断层详解。
 - [离线提字与原位翻译/问 AI](https://cp.aisoup.ai/zh/offline-ocr-translate/): Apple Vision 本机离线 OCR、零弹窗原位翻译与自带 API 密钥隐私边界。
 - [安装与权限排障指南](https://cp.aisoup.ai/zh/install-guide/): 拖入应用程序、免公证首次打开、录屏与辅助功能/设备控制自救及快捷键全表。
+- [更新日志](https://cp.aisoup.ai/zh/changelog/): 从 v0.1 至 v0.4 的完整版本演进与更新记录。
 
 ## Downloads, Source & Studio
 

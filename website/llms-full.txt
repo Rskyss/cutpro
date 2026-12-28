@@ -263,7 +263,7 @@ Requires macOS 14.0+ and Xcode Command Line Tools.
 
 - **v0.4** (2026-12-28): Added system audio and microphone recording for MP4 screen captures with live single-track stereo mixing, soft limiting, real-time mute/unmute during recording, smart mic permission fallback, and extra crash hardening.
 - **v0.3.1** (2026-12-27): Fixed an intermittent macOS 27 crash in the screenshot pixel magnifier and hardened all canvas text rendering with cached, null-safe typography fallback.
-- **v0.3** (2026-12-27): Native system-matched English & Simplified Chinese UI across all windows, menus, and toolbars (auto-fallbacks to English on non-Chinese systems, with instant manual switch in Settings), plus full bilingual website & AI knowledge base.
+- **v0.3** (2026-12-27): Native system-matched English & Simplified Chinese UI across all windows, menus, and toolbars (auto-fallbacks to English on non-Chinese systems, with instant manual switch in Settings), plus synced Ask AI prompts and reply language.
 - **v0.2.6** (2026-12-13): Local stable-band alignment for lazy-loaded ad recovery, gentle Undo / Continue recovery bar, removed blocking permission overlay in scrolling preview, and added Accessibility / Device Control self-healing.
 - **v0.2.5** (2026-12-13): Zero-popup opaque in-place screenshot translation, direct mouse highlight-copy, single-line font height alignment, and smart menu-row separation.
 - **v0.2.4** (2026-12-11): Paced scrolling capture with smart fixed-bar cropping, animated sticker protection, stable signing certificate for permission persistence, and permission reset helper.
@@ -286,10 +286,63 @@ A: An early Windows preview is linked from the footer and release page (v0.2.4).
 **Q: Does CutPro support native English menus?**
 A: Yes. Starting in v0.3, CutPro automatically matches your macOS system language—showing native English on English and any non-Chinese system, and Simplified Chinese on Chinese systems. You can also switch languages manually in Settings → General → Language without restarting.
 
+## Changelog & Complete Release History (https://cp.aisoup.ai/changelog/ | Chinese: https://cp.aisoup.ai/zh/changelog/)
+
+### v0.4 (2026-12-28) — Audio recording for MP4 screen captures
+- Added independent System Audio and Microphone toggles, mixed into one stereo track
+- Mute or unmute either source live during recording or while paused
+- Graceful fallback when unplugged or denied, plus extra stability hardening
+
+### v0.3.1 (2026-12-27) — Fixed pixel magnifier crash on macOS 27
+- Eliminated intermittent crashes when moving the magnifier on macOS 27
+- Unified canvas text rendering under cached, null-safe fallbacks
+
+### v0.3 (2026-12-27) — Native English & Simplified Chinese UI
+- Auto-matches macOS language with zero-restart switching in Settings
+- Synced Ask AI prompts and replies with the active UI language
+
+### v0.2.6 (2026-12-13) — Ad recovery & smoother permission prompts
+- Handled late-loading web ads cleanly with Undo / Continue recovery
+- Replaced the blocking overlay with a compact bottom permission bar
+- Added an inline Accessibility / Device Control reset row in Settings
+
+### v0.2.5 (2026-12-13) — In-place opaque screenshot translation
+- Translate directly inside your selection with background color matching
+- Select text and copy straight from the overlay, or keep annotating
+
+### v0.2.4 (2026-12-11) — Paced scrolling & stable code signing
+- Added paced scrolling and automatic fixed toolbar/sidebar cropping
+- Enabled stable signing so future updates preserve permissions
+
+### v0.2.3 (2026-12-09) — Smooth scrolling up to 64,000 px
+- Incremental stitching keeps ultra-tall captures fast and stable
+- Pinned tall screenshots open in a scrollable floating window
+
+### v0.2.2 (2026-12-09) — Universal Apple Silicon & Intel build
+- Single 3.2 MB native installer for both Apple Silicon and Intel Macs
+
+### v0.2.1 (2026-12-09) — Subtle menu bar update indicator
+- Shows a clean red dot on the menu bar icon when an update is ready
+
+### v0.2 (2026-12-09) — Built-in one-click auto-updater
+- Silent update checks with one-click download and relaunch in Settings
+- Automatic rollback protection if installation is interrupted
+
+### v0.1.2 (2026-12-09) — Shortcut recorder fix & pin redesign
+- Fixed focus lock blocking global shortcut recording in Settings
+- Simplified pin windows, added a toolbar drag handle, and rich Ask AI replies
+
+### v0.1.1 (2026-12-08) — Fixed copy/paste across all inputs
+- Restored standard ⌘C / ⌘V / ⌘X / ⌘A / ⌘Z shortcuts in every text field
+
+### v0.1 (2026-12-08) — Initial release of CutPro
+- Editable annotations, floating pins, and offline Apple Vision OCR
+- Scrolling capture, MP4/GIF recording, plus optional BYOK AI tools
+
 ## 中文核心事实摘要（简体中文 / Simplified Chinese）
 
 - **产品定位**：CutPro 是一款仅约 4.1 MB 的免费开源 macOS 原生截图与视觉效率工具（MIT 协议，纯 Swift 构建，无 Electron 臃肿），由 Rsky（[AIsoup Lab](https://www.aisoup.ai/)）出品。
-- **官方网址**：英文主站 https://cp.aisoup.ai/ ｜ 中文官网 https://cp.aisoup.ai/zh/ ｜ 竞品客观对比 https://cp.aisoup.ai/zh/compare/ ｜ 安装与权限排障 https://cp.aisoup.ai/zh/install-guide/
+- **官方网址**：英文主站 https://cp.aisoup.ai/ ｜ 中文官网 https://cp.aisoup.ai/zh/ ｜ 竞品客观对比 https://cp.aisoup.ai/zh/compare/ ｜ 安装与权限排障 https://cp.aisoup.ai/zh/install-guide/ ｜ 更新日志 https://cp.aisoup.ai/zh/changelog/
 - **最新公开版**：v0.4（双芯片通用：Apple 芯片与 Intel 通用，最低要求 macOS 14.0+，原生支持跟随系统自动匹配中英双语界面），下载直链：https://github.com/Rskyss/cutpro/releases/download/v0.4/CutPro-v0.4-macOS.dmg
 - **六大核心能力**：
   1. 智能截图与 7 大可二次编辑标注（矩形、圆形、箭头、画笔、涂抹马赛克、文字、序号笔）

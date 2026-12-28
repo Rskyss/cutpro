@@ -37,7 +37,7 @@ import {
   escapeHtml,
   routeById,
 } from './site-data.mjs';
-import { SUBPAGES } from './pages-content.mjs';
+import { SUBPAGES, CHANGELOG_PAGE } from './pages-content.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const homeTemplate = readFileSync(join(__dirname, 'home.template.html'), 'utf8');
@@ -60,6 +60,7 @@ export function renderHeader({ lang, activeId, assetPrefix, isHome, previewMode 
   const featPrefix = isHome ? '' : isEn ? '/' : '/zh/';
   const compareHref = isEn ? '/compare/' : '/zh/compare/';
   const installHref = isEn ? '/install-guide/' : '/zh/install-guide/';
+  const changelogHref = isEn ? '/changelog/' : '/zh/changelog/';
   const curRoute = routeById(activeId);
 
   const localeControl = previewMode
@@ -102,7 +103,8 @@ export function renderHeader({ lang, activeId, assetPrefix, isHome, previewMode 
           </div>
         </div>
         ${previewMode ? '' : `<a href="${compareHref}"${activeId === 'compare' ? ' aria-current="page"' : ''}>${isEn ? 'Compare' : '对比'}</a>
-        <a href="${installHref}"${activeId === 'install' ? ' aria-current="page"' : ''}>${isEn ? 'Install Guide' : '安装指南'}</a>`}
+        <a href="${installHref}"${activeId === 'install' ? ' aria-current="page"' : ''}>${isEn ? 'Install Guide' : '安装指南'}</a>
+        <a href="${changelogHref}"${activeId === 'changelog' ? ' aria-current="page"' : ''}>${isEn ? 'Changelog' : '更新日志'}</a>`}
         <a class="github" href="${GITHUB_REPO_URL}" target="_blank" rel="noopener">GitHub <svg><use href="#i-github"/></svg></a>
       </nav>
       ${localeControl}
@@ -144,7 +146,7 @@ export function renderFooter({ lang, activeId, assetPrefix, previewMode = false,
     <div class="footer-col">
       <h3>${isEn ? 'Resources' : '下载与文档'}</h3>
       <a href="${DOWNLOAD_URL}">${isEn ? `Download ${APP_TAG} (.dmg)` : `下载 ${APP_TAG}（.dmg）`}</a>
-      <a href="${GITHUB_RELEASES_URL}" target="_blank" rel="noopener">${isEn ? 'Releases &amp; changelog' : '更新日志'}</a>
+      <a href="${isEn ? '/changelog/' : '/zh/changelog/'}"${activeId === 'changelog' ? ' aria-current="page"' : ''}>${isEn ? 'Changelog' : '更新日志'}</a>
       <a href="${WINDOWS_PREVIEW_URL}" target="_blank" rel="noopener">${isEn ? 'Windows preview' : 'Windows 预览版'}</a>${includeLlmsLink ? `\n      <a href="/llms.txt">llms.txt (AI docs)</a>` : ''}
     </div>
     <div class="footer-col">
@@ -361,10 +363,16 @@ export function buildHomeHtml({ lang, previewMode = false }) {
     includeManifest: true,
   });
 
-  // 给英文版和中文版首页的 FAQ/对比/指南加极简克制的页内引导条？保持首页极致纯净，只在 FAQ 底部加一行轻文字导流链接
+  // 仅在多页正式站点的首页首屏大标题上方注入轻巧新版提示胶囊，离线单文件预览版不注入避免死链
+  const releasePillHtml = isEn
+    ? `<a class="hero-release-pill" href="/changelog/">${APP_TAG} · System &amp; mic audio for recordings <span aria-hidden="true">→</span></a>\n        `
+    : `<a class="hero-release-pill" href="/zh/changelog/">${APP_TAG} · 录屏现已支持电脑声音与麦克风 <span aria-hidden="true">→</span></a>\n        `;
+  mainHtml = mainHtml.replace('<h1 id="hero-heading"', `${releasePillHtml}<h1 id="hero-heading"`);
+
+  // 给英文版和中文版首页的 FAQ 底部加一行轻文字导流链接
   const extraFaqLinks = isEn
-    ? `\n      <p class="faq-more">Explore more: <a href="/compare/">Compare CutPro vs CleanShot X, PixPin &amp; Snipaste</a> · <a href="/scrolling-screenshot/">Scrolling capture guide</a> · <a href="/offline-ocr-translate/">Offline OCR &amp; AI guide</a> · <a href="/install-guide/">Installation &amp; permissions</a></p>`
-    : `\n      <p class="faq-more">了解更多：<a href="/zh/compare/">CutPro 与 CleanShot X / PixPin / Snipaste 客观对比</a> · <a href="/zh/scrolling-screenshot/">滚动长截图指南</a> · <a href="/zh/offline-ocr-translate/">离线提字与原位翻译</a> · <a href="/zh/install-guide/">安装与权限排障</a></p>`;
+    ? `\n      <p class="faq-more">Explore more: <a href="/compare/">Compare CutPro vs CleanShot X, PixPin &amp; Snipaste</a> · <a href="/scrolling-screenshot/">Scrolling capture guide</a> · <a href="/offline-ocr-translate/">Offline OCR &amp; AI guide</a> · <a href="/install-guide/">Installation &amp; permissions</a> · <a href="/changelog/">Changelog</a></p>`
+    : `\n      <p class="faq-more">了解更多：<a href="/zh/compare/">CutPro 与 CleanShot X / PixPin / Snipaste 客观对比</a> · <a href="/zh/scrolling-screenshot/">滚动长截图指南</a> · <a href="/zh/offline-ocr-translate/">离线提字与原位翻译</a> · <a href="/zh/install-guide/">安装与权限排障</a> · <a href="/zh/changelog/">更新日志</a></p>`;
 
   mainHtml = mainHtml.replace('</section>\n    <dialog id="pin"', `${extraFaqLinks}\n    </section>\n    <dialog id="pin"`);
 
@@ -627,6 +635,97 @@ function renderSubpageHtml(pageKey, lang) {
 </html>`;
 }
 
+function renderChangelogHtml(lang) {
+  const isEn = lang === 'en';
+  const meta = CHANGELOG_PAGE[lang];
+  const route = routeById('changelog');
+  const pageUrl = absUrl(isEn ? route.enPath : route.zhPath);
+  const assetPrefix = isEn ? '../' : '../../';
+  const homeHref = isEn ? '/' : '/zh/';
+  const homeLabel = isEn ? 'Home' : '首页';
+
+  const crumbs = [
+    { name: homeLabel, url: absUrl(homeHref) },
+    { name: route.label[lang], url: pageUrl },
+  ];
+
+  const jsonLdGraph = [
+    buildOrganizationEntity(),
+    buildWebsiteEntity(lang),
+    buildBreadcrumbEntity(crumbs, pageUrl),
+    {
+      '@type': 'CollectionPage',
+      '@id': `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: meta.title,
+      description: meta.description,
+      inLanguage: isEn ? 'en' : 'zh-CN',
+      dateModified: RELEASE_DATE,
+      isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+      about: { '@id': `${SITE_ORIGIN}/#software` },
+    },
+  ];
+
+  const headTags = buildSeoHeadTags({
+    lang,
+    routeId: 'changelog',
+    title: meta.title,
+    description: meta.description,
+    ogImageAlt: meta.title,
+    assetPrefix,
+    jsonLdGraph,
+    includeManifest: true,
+  });
+
+  const entriesHtml = CHANGELOG_PAGE.releases
+    .map((r) => {
+      const pts = (isEn ? r.pointsEn : r.pointsZh)
+        .map((p) => `<li>${escapeHtml(p)}</li>`)
+        .join('');
+      return `<article class="cl-entry${r.latest ? ' is-latest' : ''}" id="${escapeHtml(r.ver)}">
+          <div class="cl-left">
+            <div class="cl-ver">${escapeHtml(r.ver)}</div>
+            <time class="cl-date" datetime="${escapeHtml(r.isoDate)}">${escapeHtml(isEn ? r.dateEn : r.dateZh)}</time>
+          </div>
+          <div class="cl-rail" aria-hidden="true"><span class="cl-dot"></span></div>
+          <div class="cl-body">
+            <h2>${escapeHtml(isEn ? r.titleEn : r.titleZh)}</h2>
+            <ul class="cl-points">${pts}</ul>
+          </div>
+        </article>`;
+    })
+    .join('\n        ');
+
+  return `<!doctype html>
+<html lang="${isEn ? 'en' : 'zh-CN'}">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="only light">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${headTags}
+  <link rel="stylesheet" href="${assetPrefix}site.css">
+  <link rel="stylesheet" href="${assetPrefix}subpage.css">
+  <script src="${assetPrefix}subpage.js" defer></script>
+</head>
+<body id="top">
+  ${symbolsBlock}
+  ${renderHeader({ lang, activeId: 'changelog', assetPrefix, isHome: false })}
+  <main class="cl-main">
+    <div class="cl-wrap">
+      <div class="cl-header">
+        <h1>${escapeHtml(meta.h1)}</h1>
+        <p>${escapeHtml(meta.lead)}</p>
+      </div>
+      <div class="cl-timeline" aria-label="${isEn ? 'Release timeline' : '版本时间轴'}">
+        ${entriesHtml}
+      </div>
+    </div>
+  </main>
+  ${renderFooter({ lang, activeId: 'changelog', assetPrefix })}
+</body>
+</html>`;
+}
+
 function render404Html() {
   return `<!doctype html>
 <html lang="en">
@@ -767,6 +866,7 @@ function renderLlmsTxt() {
     ['Scrolling Screenshot Guide', '/scrolling-screenshot/', `How paced scrolling capture works up to ${MAX_SCROLL_HEIGHT}, smart fixed-bar cropping and ad recovery.`],
     ['Offline OCR & AI Translation', '/offline-ocr-translate/', '100% offline Apple Vision OCR, opaque in-place screenshot translation, Ask AI and privacy boundaries.'],
     ['Install & Permissions Guide', '/install-guide/', 'DMG install, safe first launch (xattr -cr), permission troubleshooting, bilingual UI setup & shortcuts.'],
+    ['Changelog & Release History', '/changelog/', `Complete chronological release notes from v0.1 to ${APP_TAG}.`],
   ];
   const zhPages = [
     ['中文首页与互动演示', '/zh/', `产品总览、交互演示、官方下载（${APP_TAG}，${APP_SIZE}）与常见问题。`],
@@ -774,6 +874,7 @@ function renderLlmsTxt() {
     ['滚动长截图指南', '/zh/scrolling-screenshot/', `最高 ${MAX_SCROLL_HEIGHT} 控速滚动、整窗去固定栏与抗懒加载广告断层详解。`],
     ['离线提字与原位翻译/问 AI', '/zh/offline-ocr-translate/', 'Apple Vision 本机离线 OCR、零弹窗原位翻译与自带 API 密钥隐私边界。'],
     ['安装与权限排障指南', '/zh/install-guide/', '拖入应用程序、免公证首次打开、录屏与辅助功能/设备控制自救及快捷键全表。'],
+    ['更新日志', '/zh/changelog/', `从 v0.1 至 ${APP_TAG} 的完整版本演进与更新记录。`],
   ];
 
   return `# ${APP_NAME}
@@ -911,12 +1012,20 @@ ${en.tldrBullets.map((b) => `- ${b}`).join('\n')}`);
     parts.push(en.faqs.map((f) => `**Q: ${f.q}**\nA: ${f.a}`).join('\n\n'));
   }
 
+  // 从 CHANGELOG_PAGE 同源输出完整版本时间线
+  const clLines = CHANGELOG_PAGE.releases
+    .map((r) => `### ${r.ver} (${r.isoDate}) — ${r.titleEn}\n${r.pointsEn.map((p) => `- ${p}`).join('\n')}`)
+    .join('\n\n');
+  parts.push(`## Changelog & Complete Release History (${SITE_ORIGIN}/changelog/ | Chinese: ${SITE_ORIGIN}/zh/changelog/)
+
+${clLines}`);
+
   // 附中文核心摘要与高频问答，便于 DeepSeek / 豆包 / 百度 / 中文 AI 问答直接精准引用
   const zhHomeFaq = extractFaqFromMain(syncVersionFacts(baseMainZh));
   parts.push(`## 中文核心事实摘要（简体中文 / Simplified Chinese）
 
 - **产品定位**：${APP_NAME} 是一款仅约 ${APP_SIZE} 的免费开源 macOS 原生截图与视觉效率工具（MIT 协议，纯 Swift 构建，无 Electron 臃肿），由 ${AUTHOR_NAME}（[${STUDIO_NAME}](${STUDIO_URL})）出品。
-- **官方网址**：英文主站 ${SITE_ORIGIN}/ ｜ 中文官网 ${SITE_ORIGIN}/zh/ ｜ 竞品客观对比 ${SITE_ORIGIN}/zh/compare/ ｜ 安装与权限排障 ${SITE_ORIGIN}/zh/install-guide/
+- **官方网址**：英文主站 ${SITE_ORIGIN}/ ｜ 中文官网 ${SITE_ORIGIN}/zh/ ｜ 竞品客观对比 ${SITE_ORIGIN}/zh/compare/ ｜ 安装与权限排障 ${SITE_ORIGIN}/zh/install-guide/ ｜ 更新日志 ${SITE_ORIGIN}/zh/changelog/
 - **最新公开版**：${APP_TAG}（双芯片通用：${APP_ARCH_ZH}，最低要求 ${APP_MIN_OS}，原生支持跟随系统自动匹配中英双语界面），下载直链：${DOWNLOAD_URL}
 - **六大核心能力**：
   1. 智能截图与 7 大可二次编辑标注（矩形、圆形、箭头、画笔、涂抹马赛克、文字、序号笔）
@@ -951,6 +1060,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     writeOut(`${r.enPath.slice(1)}index.html`, renderSubpageHtml(key, 'en'));
     writeOut(`${r.zhPath.slice(1)}index.html`, renderSubpageHtml(key, 'zh'));
   }
+  writeOut('changelog/index.html', renderChangelogHtml('en'));
+  writeOut('zh/changelog/index.html', renderChangelogHtml('zh'));
   writeOut('404.html', render404Html());
   writeOut('robots.txt', renderRobotsTxt());
   writeOut('sitemap.xml', renderSitemapXml());

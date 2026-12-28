@@ -870,7 +870,7 @@ export const SUBPAGES = {
           items: [
             { ver: 'v0.4', date: '2026-12-28', text: 'Added system audio and microphone recording for MP4 screen captures with live single-track stereo mixing, soft limiting, real-time mute/unmute during recording, smart mic permission fallback, and extra crash hardening.' },
             { ver: 'v0.3.1', date: '2026-12-27', text: 'Fixed an intermittent macOS 27 crash in the screenshot pixel magnifier and hardened all canvas text rendering with cached, null-safe typography fallback.' },
-            { ver: 'v0.3', date: '2026-12-27', text: 'Native system-matched English & Simplified Chinese UI across all windows, menus, and toolbars (auto-fallbacks to English on non-Chinese systems, with instant manual switch in Settings), plus full bilingual website & AI knowledge base.' },
+            { ver: 'v0.3', date: '2026-12-27', text: 'Native system-matched English & Simplified Chinese UI across all windows, menus, and toolbars (auto-fallbacks to English on non-Chinese systems, with instant manual switch in Settings), plus synced Ask AI prompts and reply language.' },
             { ver: 'v0.2.6', date: '2026-12-13', text: 'Local stable-band alignment for lazy-loaded ad recovery, gentle Undo / Continue recovery bar, removed blocking permission overlay in scrolling preview, and added Accessibility / Device Control self-healing.' },
             { ver: 'v0.2.5', date: '2026-12-13', text: 'Zero-popup opaque in-place screenshot translation, direct mouse highlight-copy, single-line font height alignment, and smart menu-row separation.' },
             { ver: 'v0.2.4', date: '2026-12-11', text: 'Paced scrolling capture with smart fixed-bar cropping, animated sticker protection, stable signing certificate for permission persistence, and permission reset helper.' },
@@ -985,7 +985,7 @@ export const SUBPAGES = {
           items: [
             { ver: 'v0.4', date: '2026-12-28', text: '上线 MP4 区域录屏「电脑声音 + 麦克风」双源独立开关与单轨实时混音（默认开电脑声音、关麦克风），支持录制中途一键静音/闭麦、无麦/拒权优雅降级及极端边界防闪退加固。' },
             { ver: 'v0.3.1', date: '2026-12-27', text: '根治 macOS 27 下截图像素放大镜偶发闪退，并为全软件画布文字渲染建立统一预缓存与防空保护层。' },
-            { ver: 'v0.3', date: '2026-12-27', text: '上线客户端跟随系统自动匹配中英双语界面（非中文系统自动兜底英文，设置页支持零重启即时切换，问 AI 快捷指令与回答语言同步联动），并完成双语多页官网与 AI 知识库升级。' },
+            { ver: 'v0.3', date: '2026-12-27', text: '上线客户端跟随系统自动匹配中英双语界面（非中文系统自动兜底英文，设置页支持零重启即时切换，问 AI 快捷指令与回答语言同步联动）。' },
             { ver: 'v0.2.6', date: '2026-12-13', text: '根治长截图懒加载广告断层与「漏截了」回滚死锁，新增温和恢复条；去掉预览区居中黑卡并补齐辅助功能 / 设备控制一键自救。' },
             { ver: 'v0.2.5', date: '2026-12-13', text: '上线零弹窗原位实底覆盖翻译、直接划词复制、原图单行字号对齐排版与列表防误合并。' },
             { ver: 'v0.2.4', date: '2026-12-11', text: '上线长截图控速滚动与整窗智能去固定栏、动态表情防重拼；启用固定签名证书与录屏权限一键修复入口。' },
@@ -1019,4 +1019,229 @@ export const SUBPAGES = {
       ctaDesc: `点击下载官方 ${APP_SIZE} 双芯片通用安装包，也可前往 GitHub 查看完整更新日志。`,
     },
   },
+};
+
+// 极简时间轴「更新日志 / Changelog」专页唯一事实数据源（与已获批 1:1 高保真定稿保持一致）
+export const CHANGELOG_PAGE = {
+  en: {
+    title: 'CutPro Changelog — Release History & Updates for Mac',
+    description: 'All CutPro for Mac releases, new features, improvements, and stability fixes from v0.1 to v0.4.',
+    h1: 'Changelog',
+    lead: 'New features, improvements, and fixes in CutPro.',
+  },
+  zh: {
+    title: 'CutPro 更新日志 — Mac 版历次版本更新与改进记录',
+    description: 'CutPro Mac 版从 v0.1 到 v0.4 的历次版本功能更新、体验打磨与稳定性修复记录。',
+    h1: '更新日志',
+    lead: 'CutPro 历次版本更新与改进记录。',
+  },
+  releases: [
+    {
+      ver: 'v0.4',
+      isoDate: '2026-12-28',
+      dateZh: '2026-12-28',
+      dateEn: 'Dec 28, 2026',
+      latest: true,
+      titleZh: '录屏支持电脑声音与麦克风',
+      titleEn: 'Audio recording for MP4 screen captures',
+      pointsZh: [
+        'MP4 录屏新增电脑声音与麦克风独立开关，双开自动混成单条立体声音轨',
+        '录制与暂停中途可随时一键静音或闭麦，关闭麦克风立即熄灭橙点',
+        '无麦、未授权或拔麦温和降级不中断录屏，加固极端情况防闪退',
+      ],
+      pointsEn: [
+        'Added independent System Audio and Microphone toggles, mixed into one stereo track',
+        'Mute or unmute either source live during recording or while paused',
+        'Graceful fallback when unplugged or denied, plus extra stability hardening',
+      ],
+    },
+    {
+      ver: 'v0.3.1',
+      isoDate: '2026-12-27',
+      dateZh: '2026-12-27',
+      dateEn: 'Dec 27, 2026',
+      titleZh: '修复截图像素放大镜闪退',
+      titleEn: 'Fixed pixel magnifier crash on macOS 27',
+      pointsZh: [
+        '修复 macOS 27 下截图移动鼠标时放大镜偶发闪退的问题',
+        '全软件画布文字统一接入安全防空与预缓存机制',
+      ],
+      pointsEn: [
+        'Eliminated intermittent crashes when moving the magnifier on macOS 27',
+        'Unified canvas text rendering under cached, null-safe fallbacks',
+      ],
+    },
+    {
+      ver: 'v0.3',
+      isoDate: '2026-12-27',
+      dateZh: '2026-12-27',
+      dateEn: 'Dec 27, 2026',
+      titleZh: '支持跟随系统自动切换中英文',
+      titleEn: 'Native English & Simplified Chinese UI',
+      pointsZh: [
+        '默认跟随 macOS 系统语言（非中文系统显示英文），设置页可免重启秒切',
+        '问 AI 快捷指令与回答语言自动匹配当前界面语言',
+      ],
+      pointsEn: [
+        'Auto-matches macOS language with zero-restart switching in Settings',
+        'Synced Ask AI prompts and replies with the active UI language',
+      ],
+    },
+    {
+      ver: 'v0.2.6',
+      isoDate: '2026-12-13',
+      dateZh: '2026-12-13',
+      dateEn: 'Dec 13, 2026',
+      titleZh: '优化长截图防断层与权限引导',
+      titleEn: 'Ad recovery & smoother permission prompts',
+      pointsZh: [
+        '解决网页懒加载广告导致长截图断层，新增「撤回上一段 / 从这里继续」',
+        '移除长截图预览区居中黑卡，改为底部紧凑引导条',
+        '设置页新增辅助功能 / 设备控制权限状态与一键修复入口',
+      ],
+      pointsEn: [
+        'Handled late-loading web ads cleanly with Undo / Continue recovery',
+        'Replaced the blocking overlay with a compact bottom permission bar',
+        'Added an inline Accessibility / Device Control reset row in Settings',
+      ],
+    },
+    {
+      ver: 'v0.2.5',
+      isoDate: '2026-12-13',
+      dateZh: '2026-12-13',
+      dateEn: 'Dec 13, 2026',
+      titleZh: '升级原位实底覆盖翻译',
+      titleEn: 'In-place opaque screenshot translation',
+      pointsZh: [
+        '点击翻译直接在截图原位覆盖译文，无需弹出独立大窗',
+        '鼠标滑上可直接拖选或双击划词复制，并支持叠加标注导出',
+      ],
+      pointsEn: [
+        'Translate directly inside your selection with background color matching',
+        'Select text and copy straight from the overlay, or keep annotating',
+      ],
+    },
+    {
+      ver: 'v0.2.4',
+      isoDate: '2026-12-11',
+      dateZh: '2026-12-11',
+      dateEn: 'Dec 11, 2026',
+      titleZh: '长截图控速滚动与固定签名',
+      titleEn: 'Paced scrolling & stable code signing',
+      pointsZh: [
+        '新增控速滚动与整窗智能去固定栏，快速滚动也不容易漏截',
+        '启用固定签名证书，后续升级自动保留系统权限',
+      ],
+      pointsEn: [
+        'Added paced scrolling and automatic fixed toolbar/sidebar cropping',
+        'Enabled stable signing so future updates preserve permissions',
+      ],
+    },
+    {
+      ver: 'v0.2.3',
+      isoDate: '2026-12-09',
+      dateZh: '2026-12-09',
+      dateEn: 'Dec 9, 2026',
+      titleZh: '优化超长滚动截图性能',
+      titleEn: 'Smooth scrolling up to 64,000 px',
+      pointsZh: [
+        '升级轻量增量拼接，连截几十屏依然流畅不卡顿',
+        '超长贴图自动切换为清晰滚动阅读小窗',
+      ],
+      pointsEn: [
+        'Incremental stitching keeps ultra-tall captures fast and stable',
+        'Pinned tall screenshots open in a scrollable floating window',
+      ],
+    },
+    {
+      ver: 'v0.2.2',
+      isoDate: '2026-12-09',
+      dateZh: '2026-12-09',
+      dateEn: 'Dec 9, 2026',
+      titleZh: '支持 Apple 芯片与 Intel 双架构通用',
+      titleEn: 'Universal Apple Silicon & Intel build',
+      pointsZh: [
+        '单个安装包原生同时支持 M 系列与 Intel Mac，体积仅 3.2 MB',
+      ],
+      pointsEn: [
+        'Single 3.2 MB native installer for both Apple Silicon and Intel Macs',
+      ],
+    },
+    {
+      ver: 'v0.2.1',
+      isoDate: '2026-12-09',
+      dateZh: '2026-12-09',
+      dateEn: 'Dec 9, 2026',
+      titleZh: '升级更新小红点提醒',
+      titleEn: 'Subtle menu bar update indicator',
+      pointsZh: [
+        '有新版本时在顶部菜单栏小剪刀与设置旁亮起小红点提醒',
+      ],
+      pointsEn: [
+        'Shows a clean red dot on the menu bar icon when an update is ready',
+      ],
+    },
+    {
+      ver: 'v0.2',
+      isoDate: '2026-12-09',
+      dateZh: '2026-12-09',
+      dateEn: 'Dec 9, 2026',
+      titleZh: '新增内置自动检查与一键更新',
+      titleEn: 'Built-in one-click auto-updater',
+      pointsZh: [
+        '启动静默检查新版本，设置页一键下载并原地重启升级',
+        '内置替换异常自动回滚机制，升级更安心',
+      ],
+      pointsEn: [
+        'Silent update checks with one-click download and relaunch in Settings',
+        'Automatic rollback protection if installation is interrupted',
+      ],
+    },
+    {
+      ver: 'v0.1.2',
+      isoDate: '2026-12-09',
+      dateZh: '2026-12-09',
+      dateEn: 'Dec 9, 2026',
+      titleZh: '修复快捷键录制与贴图体验',
+      titleEn: 'Shortcut recorder fix & pin redesign',
+      pointsZh: [
+        '修复密码框焦点冲突导致快捷键无法录制的问题',
+        '简化桌面贴图操作，工具栏新增拖拽把手，问 AI 支持富文本排版',
+      ],
+      pointsEn: [
+        'Fixed focus lock blocking global shortcut recording in Settings',
+        'Simplified pin windows, added a toolbar drag handle, and rich Ask AI replies',
+      ],
+    },
+    {
+      ver: 'v0.1.1',
+      isoDate: '2026-12-08',
+      dateZh: '2026-12-08',
+      dateEn: 'Dec 8, 2026',
+      titleZh: '修复输入框复制粘贴快捷键',
+      titleEn: 'Fixed copy/paste across all inputs',
+      pointsZh: [
+        '全软件输入框恢复支持 ⌘C / ⌘V / ⌘X / ⌘A / ⌘Z 标准快捷键',
+      ],
+      pointsEn: [
+        'Restored standard ⌘C / ⌘V / ⌘X / ⌘A / ⌘Z shortcuts in every text field',
+      ],
+    },
+    {
+      ver: 'v0.1',
+      isoDate: '2026-12-08',
+      dateZh: '2026-12-08',
+      dateEn: 'Dec 8, 2026',
+      titleZh: 'CutPro 首个版本发布',
+      titleEn: 'Initial release of CutPro',
+      pointsZh: [
+        '支持高清截图与 7 大可二次编辑标注、桌面贴图、离线 OCR',
+        '支持滚动长截图、区域录屏 / GIF，以及可选 AI 翻译与问图',
+      ],
+      pointsEn: [
+        'Editable annotations, floating pins, and offline Apple Vision OCR',
+        'Scrolling capture, MP4/GIF recording, plus optional BYOK AI tools',
+      ],
+    },
+  ],
 };
